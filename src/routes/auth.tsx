@@ -1,0 +1,172 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
+
+import { Campo } from "@/components/base";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "Entrar — Ecossistema" },
+      { name: "description", content: "Entrada do portal interno Ecossistema." },
+      { property: "og:title", content: "Entrar — Ecossistema" },
+      { property: "og:description", content: "Entrada do portal interno Ecossistema." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Entrar,
+});
+
+type Modo = "entrar" | "criar" | "esqueci";
+
+function traduzir(msg: string): string {
+  const m = msg.toLowerCase();
+  if (m.includes("invalid login credentials")) return "E-mail ou senha incorretos.";
+  if (m.includes("email not confirmed")) {
+    return "Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.";
+  }
+  if (m.includes("already registered")) return "Este e-mail já tem senha. Use Entrar.";
+  if (m.includes("password")) return "Senha fraca. Use pelo menos 8 caracteres.";
+  if (m.includes("rate limit") || m.includes("security purposes")) {
+    return "Muitas tentativas. Espere um pouco e tente de novo.";
+  }
+  return "Não foi possível concluir. Tente de novo.";
+}
+
+const TITULO: Record<Modo, string> = {
+  entrar: "Entrar",
+  criar: "Criar senha",
+  esqueci: "Esqueci a senha",
+};
+
+function Entrar() {
+  const navigate = useNavigate();
+  const [modo, setModo] = useState<Modo>("entrar");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data.session) void navigate({ to: "/painel", replace: true });
+    });
+  }, [navigate]);
+
+  function trocar(m: Modo) {
+    setModo(m);
+    setAviso("");
+    setSenha("");
+  }
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setEnviando(true);
+    setAviso("");
+    const mail = email.trim().toLowerCase();
+    try {
+      if (modo === "entrar") {
+        const { error } = await supabase.auth.signInWithPassword({ email: mail, password: senha });
+        if (error) toast.error(traduzir(error.message));
+        else await navigate({ to: "/painel", replace: true });
+      } else if (modo === "criar") {
+        if (senha.length < 8) {
+          toast.error("Use pelo menos 8 caracteres na senha.");
+          return;
+        }
+        const { error } = await supabase.auth.signUp({
+          email: mail,
+          password: senha,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (error) toast.error(traduzir(error.message));
+        else {
+          setAviso(
+            "Enviamos um e-mail de confirmação. Abra o link para confirmar e depois entre com sua senha.",
+          );
+        }
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(mail, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) toast.error(traduzir(error.message));
+        else setAviso("Se este e-mail tiver cadastro, enviamos um link para criar uma nova senha.");
+      }
+    } catch {
+      toast.error("Sem conexão. Tente de novo.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-sm">
+        <p className="mb-4 text-center text-lg font-semibold tracking-tight">Ecossistema</p>
+        <div className="rounded-lg border bg-card p-6">
+          <h1 className="text-xl font-semibold">{TITULO[modo]}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {modo === "entrar" && "Use o e-mail liberado pelo administrador."}
+            {modo === "criar" && "Primeiro acesso? Crie sua senha com o e-mail liberado."}
+            {modo === "esqueci" && "Enviamos um link para você criar uma nova senha."}
+          </p>
+          <form onSubmit={enviar} className="mt-5 grid gap-4">
+            <Campo rotulo="E-mail">
+              <Input
+                type="email"
+                autoComplete="email"
+                required
+                maxLength={255}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-label="E-mail"
+              />
+            </Campo>
+            {modo !== "esqueci" && (
+              <Campo rotulo="Senha">
+                <Input
+                  type="password"
+                  autoComplete={modo === "entrar" ? "current-password" : "new-password"}
+                  required
+                  maxLength={72}
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  aria-label="Senha"
+                />
+              </Campo>
+            )}
+            {aviso && (
+              <p role="status" className="rounded-md border bg-accent px-3 py-2 text-sm">
+                {aviso}
+              </p>
+            )}
+            <Button type="submit" disabled={enviando}>
+              {modo === "entrar" ? "Entrar" : modo === "criar" ? "Criar senha" : "Enviar link"}
+            </Button>
+          </form>
+          <div className="mt-5 flex flex-wrap justify-between gap-2 text-sm">
+            {modo !== "entrar" && (
+              <button type="button" className="underline" onClick={() => trocar("entrar")}>
+                Já tenho senha
+              </button>
+            )}
+            {modo !== "criar" && (
+              <button type="button" className="underline" onClick={() => trocar("criar")}>
+                Criar senha
+              </button>
+            )}
+            {modo !== "esqueci" && (
+              <button type="button" className="underline" onClick={() => trocar("esqueci")}>
+                Esqueci a senha
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

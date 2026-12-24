@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Data access goes straight from the browser client (`@/integrations/supabase/client`) under RLS; no server functions and no admin client. Why: the tested SQL enforces every rule, the UI only mirrors it.
+- Schema comes from the user's SQL file applied verbatim; never author policies or triggers around it without being asked. Why: the policies were tested as a set.
+- Permission checks in the UI go through `useAcesso().pode(marca, ...perfis)` (`src/lib/acesso.tsx`), a mirror of `public.pode()`. Why: one place to keep the menu logic aligned with the database.
+- All signed-in pages live under `src/routes/_authenticated/` (folder-style routes); Via Direta pages at top-level paths, other brands at `/marca/$marcaId`.
+- Dates are formatted only through `src/lib/formato.ts` (America/Sao_Paulo, dd/mm/aaaa). User-facing labels live in `src/lib/rotulos.ts`.
+- Database writes use `executar()` (`src/lib/executar.ts`) so database error messages reach the user unchanged.

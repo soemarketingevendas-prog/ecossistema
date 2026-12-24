@@ -10,33 +10,159 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAcessosRouteImport } from './routes/_authenticated/acessos'
+import { Route as AuthenticatedEncontrarInstrutorRouteImport } from './routes/_authenticated/encontrar-instrutor'
+import { Route as AuthenticatedFunilRouteImport } from './routes/_authenticated/funil'
+import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedInstrutoresIndexRouteImport } from './routes/_authenticated/instrutores/index'
+import { Route as AuthenticatedInstrutoresIdRouteImport } from './routes/_authenticated/instrutores/$id'
+import { Route as AuthenticatedMarcaMarcaIdRouteImport } from './routes/_authenticated/marca/$marcaId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAcessosRoute = AuthenticatedAcessosRouteImport.update({
+  id: '/acessos',
+  path: '/acessos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEncontrarInstrutorRoute =
+  AuthenticatedEncontrarInstrutorRouteImport.update({
+    id: '/encontrar-instrutor',
+    path: '/encontrar-instrutor',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedFunilRoute = AuthenticatedFunilRouteImport.update({
+  id: '/funil',
+  path: '/funil',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
+  id: '/painel',
+  path: '/painel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedInstrutoresIndexRoute =
+  AuthenticatedInstrutoresIndexRouteImport.update({
+    id: '/instrutores/',
+    path: '/instrutores/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedInstrutoresIdRoute =
+  AuthenticatedInstrutoresIdRouteImport.update({
+    id: '/instrutores/$id',
+    path: '/instrutores/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMarcaMarcaIdRoute =
+  AuthenticatedMarcaMarcaIdRouteImport.update({
+    id: '/marca/$marcaId',
+    path: '/marca/$marcaId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/acessos': typeof AuthenticatedAcessosRoute
+  '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
+  '/funil': typeof AuthenticatedFunilRoute
+  '/painel': typeof AuthenticatedPainelRoute
+  '/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
+  '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRoute
+  '/instrutores/': typeof AuthenticatedInstrutoresIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/acessos': typeof AuthenticatedAcessosRoute
+  '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
+  '/funil': typeof AuthenticatedFunilRoute
+  '/painel': typeof AuthenticatedPainelRoute
+  '/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
+  '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRoute
+  '/instrutores': typeof AuthenticatedInstrutoresIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/acessos': typeof AuthenticatedAcessosRoute
+  '/_authenticated/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
+  '/_authenticated/funil': typeof AuthenticatedFunilRoute
+  '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/_authenticated/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
+  '/_authenticated/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRoute
+  '/_authenticated/instrutores/': typeof AuthenticatedInstrutoresIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/acessos'
+    | '/encontrar-instrutor'
+    | '/funil'
+    | '/painel'
+    | '/instrutores/$id'
+    | '/marca/$marcaId'
+    | '/instrutores/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/acessos'
+    | '/encontrar-instrutor'
+    | '/funil'
+    | '/painel'
+    | '/instrutores/$id'
+    | '/marca/$marcaId'
+    | '/instrutores'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/reset-password'
+    | '/_authenticated/acessos'
+    | '/_authenticated/encontrar-instrutor'
+    | '/_authenticated/funil'
+    | '/_authenticated/painel'
+    | '/_authenticated/instrutores/$id'
+    | '/_authenticated/marca/$marcaId'
+    | '/_authenticated/instrutores/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +174,107 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/acessos': {
+      id: '/_authenticated/acessos'
+      path: '/acessos'
+      fullPath: '/acessos'
+      preLoaderRoute: typeof AuthenticatedAcessosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/encontrar-instrutor': {
+      id: '/_authenticated/encontrar-instrutor'
+      path: '/encontrar-instrutor'
+      fullPath: '/encontrar-instrutor'
+      preLoaderRoute: typeof AuthenticatedEncontrarInstrutorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/funil': {
+      id: '/_authenticated/funil'
+      path: '/funil'
+      fullPath: '/funil'
+      preLoaderRoute: typeof AuthenticatedFunilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/painel': {
+      id: '/_authenticated/painel'
+      path: '/painel'
+      fullPath: '/painel'
+      preLoaderRoute: typeof AuthenticatedPainelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/instrutores/': {
+      id: '/_authenticated/instrutores/'
+      path: '/instrutores'
+      fullPath: '/instrutores/'
+      preLoaderRoute: typeof AuthenticatedInstrutoresIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/instrutores/$id': {
+      id: '/_authenticated/instrutores/$id'
+      path: '/instrutores/$id'
+      fullPath: '/instrutores/$id'
+      preLoaderRoute: typeof AuthenticatedInstrutoresIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/marca/$marcaId': {
+      id: '/_authenticated/marca/$marcaId'
+      path: '/marca/$marcaId'
+      fullPath: '/marca/$marcaId'
+      preLoaderRoute: typeof AuthenticatedMarcaMarcaIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAcessosRoute: typeof AuthenticatedAcessosRoute
+  AuthenticatedEncontrarInstrutorRoute: typeof AuthenticatedEncontrarInstrutorRoute
+  AuthenticatedFunilRoute: typeof AuthenticatedFunilRoute
+  AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedInstrutoresIdRoute: typeof AuthenticatedInstrutoresIdRoute
+  AuthenticatedMarcaMarcaIdRoute: typeof AuthenticatedMarcaMarcaIdRoute
+  AuthenticatedInstrutoresIndexRoute: typeof AuthenticatedInstrutoresIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAcessosRoute: AuthenticatedAcessosRoute,
+  AuthenticatedEncontrarInstrutorRoute: AuthenticatedEncontrarInstrutorRoute,
+  AuthenticatedFunilRoute: AuthenticatedFunilRoute,
+  AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedInstrutoresIdRoute: AuthenticatedInstrutoresIdRoute,
+  AuthenticatedMarcaMarcaIdRoute: AuthenticatedMarcaMarcaIdRoute,
+  AuthenticatedInstrutoresIndexRoute: AuthenticatedInstrutoresIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

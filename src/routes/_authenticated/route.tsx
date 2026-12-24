@@ -1,0 +1,94 @@
+import { useQuery } from "@tanstack/react-query";
+import { Outlet, createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
+
+import { AppSidebar, marcaDoCaminho } from "@/components/app-sidebar";
+import { Button } from "@/components/ui/button";
+import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { useSair } from "@/hooks/use-sair";
+import { supabase } from "@/integrations/supabase/client";
+import { AcessoProvider, montarAcesso, useAcesso } from "@/lib/acesso";
+
+export const Route = createFileRoute("/_authenticated")({
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/auth" });
+    return { user: data.user };
+  },
+  component: Layout,
+});
+
+function Aviso({ texto }: { texto: string }) {
+  const sair = useSair();
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="w-full max-w-sm rounded-lg border bg-card p-6 text-center">
+        <p className="text-sm">{texto}</p>
+        <Button variant="outline" className="mt-5" onClick={() => void sair()}>
+          Sair
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Layout() {
+  const { user } = Route.useRouteContext();
+  const email = (user.email ?? "").toLowerCase();
+  const q = useQuery({
+    queryKey: ["meu-acesso", email],
+    queryFn: async () => {
+      const [a, m] = await Promise.all([
+        supabase.from("acessos").select("*").eq("email", email).eq("ativo", true),
+        supabase.from("marcas").select("*").eq("ativa", true).order("nome"),
+      ]);
+      if (a.error) throw a.error;
+      if (m.error) throw m.error;
+      return { acessos: a.data, marcas: m.data };
+    },
+  });
+
+  if (q.isPending) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Carregando…
+      </div>
+    );
+  }
+  if (q.isError) return <Aviso texto="Não foi possível carregar seu acesso. Tente de novo." />;
+  if (q.data.acessos.length === 0) {
+    return <Aviso texto="Seu acesso ainda não foi liberado. Fale com o administrador." />;
+  }
+
+  return (
+    <AcessoProvider value={montarAcesso(email, q.data.acessos, q.data.marcas)}>
+      <SidebarProvider>
+        <div className="flex min-h-screen w-full bg-background">
+          <AppSidebar />
+          <Conteudo />
+        </div>
+      </SidebarProvider>
+    </AcessoProvider>
+  );
+}
+
+function Conteudo() {
+  const { state, isMobile } = useSidebar();
+  const { marcas } = useAcesso();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const nome = marcas.find((m) => m.id === marcaDoCaminho(path))?.nome ?? "Ecossistema";
+  const mostrarBarra = isMobile || state === "collapsed";
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      {mostrarBarra && (
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b bg-card px-2">
+          <SidebarTrigger aria-label="Abrir menu" />
+          <span className="truncate text-sm font-semibold">{nome}</span>
+        </header>
+      )}
+      <main className="min-w-0 flex-1 p-4 md:p-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
