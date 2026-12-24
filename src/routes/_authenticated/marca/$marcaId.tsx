@@ -10,12 +10,12 @@ export const Route = createFileRoute("/_authenticated/marca/$marcaId")({
 
 function Marca() {
   const { marcaId } = Route.useParams();
-  const { marcas } = useAcesso();
-  const marca = marcas.find((m) => m.id === marcaId);
-  if (!marca) return <SemPermissao />;
+  const { empresas } = useAcesso();
+  const empresa = empresas.find((e) => e.id === marcaId);
+  if (!empresa) return <SemPermissao />;
   return (
     <div>
-      <Cabecalho titulo={marca.nome} />
+      <Cabecalho titulo={empresa.nome} />
       <Vazio>Módulo em preparação</Vazio>
     </div>
   );

@@ -1,39 +1,5 @@
 export const VIA = "via-direta";
 
-export const ETAPAS_LEAD = [
-  "novo",
-  "atendimento",
-  "proposta",
-  "aguardando_pagamento",
-  "pago",
-  "em_aulas",
-  "concluido",
-  "nova_categoria",
-  "perdido",
-] as const;
-
-export const ROTULO_ETAPA_LEAD: Record<string, string> = {
-  novo: "Novo",
-  atendimento: "Em atendimento",
-  proposta: "Proposta",
-  aguardando_pagamento: "Aguardando pagamento",
-  pago: "Pago",
-  em_aulas: "Em aulas",
-  concluido: "Concluído",
-  nova_categoria: "Nova categoria",
-  perdido: "Perdido",
-};
-
-/**
- * Etapas que a pessoa pode escolher. Aguardando pagamento, pago e em aulas
- * mudam só pelas funções do banco, então nunca aparecem aqui.
- */
-export function etapasPermitidas(atual: string): string[] {
-  if (atual === "pago" || atual === "em_aulas") return ["concluido", "nova_categoria"];
-  if (atual === "concluido") return ["nova_categoria"];
-  return ["novo", "atendimento", "proposta", "perdido"].filter((e) => e !== atual);
-}
-
 export const ETAPAS_INSTRUTOR = [
   "interessado",
   "triagem",
@@ -56,6 +22,7 @@ export const ROTULO_ETAPA_INSTRUTOR: Record<string, string> = {
 
 export const ROTULO_PERFIL: Record<string, string> = {
   super: "Super administrador",
+  gestor_crm: "Gestão do CRM",
   admin: "Administrador",
   comercial: "Comercial",
   suporte: "Suporte",
@@ -68,6 +35,33 @@ export const ROTULO_CAMBIO: Record<string, string> = {
   manual: "Manual",
   automatico: "Automático",
   tanto_faz: "Tanto faz",
+};
+
+export const ROTULO_FORMA: Record<string, string> = { pix: "Pix", cartao: "Cartão" };
+
+export const ROTULO_PACOTE: Record<string, string> = {
+  aguardando: "Aguardando pagamento",
+  pago: "Pago",
+  cancelado: "Desfeita",
+  estornado: "Estornado",
+};
+
+export const ROTULO_AULA: Record<string, string> = {
+  agendada: "Espera o instrutor confirmar",
+  confirmada: "Confirmada",
+  aguardando_validacao: "Aguardando validação",
+  concluida: "Concluída",
+  divergente: "Divergente",
+  falta_aluno: "Falta do aluno",
+  falta_instrutor: "Falta do instrutor",
+  cancelada: "Cancelada",
+  cancelada_tardia: "Cancelada com menos de 24 horas",
+};
+
+export const ROTULO_REPASSE: Record<string, string> = {
+  aberto: "A aprovar",
+  aprovado: "A pagar",
+  pago: "Pago",
 };
 
 export const TIPOS_DOCUMENTO = [
