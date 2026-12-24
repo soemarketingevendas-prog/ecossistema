@@ -59,7 +59,13 @@ export function AppSidebar() {
     <Sidebar collapsible="offcanvas">
       <SidebarHeader className="gap-4 p-4">
         {marcaAtual === VIA ? (
-          <img src={logo} alt="Via Direta" width={520} height={114} className="h-9 w-auto self-start" />
+          <img
+            src={logo}
+            alt="Via Direta"
+            width={520}
+            height={114}
+            className="h-9 w-auto self-start"
+          />
         ) : (
           <span className="text-lg font-semibold tracking-tight text-sidebar-accent-foreground">
             {nomeMarca}
