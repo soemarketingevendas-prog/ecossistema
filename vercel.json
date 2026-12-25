@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "VITE_DEMONSTRACAO=1 vite build"
+  "buildCommand": "VITE_DEMONSTRACAO=${VITE_DEMONSTRACAO:-1} vite build"
 }
