@@ -6,6 +6,7 @@ import { Campo } from "@/components/base";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
+import { ROTULO_PERFIL, rotulo } from "@/lib/rotulos";
 import { VERSAO } from "@/lib/versao";
 
 export const Route = createFileRoute("/auth")({
@@ -21,6 +22,10 @@ export const Route = createFileRoute("/auth")({
   }),
   component: Entrar,
 });
+
+// Só no computador de quem desenvolve: o site publicado não tem estes botões nem a senha.
+const SENHA_TESTE = import.meta.env.DEV ? import.meta.env["VITE_TESTE_SENHA"] : undefined;
+const PERFIS_TESTE = Object.keys(ROTULO_PERFIL).filter((p) => p !== "gestor_crm");
 
 type Modo = "entrar" | "criar" | "esqueci";
 
@@ -104,6 +109,15 @@ function Entrar() {
     }
   }
 
+  async function entrarComo(perfil: string) {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: `${perfil}@teste.example`,
+      password: SENHA_TESTE,
+    });
+    if (error) toast.error(traduzir(error.message));
+    else await navigate({ to: "/inicio", replace: true });
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-sm">
@@ -167,6 +181,18 @@ function Entrar() {
             )}
           </div>
         </div>
+        {SENHA_TESTE && (
+          <div className="mt-4 rounded-lg border bg-card p-4">
+            <p className="mb-2 text-sm font-medium">Teste interno: entrar como</p>
+            <div className="flex flex-wrap gap-2">
+              {PERFIS_TESTE.map((p) => (
+                <Button key={p} variant="outline" size="sm" onClick={() => void entrarComo(p)}>
+                  {rotulo(ROTULO_PERFIL, p)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="mt-4 text-center text-xs text-muted-foreground">{VERSAO}</p>
       </div>
     </div>

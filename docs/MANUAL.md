@@ -40,6 +40,12 @@ A versão fica no `package.json` e aparece no rodapé do menu e na tela de entra
 - **Só o visual da 0.2.0:** defina `VITE_TEMA_UNICO=1` na Vercel e publique de novo. Todas as
   empresas voltam às cores da Via Direta.
 
+## Banco de teste
+
+O passo a passo, os arquivos e a prova das regras estão em [banco/README.md](../banco/README.md).
+O prazo e a cobrança por cancelamento ficam em **Aulas e validação > Regras de cancelamento**, só para
+o administrador.
+
 ## O que ainda é simulado
 
 - WhatsApp, QR Code e ligações da SOE Sales (Orkesio): sem ligação com o serviço.
@@ -54,6 +60,13 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.5.0 (25/12/2026)
+
+- Banco de teste no Supabase, com sete perfis e dados fictícios. A 0.4.0 é a do WhatsApp.
+- Aluno pede outro horário; instrutor ou central aceita ou recusa.
+- Prazo para cancelar e remarcar e cobrança da aula configuráveis; central pode aceitar a justificativa.
+- O banco recusa repasse sem a validação dos dois lados.
 
 ## 0.3.0 (25/12/2026)
 

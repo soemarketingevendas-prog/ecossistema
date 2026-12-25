@@ -13,12 +13,16 @@ import { executar } from "@/lib/executar";
 import { fmtDataHora, fmtHora } from "@/lib/formato";
 import { ROTULO_AULA, ROTULO_REPASSE, VIA, rotulo } from "@/lib/rotulos";
 import { useRecarregarOperacao } from "@/modulos/aulas/dados/pacotes";
+import { usePedidos, useRegrasAula, type Pedido } from "@/modulos/aulas/dados/remarcacao";
 import {
   consomeAoCancelar,
   grupoDaAula,
   situacaoDaAula,
   type Grupo,
+  type RegrasAula,
 } from "@/modulos/aulas/regras/aulas";
+import { PedidoPendente } from "@/modulos/aulas/telas/pedido-remarcacao";
+import { RegrasCancelamento } from "@/modulos/aulas/telas/regras-cancelamento";
 
 async function lerAulas() {
   const { data, error } = await supabase
@@ -45,7 +49,10 @@ const GRUPOS: [Grupo, string, string][] = [
   ["encerradas", "Encerradas", "Nenhuma aula encerrada ainda."],
 ];
 
-type Acao = { tipo: "cancelar" | "falta_aluno" | "falta_instrutor" | "concluida"; aula: Aula };
+type Acao = {
+  tipo: "cancelar" | "justificativa" | "falta_aluno" | "falta_instrutor" | "concluida";
+  aula: Aula;
+};
 
 export function Aulas() {
   const { pode } = useAcesso();
@@ -56,18 +63,41 @@ export function Aulas() {
 function Tela() {
   const { pode } = useAcesso();
   const [acao, setAcao] = useState<Acao | null>(null);
+  const [editar, setEditar] = useState(false);
   const q = useQuery({ queryKey: ["aulas", "equipe"], queryFn: lerAulas });
+  const regras = useRegrasAula();
+  const pedidos = usePedidos();
   const agora = new Date();
+  const pedidoDa = (a: Aula) =>
+    grupoDaAula(a, agora) === "proximas"
+      ? pedidos.data?.find((p) => p.aula_id === a.id && p.situacao === "pendente")
+      : undefined;
+  const esperando = (q.data ?? []).filter(pedidoDa).length;
   return (
     <div>
       <Cabecalho
         titulo="Aulas e validação"
         descricao="A aula só entra no repasse quando o aluno e o instrutor validam."
       />
-      {q.isPending ? (
+      {regras.data && pode(VIA, "admin") && (
+        <Button variant="outline" className="mb-4" onClick={() => setEditar(true)}>
+          Regras de cancelamento
+        </Button>
+      )}
+      {editar && regras.data && (
+        <RegrasCancelamento atuais={regras.data} fechar={() => setEditar(false)} />
+      )}
+      {esperando > 0 && (
+        <p role="status" className="mb-4 text-sm font-medium">
+          {esperando === 1
+            ? "1 aluno pediu outro horário. Veja em Próximas."
+            : `${esperando} alunos pediram outro horário. Veja em Próximas.`}
+        </p>
+      )}
+      {q.isPending || regras.isPending || pedidos.isPending ? (
         <Carregando />
-      ) : q.isError ? (
-        <Falha erro={q.error} />
+      ) : q.isError || regras.isError || pedidos.isError ? (
+        <Falha erro={q.error ?? regras.error ?? pedidos.error} />
       ) : (
         <Tabs defaultValue="resolver">
           <TabsList className="h-auto flex-wrap justify-start">
@@ -90,6 +120,7 @@ function Tela() {
                       <Linha
                         key={a.id}
                         a={a}
+                        pedido={pedidoDa(a)}
                         agora={agora}
                         equipe={pode(VIA, "admin", "suporte")}
                         admin={pode(VIA, "admin")}
@@ -104,8 +135,13 @@ function Tela() {
           })}
         </Tabs>
       )}
-      {acao && (
-        <Janelas key={`${acao.tipo}-${acao.aula.id}`} acao={acao} fechar={() => setAcao(null)} />
+      {acao && regras.data && (
+        <Janelas
+          key={`${acao.tipo}-${acao.aula.id}`}
+          acao={acao}
+          regras={regras.data}
+          fechar={() => setAcao(null)}
+        />
       )}
     </div>
   );
@@ -113,6 +149,7 @@ function Tela() {
 
 function Linha({
   a,
+  pedido,
   agora,
   equipe,
   admin,
@@ -120,6 +157,7 @@ function Linha({
   agir,
 }: {
   a: Aula;
+  pedido: Pedido | undefined;
   agora: Date;
   equipe: boolean;
   admin: boolean;
@@ -167,7 +205,17 @@ function Linha({
           ))}
         {a.motivo && <p className="mt-1">Motivo: {a.motivo}</p>}
         {a.excecao_por && <p className="mt-1">Exceção aprovada por {a.excecao_por}</p>}
+        {pedido && equipe && (
+          <div className="mt-2">
+            <PedidoPendente pedido={pedido} decide />
+          </div>
+        )}
       </div>
+      {equipe && a.status === "cancelada_tardia" && (
+        <Button variant="outline" onClick={() => agir("justificativa")}>
+          Aceitar justificativa
+        </Button>
+      )}
       {equipe && (cancela || decide) && (
         <div className="flex flex-wrap gap-2">
           {cancela && (
@@ -203,17 +251,43 @@ const DECISAO = {
   concluida: ["A aula aconteceu", "A aula sai do saldo do aluno e entra no próximo repasse."],
 } as const;
 
-function Janelas({ acao: { tipo, aula }, fechar }: { acao: Acao; fechar: () => void }) {
+function Janelas({
+  acao: { tipo, aula },
+  regras,
+  fechar,
+}: {
+  acao: Acao;
+  regras: RegrasAula;
+  fechar: () => void;
+}) {
   const recarregar = useRecarregarOperacao();
   const [excecao, setExcecao] = useState(false);
+  if (tipo === "justificativa") {
+    return (
+      <Confirmar
+        titulo="Aceitar justificativa"
+        descricao={`Motivo do aluno: ${aula.motivo ?? "não informado"}. A aula volta para o saldo. Fica registrado no seu nome.`}
+        botao="Devolver a aula"
+        fechar={fechar}
+        aoConfirmar={async () => {
+          const ok = await executar(
+            () => supabase.rpc("aceitar_justificativa", { p_aula: aula.id }),
+            "Aula devolvida ao saldo.",
+          );
+          if (ok) await recarregar();
+          return ok;
+        }}
+      />
+    );
+  }
   if (tipo === "cancelar") {
-    const consome = consomeAoCancelar(aula);
+    const consome = consomeAoCancelar(aula, regras);
     return (
       <Confirmar
         titulo="Cancelar aula"
         descricao={
           consome
-            ? "Faltam menos de 24 horas, então a aula sai do saldo do aluno."
+            ? `O prazo de ${regras.prazo_cancelar_horas} horas passou, então a aula sai do saldo do aluno.`
             : "A aula volta para o saldo do aluno."
         }
         campo="Motivo"

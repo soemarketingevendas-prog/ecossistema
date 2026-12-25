@@ -570,7 +570,27 @@ function whatsapp(p: Linha): Linha {
   return {};
 }
 
+const regrasAula: Linha = {
+  empresa_id: V,
+  prazo_cancelar_horas: 24,
+  prazo_remarcar_horas: 24,
+  tardia_consome: true,
+};
+const pedidos: Linha[] = [
+  {
+    id: "pr1",
+    aula_id: "a8",
+    inicio: iso(4, 10),
+    motivo: "Prova na faculdade.",
+    situacao: "pendente",
+    resposta: null,
+    criado_em: iso(0, 8),
+  },
+];
+
 const tabelas: Record<string, Linha[]> = {
+  regras_aula: [regrasAula],
+  pedidos_remarcacao: pedidos,
   etiquetas,
   contato_etiquetas: contatoEtiquetas,
   canais,
@@ -813,10 +833,48 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
   },
   cancelar_aula: (p) => {
     const a = aulas.find((x) => x["id"] === p["p_aula"])!;
-    const tarde = a["status"] === "confirmada" && Date.parse(a["inicio"]) - Date.now() < DIA;
+    const tarde =
+      a["status"] === "confirmada" &&
+      Date.parse(a["inicio"]) - Date.now() < regrasAula["prazo_cancelar_horas"] * 3_600_000;
     // Só o aluno perde a aula, e a central pode abrir exceção.
-    const perde = tarde && PERFIL !== "instrutor" && !p["p_excecao"];
+    const perde =
+      tarde && regrasAula["tardia_consome"] && PERFIL !== "instrutor" && !p["p_excecao"];
     Object.assign(a, { status: perde ? "cancelada_tardia" : "cancelada", motivo: p["p_motivo"] });
+    return null;
+  },
+  pedir_remarcacao: (p) => {
+    const id = crypto.randomUUID();
+    pedidos.unshift({
+      id,
+      aula_id: p["p_aula"],
+      inicio: p["p_inicio"],
+      motivo: p["p_motivo"],
+      situacao: "pendente",
+      resposta: null,
+      criado_em: new Date().toISOString(),
+    });
+    return id;
+  },
+  responder_remarcacao: (p) => {
+    const d = pedidos.find((x) => x["id"] === p["p_pedido"])!;
+    Object.assign(d, {
+      situacao: p["p_aceita"] ? "aceito" : "recusado",
+      resposta: p["p_resposta"] ?? null,
+    });
+    if (p["p_aceita"])
+      Object.assign(
+        aulas.find((x) => x["id"] === d["aula_id"])!,
+        {
+          inicio: d["inicio"],
+          fim: maisHora(d["inicio"]),
+          status: PERFIL === "instrutor" ? "confirmada" : "agendada",
+        },
+      );
+    return null;
+  },
+  aceitar_justificativa: (p) => {
+    const a = aulas.find((x) => x["id"] === p["p_aula"])!;
+    Object.assign(a, { status: "cancelada", excecao_por: EU });
     return null;
   },
   validar_aula: (p) => {
@@ -854,6 +912,7 @@ function consulta(tabela: string) {
     "negocio_historico",
     "bloqueios",
     "disponibilidade",
+    "regras_aula",
   ].includes(tabela);
   let linhas = [...(tabelas[tabela] ?? [])];
   // No banco de verdade isto é regra de acesso: aluno e instrutor só veem o que é deles.
