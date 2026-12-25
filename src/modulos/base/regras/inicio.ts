@@ -124,6 +124,21 @@ export function empresasDo(depto: Depto, a: Acesso, escolhida: string | null): E
     .sort(porOrdemDoGrupo);
 }
 
+/** Empresas do grupo em que a pessoa tem o que abrir. Instrutor, aluno e implantador ficam de fora. */
+export function atalhosDe(a: Acesso): Empresa[] {
+  return a.empresas
+    .filter(
+      (e) =>
+        e.tipo === "propria" &&
+        a.perfis(e.id).some((p) => !["instrutor", "aluno", "gestor_crm"].includes(p)),
+    )
+    .sort(porOrdemDoGrupo);
+}
+
+/** Quem usa a página inicial do grupo. Os outros seguem para a própria empresa. */
+export const usaInicio = (a: Acesso) =>
+  atalhosDe(a).length > 0 || a.empresas.some((e) => a.perfis(e.id).includes("gestor_crm"));
+
 /** Tráfego e estrategista recebem contagens. Outro cargo que lê as vendas vale mais. */
 export function soTotais(empresa: string, a: Acesso): boolean {
   const meus = a.perfis(empresa);

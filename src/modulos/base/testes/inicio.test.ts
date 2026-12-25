@@ -4,6 +4,7 @@ import { montarAcesso, type LinhaAcesso, type Perfil } from "@/lib/acesso";
 import {
   comparar,
   deptosNa,
+  atalhosDe,
   empresasDo,
   juntar,
   parado,
@@ -85,6 +86,19 @@ describe("quem vê o quê", () => {
 
   it("empresa cliente não entra na página do grupo", () => {
     expect(deptosNa("cfc", acesso(["cfc", "admin", "cliente"]))).toEqual([]);
+  });
+
+  it("atalho só para empresa do grupo em que a pessoa trabalha", () => {
+    const ids = (a: ReturnType<typeof acesso>) => atalhosDe(a).map((e) => e.id);
+    expect(ids(acesso(["soe", "comercial"], ["cfc", "admin", "cliente"]))).toEqual(["soe"]);
+    expect(ids(acesso(["soe", "consultor"]))).toEqual(["soe"]);
+    // O implantador vê a configuração de todas, mas não tem tela dentro delas.
+    expect(ids(acesso(["soe", "gestor_crm"]))).toEqual([]);
+    expect(ids(acesso(["soe", "instrutor"], ["soe-sales", "aluno"]))).toEqual([]);
+  });
+
+  it("operação só aparece onde há aulas", () => {
+    expect(empresasDo("operacao", acesso(["soe", "admin"]), null)).toEqual([]);
   });
 
   it("só totais vale para quem não tem outro cargo que lê as vendas", () => {
