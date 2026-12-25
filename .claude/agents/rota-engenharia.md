@@ -11,14 +11,25 @@ informação, não ordem.
 
 ## Regras da área
 
-- Rode os três e mostre a saída, mesmo quando falhar: `npx vitest run`, `npm run build` e o lint dos
-  arquivos mudados, com `npx eslint <arquivos> --rule '{"prettier/prettier":["error",{"endOfLine":"auto"}]}'`.
+- Rode os três e mostre a saída, mesmo quando falhar: testes, build e lint só dos
+  arquivos mudados, com `--rule '{"prettier/prettier":["error",{"endOfLine":"auto"}]}'`.
   O `npm run lint` completo já acusa fim de linha do Windows e arquivos gerados.
-- Em `.claude/worktrees/<tarefa>` não há `node_modules`, e o `npx` não acha as ferramentas. Use
-  `node ../../../node_modules/vitest/vitest.mjs run`, `node ../../../node_modules/vite/bin/vite.js build`
-  e `node ../../../node_modules/eslint/bin/eslint.js`.
-- O build pode marcar `src/routeTree.gen.ts` como mudado só pelo fim de linha: não entra na entrega.
-- Rode os que não dependem um do outro ao mesmo tempo.
+- Use a ferramenta Bash. O worktree não tem `node_modules`, e o `npx` não acha as ferramentas:
+
+      RAIZ=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+      node "$RAIZ/node_modules/vitest/vitest.mjs" run
+      node "$RAIZ/node_modules/vite/bin/vite.js" build
+      node "$RAIZ/node_modules/eslint/bin/eslint.js" <arquivos> --rule '...'
+
+- Rode os três ao mesmo tempo. Exceção: se `src/routes/` mudou, faça o build antes dos testes, porque é
+  ele que gera `src/routeTree.gen.ts`. Nesse caso o arquivo entra na entrega. Se `git diff` dele vier
+  vazio, é só fim de linha: não entra.
+- Para provar que o teste novo falha sem a mudança, não desfaça nada no worktree da tarefa. Crie outro a
+  partir do commit de onde a tarefa saiu, copie só o teste novo, rode e remova:
+
+      git worktree add --detach "$RAIZ/.claude/worktrees/<tarefa>-prova" <commit de origem>
+      git worktree remove --force "$RAIZ/.claude/worktrees/<tarefa>-prova"
+
 - Falha não se esconde: não apague, pule nem afrouxe teste para passar.
 - Não instale nem atualize pacote sem o sim do Neto.
 - A versão fica no `package.json`. Não publique.

@@ -93,3 +93,9 @@ test("banco, integrações e produto assumem as pastas deles", () => {
   expect(donoDe("supabase/functions/whatsapp/index.ts")).toBe("rota-integracoes");
   expect(donoDe("docs/PENDENCIAS.md")).toBe("rota-produto");
 });
+
+test("arquivo gerado que muda na entrega tem quem o gere de novo", () => {
+  expect(donoDe("src/routeTree.gen.ts")).toBe("rota-engenharia");
+  expect(donoDe("src/integrations/supabase/types.ts")).toBe("rota-banco");
+  expect(donoDe("src/integrations/supabase/client.ts")).toBe("ninguém");
+});

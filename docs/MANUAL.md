@@ -67,6 +67,7 @@ o resto vai como documento. Mensagem de voz não leva texto junto.
 Digite `/rota` e o pedido. O orquestrador divide a tarefa entre os especialistas, manda testar e
 revisar e presta contas. Quem cuida de cada pasta e por onde se entra em cada tela:
 [ROTA.md](ROTA.md). Pergunta simples não precisa da equipe.
+Abra a conversa na pasta `Ecossistema`, não em uma cópia de trabalho.
 
 **Agente novo:** uma linha em "Quem cuida de quê" no `ROTA.md` e uma ficha em `.claude/agents/`. O teste
 `src/test/rota.test.ts` acusa pasta sem dono, pasta com dois donos e revisor que pode editar. Abra uma

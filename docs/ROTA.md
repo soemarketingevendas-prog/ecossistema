@@ -7,6 +7,7 @@ daqui fazem o teste falhar.
 ## Quem cuida de quê
 
 Vale a pasta mais específica. `*` é qualquer nome. Pasta nova ganha dono aqui antes de ser criada.
+`routeTree.gen.ts` e `types.ts` são gerados: o dono os gera de novo, nunca edita à mão.
 
 | Agente | Executa | Edita | Pastas |
 | --- | --- | --- | --- |
@@ -15,14 +16,14 @@ Vale a pasta mais específica. `*` é qualquer nome. Pasta nova ganha dono aqui 
 | rota-frontend | Antigravity | sim | `src/modulos/*/telas/`, `src/modulos/*/testes/*.tsx` |
 | rota-navegacao | Antigravity | sim | `src/routes/`, `src/components/app-sidebar.tsx`, `src/test/app-routing.test.tsx` |
 | rota-backend | Claude | sim | `src/modulos/*/dados/`, `src/modulos/*/regras/`, `src/modulos/*/testes/`, `src/lib/`, `src/hooks/`, `src/demonstracao/`, `supabase/` |
-| rota-engenharia | Claude | sim | `src/test/`, `src/router.tsx`, `src/server.ts`, `src/start.ts`, `.gitignore`, `.prettierignore`, `.prettierrc`, `bun.lock`, `bunfig.toml`, `components.json`, `drizzle.config.ts`, `eslint.config.js`, `package.json`, `tsconfig.json`, `vercel.json`, `vite.config.ts`, `vitest.config.ts` |
-| rota-banco | Claude | sim | `banco/` |
+| rota-engenharia | Claude | sim | `src/test/`, `src/router.tsx`, `src/server.ts`, `src/start.ts`, `src/routeTree.gen.ts`, `.gitignore`, `.prettierignore`, `.prettierrc`, `bun.lock`, `bunfig.toml`, `components.json`, `drizzle.config.ts`, `eslint.config.js`, `package.json`, `tsconfig.json`, `vercel.json`, `vite.config.ts`, `vitest.config.ts` |
+| rota-banco | Claude | sim | `banco/`, `src/integrations/supabase/types.ts` |
 | rota-integracoes | Claude | sim | `src/integracoes/`, `supabase/functions/` |
 | rota-produto | Claude | sim | `docs/PENDENCIAS.md`, `docs/MANUAL.md` |
 | rota-ia | Claude | sim | `src/integracoes/ia/` |
 | rota-seguranca | Claude | não | |
 | rota-revisor | Claude | não | |
-| ninguém | | não | `.env`, `drizzle/`, `supabase/migrations/`, `src/integrations/`, `src/routeTree.gen.ts` |
+| ninguém | | não | `.env`, `drizzle/`, `supabase/migrations/`, `src/integrations/` |
 
 ## Acessos e caminhos
 
