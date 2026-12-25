@@ -13,7 +13,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Repositório único no GitHub | Pronto | |
 | Site de teste na Vercel | Pronto | |
 | Lovable fora do caminho por enquanto | Parcial | Desligar o GitHub no Lovable; até lá, nada entra no `main` |
-| Banco de teste gratuito (Supabase) | Pronto | Falta o complemento do WhatsApp (banco 3.2) |
+| Banco de teste gratuito (Supabase) | Pronto | Criar a conta técnica do WhatsApp (passos em `banco/README.md`) |
 | WhatsApp (Orkesio) | Falta | Chave nova, colada só nos segredos do servidor |
 | E-mail (Resend) | Falta | Conta e domínio |
 | Google Agenda | Falta | Projeto no Google e autorização de cada pessoa |
