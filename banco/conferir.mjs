@@ -23,6 +23,12 @@ for (const perfil of [
   "financeiro",
   "instrutor",
   "aluno",
+  "gestor_comercial",
+  "trafego",
+  "estrategista",
+  "consultor",
+  "vencido",
+  "comercial2",
 ]) {
   p[perfil] = novo();
   const { error } = await p[perfil].auth.signInWithPassword({
@@ -137,4 +143,56 @@ const renata = rep.find((r) => r.instrutor.nome.startsWith("Renata"));
 await recusa(p.financeiro.rpc("avancar_repasse", { p_repasse: renata.id }), "sem a validação");
 await recusa(p.comercial.rpc("avancar_repasse", { p_repasse: renata.id }), "Sem permissão");
 ok("repasse sem as duas validações não é aprovado nem direto no banco");
+
+// Cargos novos
+const empresasDe = async (c) => (await certo(c.rpc("minhas_empresas"))).length;
+for (const t of ["contatos", "negocios", "aulas", "pacotes"]) {
+  const todos = await conta(p.admin, t);
+  assert.ok(todos > 0, t);
+  assert.equal(await conta(p.gestor_comercial, t), todos, `gestor comercial em ${t}`);
+  for (const c of ["trafego", "estrategista", "consultor", "vencido", "comercial2"])
+    assert.equal(await conta(p[c], t), 0, `${c} em ${t}`);
+}
+for (const t of ["repasses", "pacote_repasse", "instrutor_pagamento"])
+  assert.equal(await conta(p.gestor_comercial, t), 0, t);
+for (const c of ["gestor_comercial", "trafego", "estrategista", "consultor"])
+  assert.equal(await empresasDe(p[c]), 1, c);
+assert.equal(await empresasDe(p.vencido), 0);
+ok("gestor comercial vê o time todo sem o financeiro; os outros cargos novos ainda não leem nada");
+
+const acesso = (perfil) => ({ email: "ninguem@teste.example", perfil, empresa_id: "via-direta" });
+for (const c of ["gestor_comercial", "comercial", "trafego", "consultor"])
+  await recusa(p[c].from("acessos").insert(acesso("comercial")), "row-level security");
+await recusa(p.admin.from("acessos").insert(acesso("consultor")), "consultor_tem_prazo");
+const renovar = { vale_ate: new Date(Date.now() + 365 * 24 * HORA).toISOString() };
+for (const c of ["consultor", "vencido"])
+  assert.deepEqual(
+    await certo(
+      p[c].from("acessos").update(renovar).eq("email", `${c}@teste.example`).select("id"),
+    ),
+    [],
+  );
+ok("só o diretor libera acesso, e ninguém estica o próprio prazo");
+
+const [lead] = await certo(
+  p.admin
+    .from("negocios")
+    .select("id,responsavel")
+    .eq("responsavel", "comercial@teste.example")
+    .limit(1),
+);
+const passar = (c, para) =>
+  certo(c.from("negocios").update({ responsavel: para }).eq("id", lead.id).select("id"));
+assert.deepEqual(await passar(p.comercial2, "comercial2@teste.example"), []);
+try {
+  assert.equal((await passar(p.gestor_comercial, "comercial2@teste.example")).length, 1);
+} finally {
+  await passar(p.admin, lead.responsavel);
+}
+const [venda] = await certo(p.admin.from("pacotes").select("id").limit(1));
+await recusa(
+  p.gestor_comercial.rpc("confirmar_pagamento", { p_pacote: venda.id, p_cobranca: "X" }),
+  "Sem permissão",
+);
+ok("gestor comercial passa o lead adiante e não confirma pagamento");
 console.log("Tudo certo.");
