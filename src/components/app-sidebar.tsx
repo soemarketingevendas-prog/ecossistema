@@ -1,7 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 
-import logo from "@/assets/logo-via-direta-branco.png";
 import { Escolha } from "@/components/base";
 import { Logo } from "@/components/logo";
 import {
@@ -19,6 +18,7 @@ import {
 import { useSair } from "@/hooks/use-sair";
 import { useAcesso, type Perfil } from "@/lib/acesso";
 import { ROTULO_PERFIL, VIA, rotulo } from "@/lib/rotulos";
+import { VERSAO } from "@/lib/versao";
 import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
 import { telasDa } from "@/modulos/crm/regras/menu";
 
@@ -108,19 +108,9 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="offcanvas">
       <SidebarHeader className="gap-4 p-4">
-        {atual === VIA ? (
-          <img
-            src={logo}
-            alt="Via Direta"
-            width={520}
-            height={114}
-            className="h-9 w-auto self-start"
-          />
-        ) : (
-          <span className="text-lg font-semibold tracking-tight text-sidebar-accent-foreground">
-            {atual === GRUPO ? nome : <Logo id={atual} nome={nome} />}
-          </span>
-        )}
+        <span className="text-lg font-semibold tracking-tight text-sidebar-accent-foreground">
+          <Logo id={atual} nome={nome} tamanho="barra" />
+        </span>
         {ordenadas.length > 1 && (
           <Escolha
             rotulo="Trocar de empresa"
@@ -141,11 +131,7 @@ export function AppSidebar() {
               <SidebarMenu>
                 {DO_GRUPO.map((i) => (
                   <SidebarMenuItem key={i.to}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={path === i.to}
-                      className="h-9 px-3 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-white data-[active=true]:text-sidebar"
-                    >
+                    <SidebarMenuButton asChild isActive={path === i.to} className={ITEM}>
                       <Link to={i.to} onClick={() => setOpenMobile(false)}>
                         {i.rotulo}
                       </Link>
@@ -220,6 +206,7 @@ export function AppSidebar() {
           <LogOut className="h-4 w-4" />
           Sair
         </button>
+        <p className="px-2 text-xs text-sidebar-foreground/70">{VERSAO}</p>
       </SidebarFooter>
     </Sidebar>
   );

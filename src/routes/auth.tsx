@@ -6,6 +6,7 @@ import { Campo } from "@/components/base";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
+import { VERSAO } from "@/lib/versao";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -166,6 +167,7 @@ function Entrar() {
             )}
           </div>
         </div>
+        <p className="mt-4 text-center text-xs text-muted-foreground">{VERSAO}</p>
       </div>
     </div>
   );

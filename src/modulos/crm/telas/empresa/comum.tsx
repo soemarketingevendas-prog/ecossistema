@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { iniciais } from "@/lib/formato";
 import { cn } from "@/lib/utils";
+import { ETIQUETAS, SEM_COR } from "@/marcas/paleta";
 import {
   banco,
   useEtiquetasDa,
@@ -33,7 +34,7 @@ export function Selo({ etiqueta }: { etiqueta: Etiqueta }) {
       <span
         aria-hidden
         className="size-2 rounded-full"
-        style={{ background: etiqueta.cor ?? "#64748b" }}
+        style={{ background: etiqueta.cor ?? SEM_COR }}
       />
       {etiqueta.nome}
     </span>
@@ -54,8 +55,6 @@ export function Selos({ empresa, contato }: { empresa: string; contato: Contato 
     </span>
   );
 }
-
-const CORES = ["#B3261E", "#9A5B00", "#0F766E", "#2F6FDE", "#6B4FBB", "#475569"];
 
 /** Marca, desmarca e cria etiquetas do contato. */
 export function EditorDeEtiquetas({ empresa, contato }: { empresa: string; contato: Contato }) {
@@ -88,7 +87,11 @@ export function EditorDeEtiquetas({ empresa, contato }: { empresa: string; conta
     const ok = await gravar(async () => {
       const r = await banco
         .from("etiquetas")
-        .insert({ empresa_id: empresa, nome: nome.trim(), cor: CORES[lista.length % CORES.length] })
+        .insert({
+          empresa_id: empresa,
+          nome: nome.trim(),
+          cor: ETIQUETAS[lista.length % ETIQUETAS.length],
+        })
         .select("id");
       id = (r.data?.[0] as { id: string } | undefined)?.id ?? "";
       return r;
@@ -121,7 +124,7 @@ export function EditorDeEtiquetas({ empresa, contato }: { empresa: string; conta
                 <span
                   aria-hidden
                   className="size-2 rounded-full"
-                  style={{ background: e.cor ?? "#64748b" }}
+                  style={{ background: e.cor ?? SEM_COR }}
                 />
               )}
               {e.nome}

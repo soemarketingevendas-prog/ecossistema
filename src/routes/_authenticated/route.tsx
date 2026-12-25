@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
+import { useLayoutEffect } from "react";
 
 import { AppSidebar, empresaDoCaminho } from "@/components/app-sidebar";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { useSair } from "@/hooks/use-sair";
 import { supabase } from "@/integrations/supabase/client";
 import { AcessoProvider, montarAcesso, useAcesso } from "@/lib/acesso";
 import { DEMONSTRACAO } from "@/lib/demonstracao";
+import { temaDe } from "@/marcas";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -73,7 +75,15 @@ function Conteudo() {
   const { state, isMobile } = useSidebar();
   const { empresas } = useAcesso();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const nome = empresas.find((e) => e.id === empresaDoCaminho(path))?.nome ?? "Ecossistema";
+  const empresa = empresaDoCaminho(path);
+  const nome = empresas.find((e) => e.id === empresa)?.nome ?? "Ecossistema";
+  // No <html>, e não numa div: janelas e avisos abrem fora da área do conteúdo.
+  useLayoutEffect(() => {
+    document.documentElement.dataset["marca"] = temaDe(empresa);
+    return () => {
+      delete document.documentElement.dataset["marca"];
+    };
+  }, [empresa]);
   const mostrarBarra = isMobile || state === "collapsed";
   return (
     <div className="flex min-w-0 flex-1 flex-col">

@@ -1,0 +1,93 @@
+/*
+ * Cores de cada empresa. Logo e paleta são provisórias: para trocar, mude só este arquivo
+ * e o index.ts ao lado. As telas usam bg-primary, bg-sidebar etc., nunca um hexadecimal.
+ *
+ * Vale para a página inteira (atributo data-marca no <html>) ou para um pedaço dela
+ * (data-marca num cartão). Empresa sem bloco aqui usa as cores do grupo.
+ */
+:root {
+  /* Botões e destaques, e o texto em cima deles. */
+  --marca: #101c32;
+  --marca-texto: #ffffff;
+  /* Barra lateral. Também é a cor do texto no fundo claro, então precisa ser escura. */
+  --marca-barra: #101c32;
+  /* Item escolhido na barra lateral, e o texto em cima dele. */
+  --marca-ativo: #ffffff;
+  --marca-ativo-texto: #101c32;
+  /* Fundo atrás da logo. */
+  --marca-logo: #101c32;
+
+  /* Conversa do Inbox: igual em todas as empresas, no padrão do WhatsApp. */
+  --conversa-fundo: #f0e9e1;
+  --conversa-texto: #111b21;
+  --conversa-enviada: #d9fdd3;
+  --conversa-hora: #54656f;
+}
+
+[data-marca="via-direta"] {
+  --marca: #59e1ce;
+  --marca-texto: #101c32;
+  --marca-barra: #101c32;
+  --marca-ativo: #59e1ce;
+  --marca-ativo-texto: #101c32;
+  --marca-logo: #101c32;
+}
+
+[data-marca="soe"] {
+  --marca: #c1e700;
+  --marca-texto: #111111;
+  --marca-barra: #111111;
+  --marca-ativo: #c1e700;
+  --marca-ativo-texto: #111111;
+  --marca-logo: #111111;
+}
+
+[data-marca="soe-sales"] {
+  --marca: #1a32f0;
+  --marca-texto: #ffffff;
+  --marca-barra: #0d1440;
+  --marca-ativo: #1a32f0;
+  --marca-ativo-texto: #ffffff;
+  --marca-logo: #ffffff;
+}
+
+[data-marca="studio-ufo"] {
+  --marca: #111111;
+  --marca-texto: #ffffff;
+  --marca-barra: #111111;
+  --marca-ativo: #ffffff;
+  --marca-ativo-texto: #111111;
+  --marca-logo: #111111;
+}
+
+[data-marca="viagemads"] {
+  --marca: #ff6f00;
+  --marca-texto: #031f41;
+  --marca-barra: #031f41;
+  --marca-ativo: #ff6f00;
+  --marca-ativo-texto: #031f41;
+  --marca-logo: #ffffff;
+}
+
+/* Ligação com os nomes que as telas usam. Não precisa mexer aqui para trocar uma cor. */
+:root,
+[data-marca] {
+  --foreground: var(--marca-barra);
+  --card-foreground: var(--marca-barra);
+  --secondary-foreground: var(--marca-barra);
+  --primary: var(--marca);
+  --primary-foreground: var(--marca-texto);
+  --accent: color-mix(in oklab, var(--marca) 14%, white);
+  --accent-foreground: var(--marca-barra);
+  --ring: var(--marca-barra);
+  --chart-1: var(--marca);
+  --chart-2: var(--marca-barra);
+  --sidebar: var(--marca-barra);
+  --sidebar-foreground: color-mix(in oklab, var(--marca-barra) 8%, white);
+  --sidebar-primary: var(--marca-ativo);
+  --sidebar-primary-foreground: var(--marca-ativo-texto);
+  --sidebar-accent: color-mix(in oklab, var(--marca-barra) 90%, white);
+  --sidebar-accent-foreground: white;
+  --sidebar-border: color-mix(in oklab, var(--marca-barra) 90%, white);
+  --sidebar-ring: var(--marca-ativo);
+}

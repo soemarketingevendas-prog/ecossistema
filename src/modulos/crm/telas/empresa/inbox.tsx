@@ -321,7 +321,7 @@ function Papo({
         role="log"
         aria-label="Mensagens"
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto bg-[#f0e9e1] p-4 text-[#111b21]"
+        className="min-h-0 flex-1 overflow-y-auto bg-(--conversa-fundo) p-4 text-(--conversa-texto)"
       >
         {q.isPending ? (
           <Carregando />
@@ -431,7 +431,7 @@ function Balao({ mensagem: m }: { mensagem: Mensagem }) {
   const saida = m.direcao === "saida";
   return (
     <div
-      className={`max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-sm sm:max-w-[70%] ${saida ? "justify-self-end bg-[#d9fdd3]" : "justify-self-start bg-white"}`}
+      className={`max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-sm sm:max-w-[70%] ${saida ? "justify-self-end bg-(--conversa-enviada)" : "justify-self-start bg-white"}`}
     >
       {m.texto ? (
         <p className="break-words whitespace-pre-wrap">{m.texto}</p>
@@ -440,7 +440,7 @@ function Balao({ mensagem: m }: { mensagem: Mensagem }) {
           <Mic className="size-4" /> {resumo(m)}
         </p>
       )}
-      <p className="flex items-center justify-end gap-1 text-[0.6875rem] text-[#54656f] tabular-nums">
+      <p className="flex items-center justify-end gap-1 text-[0.6875rem] text-(--conversa-hora) tabular-nums">
         {fmtHora(new Date(m.criado_em))}
         {saida && <Recibo situacao={m.situacao} />}
       </p>

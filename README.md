@@ -13,9 +13,12 @@ Tudo fica neste repositório, dividido por área. Não criar repositórios paral
 | `src/integracoes/` | Serviços de fora, como o WhatsApp (ainda sem ligação com as telas) |
 | `src/integrations/supabase/` | Ligação com o banco (gerada, não editar à mão) |
 | `src/routes/` | Endereços das páginas: é onde as áreas se encontram |
+| `src/marcas/` | Logo e cores de cada empresa: para trocar, é só aqui |
 | `src/components/` | Menu e peças usadas por todas as áreas |
 | `src/lib/` | Regras comuns: acesso, datas, nomes e gravação |
 | `src/demonstracao/` | Dados fictícios do modo demonstração |
+
+Como tudo funciona, versões e como voltar atrás: [docs/MANUAL.md](docs/MANUAL.md).
 
 Dentro de cada módulo: `dados/` busca e grava, `regras/` decide, `telas/` mostra e `testes/` confere.
 
