@@ -4,7 +4,7 @@ import { useAcesso } from "@/lib/acesso";
 import { banco, useGravar, useNegociosDa, useTarefasDa } from "@/modulos/crm/dados/empresa";
 import { montarAgenda, type ItemDaAgenda, type Reuniao } from "@/modulos/crm/regras/agenda";
 
-// shortcut: colunas provisórias de `agendamentos`; conferir com o arquivo do banco 3.2 antes de ligar.
+// shortcut: a tabela `reunioes` só existe na demonstração; criar no banco antes de ligar.
 const REUNIAO =
   "id,titulo,contato_id,inicio,fim,responsavel,local,observacao,realizada_em,contato:contatos(nome)";
 
@@ -13,10 +13,10 @@ export function useAgendaDa(empresa: string) {
   const { email, pode } = useAcesso();
   const veTodos = pode(empresa, "admin");
   const reunioes = useQuery({
-    queryKey: ["crm", empresa, "agendamentos"],
+    queryKey: ["crm", empresa, "reunioes"],
     queryFn: async () => {
       const { data, error } = await banco
-        .from("agendamentos")
+        .from("reunioes")
         .select(REUNIAO)
         .eq("empresa_id", empresa)
         .order("inicio", { ascending: false })
@@ -64,9 +64,9 @@ export function useAcoesDaAgenda(empresa: string) {
       gravar(
         () =>
           id
-            ? banco.from("agendamentos").update(d).eq("id", id).select("id")
+            ? banco.from("reunioes").update(d).eq("id", id).select("id")
             : banco
-                .from("agendamentos")
+                .from("reunioes")
                 .insert({ empresa_id: empresa, ...d, realizada_em: null })
                 .select("id"),
         id ? "Reunião salva." : "Reunião marcada.",
@@ -97,7 +97,7 @@ export function useAcoesDaAgenda(empresa: string) {
           const quando = item.concluido ? null : agora();
           if (item.tipo === "reuniao")
             return banco
-              .from("agendamentos")
+              .from("reunioes")
               .update({ realizada_em: quando })
               .eq("id", item.id)
               .select("id");

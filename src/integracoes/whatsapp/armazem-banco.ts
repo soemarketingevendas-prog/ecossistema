@@ -6,6 +6,7 @@ import type { Armazem } from "./servico.ts";
 
 const BALDE = "whatsapp";
 const LINK_VALE_SEGUNDOS = 600;
+const LINK_DA_TELA_SEGUNDOS = 3600;
 const ARQUIVO_MAXIMO = 20_000_000;
 
 /**
@@ -29,7 +30,12 @@ export interface ClienteBanco {
         dados: Blob,
         opcoes: { contentType: string; upsert: boolean },
       ): Resposta<unknown>;
-      createSignedUrl(caminho: string, segundos: number): Resposta<{ signedUrl: string }>;
+      createSignedUrl(
+        caminho: string,
+        segundos: number,
+        opcoes?: { download: string },
+      ): Resposta<{ signedUrl: string }>;
+      createSignedUploadUrl(caminho: string): Resposta<{ token: string }>;
     };
   };
 }
@@ -107,6 +113,24 @@ export function criarArmazemBanco(
         p_tipo: arquivo.mime,
       });
       if (gravado !== caminho) throw new Error("O banco não confirmou o arquivo");
+    },
+    async linkParaVer(caminho, baixarComo) {
+      const link = await ok(
+        banco.storage
+          .from(BALDE)
+          .createSignedUrl(
+            caminho,
+            LINK_DA_TELA_SEGUNDOS,
+            baixarComo ? { download: baixarComo } : undefined,
+          ),
+      );
+      if (!link) throw new Error("O banco não devolveu o link");
+      return link.signedUrl;
+    },
+    async liberarSubida(caminho) {
+      const subida = await ok(banco.storage.from(BALDE).createSignedUploadUrl(caminho));
+      if (!subida) throw new Error("O banco não liberou o arquivo");
+      return subida.token;
     },
     async mudarSituacao(canalId, m) {
       const total = await chamar<number>("situacao", {

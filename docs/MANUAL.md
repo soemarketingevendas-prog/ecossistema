@@ -40,10 +40,47 @@ A versão fica no `package.json` e aparece no rodapé do menu e na tela de entra
 - **Só o visual da 0.2.0:** defina `VITE_TEMA_UNICO=1` na Vercel e publique de novo. Todas as
   empresas voltam às cores da Via Direta.
 
+## WhatsApp (Orkesio)
+
+O navegador nunca vê a chave: ele pede a ação à função `whatsapp`, no Supabase
+(`supabase/functions/whatsapp`). É a única exceção à regra "sem funções de servidor". As regras e os
+testes ficam em `src/integracoes/whatsapp`; o desenho está em
+[superpowers/specs](superpowers/specs/2026-12-25-whatsapp-orkesio-design.md).
+
+**Ligar pela primeira vez:**
+
+1. Banco 3.2 e o complemento da conta técnica no projeto do Supabase.
+2. Em Edge Functions, Secrets: `ORKESIO_URL` (`https://suaconta.orkesio.dev`),
+   `ORKESIO_ADMIN_TOKEN`, `WHATSAPP_CONTA_EMAIL` e `WHATSAPP_CONTA_SENHA`.
+3. Publicar com `npx supabase functions deploy whatsapp --project-ref <projeto de teste>`. Informe
+   sempre o projeto: o que está no `config.toml` é o do Lovable.
+4. Em Conexões, criar a conexão e ler o QR Code.
+
+**Arquivos:** até 20 MB, num espaço privado do Supabase (`whatsapp`). A tela recebe um link que vale
+uma hora, depois de o serviço conferir quem pediu. Vai como foto só JPG e PNG, e como vídeo só MP4;
+o resto vai como documento. Mensagem de voz não leva texto junto.
+
+**Mensagem parada com o relógio:** depois de um minuto aparece "Tentar enviar de novo". Não duplica.
+
+## Equipe de agentes (ROTA)
+
+Digite `/rota` e o pedido. O orquestrador divide a tarefa entre os especialistas, manda testar e
+revisar e presta contas. Quem cuida de cada pasta e por onde se entra em cada tela:
+[ROTA.md](ROTA.md). Pergunta simples não precisa da equipe.
+Abra a conversa na pasta `Ecossistema`, não em uma cópia de trabalho.
+
+**Agente novo:** uma linha em "Quem cuida de quê" no `ROTA.md` e uma ficha em `.claude/agents/`. O teste
+`src/test/rota.test.ts` acusa pasta sem dono, pasta com dois donos e revisor que pode editar. Abra uma
+conversa nova para o agente aparecer.
+
 ## O que ainda é simulado
 
-- WhatsApp, QR Code e ligações da SOE Sales (Orkesio): sem ligação com o serviço.
+- WhatsApp da SOE Sales (Orkesio): o serviço está pronto, mas ainda não foi publicado nem testado
+  com número real. Na demonstração, tudo é fictício.
+- Ligações: sem ligação com o serviço.
 - Pagamentos: registrados à mão, sem Asaas.
+- Reuniões da agenda comercial: a tabela `reunioes` ainda não existe no banco. A `agendamentos` do
+  banco 3 é de atendimento com profissional e não serve para isso.
 - No modo demonstração, todos os dados são fictícios.
 
 ## Ver como outro perfil (só na demonstração)
@@ -54,6 +91,19 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.6.0 (25/12/2026)
+
+- Agenda comercial no CRM: reuniões, tarefas e próximos contatos na mesma semana, com atrasados no
+  topo. O vendedor vê a própria; o administrador vê todas e filtra por vendedor.
+- A 0.5.0 (banco de teste e remarcação pelo aluno) está em outro ramo e ainda não foi juntada.
+
+## 0.4.0 (25/12/2026)
+
+- Serviço do WhatsApp: conectar, receber, enviar texto e acompanhar a entrega. Falta publicar.
+- O QR Code troca sozinho e avisa quando vence.
+- A Inbox mostra e envia foto, vídeo, áudio e documento, e grava áudio pelo microfone.
+- A Inbox envia de verdade, mostra por que uma mensagem falhou e deixa tentar de novo.
 
 ## 0.3.0 (25/12/2026)
 

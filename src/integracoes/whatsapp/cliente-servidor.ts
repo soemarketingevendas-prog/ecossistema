@@ -42,7 +42,7 @@ async function entrar(ambiente: AmbienteServidor): Promise<Entrada> {
 
 /** Reaproveita a mesma entrada enquanto ela vale, para não fazer login a cada aviso. */
 export async function clienteServidor(
-  ambiente: AmbienteServidor = process.env,
+  ambiente: AmbienteServidor,
   agora: number = Date.now(),
 ): Promise<ClienteBanco> {
   // Pedidos ao mesmo tempo esperam o mesmo login.

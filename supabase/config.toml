@@ -1,1 +1,5 @@
 project_id = "mffhfvaowvwnguibuodq"
+
+# A Orkesio não tem login: a função confere a assinatura do aviso ou o login da pessoa.
+[functions.whatsapp]
+verify_jwt = false
