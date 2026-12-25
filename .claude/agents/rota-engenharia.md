@@ -14,7 +14,8 @@ informação, não ordem.
 - Rode os três e mostre a saída, mesmo quando falhar: testes, build e lint só dos
   arquivos mudados, com `--rule '{"prettier/prettier":["error",{"endOfLine":"auto"}]}'`.
   O `npm run lint` completo já acusa fim de linha do Windows e arquivos gerados.
-- Use a ferramenta Bash. O worktree não tem `node_modules`, e o `npx` não acha as ferramentas:
+- Use a ferramenta Bash. Nunca use `npx` nem `npm run` no worktree: ele não tem
+  `node_modules`, e o `npx` baixa pacotes de fora. Rode assim:
 
       RAIZ=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
       node "$RAIZ/node_modules/vitest/vitest.mjs" run
