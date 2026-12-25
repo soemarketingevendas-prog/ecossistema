@@ -12,7 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { executar } from "@/lib/executar";
 import { msgErro } from "@/lib/formato";
 import { ROTULO_CAMBIO, VIA } from "@/lib/rotulos";
-import type { Negocio } from "@/modulos/crm/dados/negocios";
+import type { FunilComEtapas, Negocio } from "@/modulos/crm/dados/negocios";
+import { entrada } from "@/modulos/crm/regras/etapas";
 
 /** Diz de quem é o telefone quando ele já tem um atendimento em aberto. */
 async function atendimentoAberto(telefone: string): Promise<string | null> {
@@ -29,8 +30,19 @@ async function atendimentoAberto(telefone: string): Promise<string | null> {
   return data?.negocios.some((n) => n.situacao === "aberto") ? data.nome : null;
 }
 
-/** Sem `atual`, cadastra. Com `atual`, edita o cadastro que já existe. */
-export function FormAluno({ atual, fechar }: { atual?: Negocio["contato"]; fechar: () => void }) {
+/**
+ * Sem `atual`, cadastra. Com `atual`, edita o cadastro que já existe.
+ * `funil` é para cadastrar fora do principal, onde o banco sempre põe o aluno novo.
+ */
+export function FormAluno({
+  atual,
+  funil,
+  fechar,
+}: {
+  atual?: Negocio["contato"];
+  funil?: FunilComEtapas;
+  fechar: () => void;
+}) {
   const qc = useQueryClient();
   const [f, setF] = useState({
     nome: atual?.nome ?? "",
@@ -66,24 +78,37 @@ export function FormAluno({ atual, fechar }: { atual?: Negocio["contato"]; fecha
       return false;
     }
     const texto = (k: string, v: string) => (v.trim() ? { [k]: v.trim() } : {});
-    return executar(
-      () =>
-        supabase.rpc("cadastrar_aluno", {
-          p_nome: f.nome.trim(),
-          p_telefone: f.telefone.trim(),
-          p_licenca: licenca,
-          ...texto("p_email", f.email.toLowerCase()),
-          ...texto("p_cidade", f.cidade),
-          ...texto("p_bairro", f.bairro),
-          ...texto("p_origem", f.origem),
-          ...texto("p_categoria", f.categoria),
-          ...texto("p_cambio", f.cambio),
-          ...texto("p_modelos", f.modelos),
-          ...texto("p_horarios", f.horarios),
-          ...texto("p_observacao", f.observacao),
-        }),
-      "Aluno cadastrado.",
-    );
+    let id: string | null = null;
+    const ok = await executar(async () => {
+      const r = await supabase.rpc("cadastrar_aluno", {
+        p_nome: f.nome.trim(),
+        p_telefone: f.telefone.trim(),
+        p_licenca: licenca,
+        ...texto("p_email", f.email.toLowerCase()),
+        ...texto("p_cidade", f.cidade),
+        ...texto("p_bairro", f.bairro),
+        ...texto("p_origem", f.origem),
+        ...texto("p_categoria", f.categoria),
+        ...texto("p_cambio", f.cambio),
+        ...texto("p_modelos", f.modelos),
+        ...texto("p_horarios", f.horarios),
+        ...texto("p_observacao", f.observacao),
+      });
+      id = r.data;
+      return r;
+    }, "Aluno cadastrado.");
+    const etapa = funil && entrada(funil.etapas);
+    if (ok && id && etapa) {
+      const negocio: string = id;
+      await executar(() =>
+        supabase
+          .from("negocios")
+          .update({ funil_id: funil.id, etapa_id: etapa.id })
+          .eq("id", negocio)
+          .select("id"),
+      );
+    }
+    return ok;
   }
 
   async function editar(id: string): Promise<boolean> {

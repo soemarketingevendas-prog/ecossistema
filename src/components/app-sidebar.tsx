@@ -18,8 +18,13 @@ import {
 import { useSair } from "@/hooks/use-sair";
 import { useAcesso, type Perfil } from "@/lib/acesso";
 import { ROTULO_PERFIL, VIA, rotulo } from "@/lib/rotulos";
+import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
+
+/** A capa não é de nenhuma empresa: mostra o grupo todo, só para o super. */
+export const GRUPO = "ecossistema";
 
 export function empresaDoCaminho(path: string): string {
+  if (path === "/geral") return GRUPO;
   return path.startsWith("/marca/") ? decodeURIComponent(path.split("/")[2] ?? "") : VIA;
 }
 
@@ -64,7 +69,7 @@ const MENU = [
 ] satisfies { to: string; rotulo: string; modulo?: string; perfis: Perfil[]; pessoal?: boolean }[];
 
 export function AppSidebar() {
-  const { email, empresas, pode, perfis, temModulo } = useAcesso();
+  const { email, empresas, pode, perfis, souSuper, temModulo } = useAcesso();
   const { setOpenMobile } = useSidebar();
   const navigate = useNavigate();
   const sair = useSair();
@@ -81,13 +86,12 @@ export function AppSidebar() {
         ? meus.some((p) => (i.perfis as Perfil[]).includes(p))
         : pode(VIA, ...i.perfis)),
   );
-  const ordenadas = [...empresas].sort((a, b) =>
-    a.id === VIA ? -1 : b.id === VIA ? 1 : a.nome.localeCompare(b.nome),
-  );
+  const ordenadas = [...empresas].sort(porOrdemDoGrupo);
 
   function trocar(id: string) {
     setOpenMobile(false);
-    if (id === VIA) void navigate({ to: "/painel" });
+    if (id === GRUPO) void navigate({ to: "/geral" });
+    else if (id === VIA) void navigate({ to: "/painel" });
     else void navigate({ to: "/marca/$marcaId", params: { marcaId: id } });
   }
 
@@ -112,12 +116,34 @@ export function AppSidebar() {
             rotulo="Trocar de empresa"
             value={atual}
             onChange={trocar}
-            opcoes={ordenadas.map((e) => ({ v: e.id, l: e.nome }))}
+            opcoes={[
+              ...(souSuper ? [{ v: GRUPO, l: "Ecossistema" }] : []),
+              ...ordenadas.map((e) => ({ v: e.id, l: e.nome })),
+            ]}
             className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground"
           />
         )}
       </SidebarHeader>
       <SidebarContent>
+        {atual === GRUPO && souSuper && (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive
+                    className="h-9 px-3 font-medium data-[active=true]:bg-white data-[active=true]:text-sidebar"
+                  >
+                    <Link to="/geral" onClick={() => setOpenMobile(false)}>
+                      Painel geral
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
         {atual === VIA && (
           <SidebarGroup>
             <SidebarGroupContent>
@@ -144,7 +170,7 @@ export function AppSidebar() {
         <div className="min-w-0 text-sm">
           <p className="truncate font-medium text-sidebar-accent-foreground">{email}</p>
           <p className="truncate text-xs text-sidebar-foreground/70">
-            {perfis(atual)
+            {(atual === GRUPO && souSuper ? ["super"] : perfis(atual))
               .map((p) => rotulo(ROTULO_PERFIL, p))
               .join(", ") || "Sem perfil nesta empresa"}
           </p>

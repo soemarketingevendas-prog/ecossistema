@@ -14,18 +14,18 @@ import { executar } from "@/lib/executar";
 import { deInputLocal, fmtData, fmtDataHora, paraInputLocal } from "@/lib/formato";
 import { ROTULO_CAMBIO, VIA, rotulo } from "@/lib/rotulos";
 import { haQuantoTempo } from "@/lib/semana";
-import type { Negocio } from "@/modulos/crm/dados/negocios";
-import { destinos, type Etapa } from "@/modulos/crm/regras/etapas";
+import { useMoverEtapa, type FunilComEtapas, type Negocio } from "@/modulos/crm/dados/negocios";
+import { destinos, entrada } from "@/modulos/crm/regras/etapas";
 
 import { FormAluno } from "./form-aluno";
 
 export function DetalheNegocio({
   negocio: n,
-  etapas,
+  funis,
   fechar,
 }: {
   negocio: Negocio;
-  etapas: Etapa[];
+  funis: FunilComEtapas[];
   fechar: () => void;
 }) {
   const { email, pode, temModulo } = useAcesso();
@@ -34,6 +34,9 @@ export function DetalheNegocio({
   const [destino, setDestino] = useState("");
   const [motivo, setMotivo] = useState("");
   const [contato, setContato] = useState(paraInputLocal(n.proximo_contato));
+  const moverEtapa = useMoverEtapa();
+  const etapas = funis.find((f) => f.id === n.funil_id)?.etapas ?? [];
+  const outros = funis.filter((f) => f.id !== n.funil_id);
   const equipe = pode(VIA, "admin", "suporte");
   const meu = n.responsavel === email;
   const podeMudar = equipe || meu;
@@ -55,22 +58,27 @@ export function DetalheNegocio({
     if (ok) await recarregar();
   }
   async function mover() {
-    if (!destino || (perdido && !motivo.trim())) return;
+    const etapa = etapas.find((e) => e.id === destino);
+    if (!etapa || (perdido && !motivo.trim())) return;
+    if (await moverEtapa(n.id, etapa, perdido ? motivo.trim() : undefined)) {
+      setDestino("");
+      setMotivo("");
+    }
+  }
+  async function trocarFunil(id: string) {
+    const funil = outros.find((f) => f.id === id);
+    const etapa = funil && entrada(funil.etapas);
+    if (!etapa) return;
     const ok = await executar(
       () =>
         supabase
           .from("negocios")
-          .update({ etapa_id: destino, ...(perdido ? { motivo_perda: motivo.trim() } : {}) })
+          .update({ funil_id: id, etapa_id: etapa.id })
           .eq("id", n.id)
           .select("id"),
-      "Etapa alterada.",
+      `Passou para o funil ${funil.nome}.`,
     );
-    if (ok) {
-      setDestino("");
-      setMotivo("");
-      await recarregar();
-      await qc.invalidateQueries({ queryKey: ["negocio-historico", n.id] });
-    }
+    if (ok) await recarregar();
   }
   async function salvarContato() {
     const ok = await executar(
@@ -200,6 +208,17 @@ export function DetalheNegocio({
             </Button>
           </div>
         </div>
+      )}
+      {podeMudar && outros.length > 0 && n.situacao === "aberto" && !n.etapa.automatica && (
+        <Campo rotulo="Passar para outro funil" className="sm:max-w-xs">
+          <Escolha
+            rotulo="Passar para outro funil"
+            value=""
+            onChange={(v) => void trocarFunil(v)}
+            placeholder="Escolha o funil"
+            opcoes={outros.map((f) => ({ v: f.id, l: f.nome }))}
+          />
+        </Campo>
       )}
       <Historico negocio={n.id} podeAnotar={podeMudar} />
     </Janela>

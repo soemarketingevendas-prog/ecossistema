@@ -46,6 +46,7 @@ function DaEquipe() {
           .from("aulas")
           .select("status,inicio,fim")
           .in("status", ["agendada", "confirmada", "aguardando_validacao", "divergente"])
+          .order("inicio")
           .limit(1000),
         contar(
           supabase

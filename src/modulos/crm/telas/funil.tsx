@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 
-import { Cabecalho, Carregando, Falha, SemPermissao } from "@/components/base";
+import { Cabecalho, Carregando, Escolha, Falha, SemPermissao, Vazio } from "@/components/base";
+import { Confirmar } from "@/components/janela";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,22 +13,46 @@ import { useAcesso } from "@/lib/acesso";
 import { fmtDataHora } from "@/lib/formato";
 import { ETAPAS_INSTRUTOR, ROTULO_ETAPA_INSTRUTOR, VIA, rotulo } from "@/lib/rotulos";
 import { haQuantoTempo, simplificar } from "@/lib/semana";
-import { useEtapas, useNegocios } from "@/modulos/crm/dados/negocios";
+import {
+  useFunis,
+  useMoverEtapa,
+  useNegocios,
+  type FunilComEtapas,
+  type Negocio,
+} from "@/modulos/crm/dados/negocios";
+import { impedimento, type Etapa } from "@/modulos/crm/regras/etapas";
 
-import { FormAluno } from "./form-aluno";
+import { useArrastar } from "./arrastar";
 import { DetalheNegocio } from "./detalhe-negocio";
+import { EditorFunil, NovoFunil } from "./editor-funil";
+import { FormAluno } from "./form-aluno";
 
 export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) => void }) {
   const { pode } = useAcesso();
-  const [novo, setNovo] = useState(false);
+  const [janela, setJanela] = useState<"aluno" | "novo-funil" | "editar-funil" | null>(null);
+  const [escolhido, setEscolhido] = useState("");
+  const funis = useFunis();
   const [busca, setBusca] = useState("");
   if (!pode(VIA, "admin", "comercial", "suporte")) return <SemPermissao />;
+  const principal = funis.data?.[0];
+  const funil = funis.data?.find((f) => f.id === escolhido) ?? principal;
+  const fechar = () => setJanela(null);
 
   return (
     <div>
       <Cabecalho titulo="Funil comercial" descricao="Alunos e instrutores por etapa.">
+        {pode(VIA, "admin") && aba !== "instrutores" && funil && (
+          <>
+            <Button variant="outline" onClick={() => setJanela("novo-funil")}>
+              Novo funil
+            </Button>
+            <Button variant="outline" onClick={() => setJanela("editar-funil")}>
+              Editar funil
+            </Button>
+          </>
+        )}
         {pode(VIA, "admin", "comercial") && aba !== "instrutores" && (
-          <Button onClick={() => setNovo(true)}>Novo aluno</Button>
+          <Button onClick={() => setJanela("aluno")}>Novo aluno</Button>
         )}
       </Cabecalho>
       <Tabs value={aba} onValueChange={trocarAba}>
@@ -43,15 +69,49 @@ export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) 
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
+          {aba !== "instrutores" && funil && (funis.data?.length ?? 0) > 1 && (
+            <Escolha
+              rotulo="Funil"
+              className="sm:w-56"
+              value={funil.id}
+              onChange={setEscolhido}
+              opcoes={(funis.data ?? []).map((f) => ({ v: f.id, l: f.nome }))}
+            />
+          )}
         </div>
         <TabsContent value="alunos" className="mt-4">
-          <Alunos busca={busca} />
+          {funis.isPending ? (
+            <Carregando />
+          ) : funis.isError ? (
+            <Falha erro={funis.error} />
+          ) : funil ? (
+            <Alunos key={funil.id} busca={busca} funis={funis.data} funil={funil} />
+          ) : (
+            <Vazio>Nenhum funil ativo na Via Direta.</Vazio>
+          )}
         </TabsContent>
         <TabsContent value="instrutores" className="mt-4">
           <Instrutores busca={busca} />
         </TabsContent>
       </Tabs>
-      {novo && <FormAluno fechar={() => setNovo(false)} />}
+      {janela === "aluno" && (
+        <FormAluno fechar={fechar} {...(funil && funil !== principal ? { funil } : {})} />
+      )}
+      {janela === "novo-funil" && (
+        <NovoFunil principal={principal} criado={setEscolhido} fechar={fechar} />
+      )}
+      {janela === "editar-funil" && funil && (
+        <EditorFunil
+          key={funil.id}
+          funil={funil}
+          principal={funil === principal}
+          apagado={() => {
+            setEscolhido("");
+            fechar();
+          }}
+          fechar={fechar}
+        />
+      )}
     </div>
   );
 }
@@ -70,14 +130,24 @@ function combina(busca: string, ...campos: (string | null)[]): boolean {
 function Coluna({
   titulo,
   total,
+  etapa,
+  alvo = false,
+  apagada = false,
   children,
 }: {
   titulo: string;
   total: number;
+  etapa?: string;
+  alvo?: boolean;
+  apagada?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="w-64 shrink-0 rounded-lg border bg-muted/50 p-2" aria-label={titulo}>
+    <section
+      data-etapa={etapa}
+      className={`w-64 shrink-0 rounded-lg border bg-muted/50 p-2 ${apagada ? "opacity-50" : alvo ? "border-ring bg-accent" : ""}`}
+      aria-label={titulo}
+    >
       <h2 className="flex items-center justify-between px-1 pb-2 text-sm font-semibold">
         <span>{titulo}</span>
         <span className="text-muted-foreground">{total}</span>
@@ -93,26 +163,77 @@ function Coluna({
   );
 }
 
-function Alunos({ busca }: { busca: string }) {
-  const [aberto, setAberto] = useState<string | null>(null);
-  const etapas = useEtapas();
+function Alunos({
+  busca,
+  funis,
+  funil,
+}: {
+  busca: string;
+  funis: FunilComEtapas[];
+  funil: FunilComEtapas;
+}) {
   const q = useNegocios();
-  if (q.isPending || etapas.isPending) return <Carregando />;
+  if (q.isPending) return <Carregando />;
   if (q.isError) return <Falha erro={q.error} />;
-  if (etapas.isError) return <Falha erro={etapas.error} />;
-  const visiveis = q.data.filter((n) =>
+  return <Quadro busca={busca} funis={funis} funil={funil} negocios={q.data} />;
+}
+
+function Quadro({
+  busca,
+  funis,
+  funil,
+  negocios,
+}: {
+  busca: string;
+  funis: FunilComEtapas[];
+  funil: FunilComEtapas;
+  negocios: Negocio[];
+}) {
+  const { email, pode } = useAcesso();
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [perda, setPerda] = useState<{ negocio: Negocio; destino: Etapa } | null>(null);
+  const mover = useMoverEtapa();
+  const { arrasto, quadro, fantasma, pegar } = useArrastar((id, etapa) => {
+    const n = negocios.find((x) => x.id === id);
+    const destino = funil.etapas.find((e) => e.id === etapa);
+    if (!n || !destino || destino.id === n.etapa_id) return;
+    const motivo = impede(n, destino);
+    if (motivo) toast.error(motivo);
+    else if (destino.tipo === "perdido") setPerda({ negocio: n, destino });
+    else void mover(n.id, destino);
+  });
+  function impede(n: Negocio, destino: Etapa) {
+    const meu = pode(VIA, "admin", "suporte") || n.responsavel === email;
+    return impedimento(n.etapa, destino, funil.etapas, meu);
+  }
+
+  const doFunil = negocios.filter((n) => n.funil_id === funil.id);
+  const visiveis = doFunil.filter((n) =>
     combina(busca, n.contato.nome, n.contato.cidade, n.contato.telefone, n.contato.email),
   );
-  const negocio = q.data.find((n) => n.id === aberto);
+  const negocio = doFunil.find((n) => n.id === aberto);
+  const levado = doFunil.find((n) => n.id === arrasto?.id);
   const agora = new Date();
 
   return (
     <>
-      <div className="flex gap-3 overflow-x-auto pb-3">
-        {etapas.data.map((e) => {
+      <p className="mb-3 text-sm text-muted-foreground">
+        Arraste o aluno para outra etapa. No celular, segure o cartão antes de arrastar.
+      </p>
+      <div ref={quadro} className="flex gap-3 overflow-x-auto pb-3">
+        {funil.etapas.map((e) => {
           const itens = visiveis.filter((n) => n.etapa_id === e.id);
           return (
-            <Coluna key={e.id} titulo={e.nome} total={itens.length}>
+            <Coluna
+              key={e.id}
+              titulo={e.nome}
+              total={itens.length}
+              etapa={e.id}
+              alvo={arrasto?.sobre === e.id}
+              apagada={
+                levado !== undefined && levado.etapa_id !== e.id && impede(levado, e) !== null
+              }
+            >
               {itens.map((n) => {
                 const c = n.contato;
                 const atrasado =
@@ -124,7 +245,8 @@ function Alunos({ busca }: { busca: string }) {
                     key={n.id}
                     type="button"
                     onClick={() => setAberto(n.id)}
-                    className="rounded-md border bg-card p-3 text-left text-sm hover:border-ring"
+                    onPointerDown={(ev) => pegar(n.id, ev)}
+                    className={`cursor-grab rounded-md border bg-card p-3 text-left text-sm select-none [-webkit-touch-callout:none] hover:border-ring ${levado?.id === n.id ? "opacity-40" : ""}`}
                   >
                     <p className="font-medium">{c.nome}</p>
                     <p className="text-xs text-muted-foreground">
@@ -152,11 +274,30 @@ function Alunos({ busca }: { busca: string }) {
           );
         })}
       </div>
+      {levado && (
+        <div
+          ref={fantasma}
+          aria-hidden
+          className="pointer-events-none fixed top-0 left-0 z-50 -translate-x-full rounded-md border border-ring bg-card px-3 py-2 text-sm font-medium shadow-lg"
+        >
+          {levado.contato.nome}
+        </div>
+      )}
+      {perda && (
+        <Confirmar
+          titulo={`Marcar ${perda.negocio.contato.nome} como perdido`}
+          descricao="O motivo ajuda a entender por que as vendas não fecham."
+          campo="Motivo da perda"
+          botao="Marcar como perdido"
+          fechar={() => setPerda(null)}
+          aoConfirmar={(motivo) => mover(perda.negocio.id, perda.destino, motivo)}
+        />
+      )}
       {negocio && (
         <DetalheNegocio
           key={negocio.id}
           negocio={negocio}
-          etapas={etapas.data}
+          funis={funis}
           fechar={() => setAberto(null)}
         />
       )}

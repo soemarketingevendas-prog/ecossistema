@@ -13,6 +13,7 @@ import { ROTULO_FORMA, ROTULO_PACOTE, VIA, rotulo } from "@/lib/rotulos";
 import { fmtReais } from "@/lib/semana";
 import { usePacotes, useRecarregarOperacao, type Pacote } from "@/modulos/aulas/dados/pacotes";
 
+import { Indicadores } from "./indicadores";
 import { MarcarAula } from "./marcar-aula";
 import { NovaVenda } from "./nova-venda";
 
@@ -49,6 +50,8 @@ export function Vendas({
           </Button>
         )}
       </Cabecalho>
+      <Indicadores />
+      <h2 className="mb-3 text-base font-semibold">Pacotes vendidos</h2>
       <Lista />
     </div>
   );

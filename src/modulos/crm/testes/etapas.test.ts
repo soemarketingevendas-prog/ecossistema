@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { destinos, type Etapa } from "@/modulos/crm/regras/etapas";
+import {
+  destinos,
+  entrada,
+  impedimento,
+  podeApagar,
+  type Etapa,
+} from "@/modulos/crm/regras/etapas";
 
 const e = (chave: string, tipo = "aberta", automatica = false, ordem = 0): Etapa => ({
   id: chave,
@@ -42,5 +48,33 @@ describe("etapas do funil de alunos", () => {
   });
   it("perdido pode voltar", () => {
     expect(de("perdido")).toEqual(["novo", "atendimento", "proposta"]);
+  });
+});
+
+describe("arrastar e editar o funil", () => {
+  const x = (c: string) => TODAS.find((t) => t.id === c)!;
+  it("deixa arrastar só para onde a ficha também deixa", () => {
+    expect(impedimento(x("novo"), x("atendimento"), TODAS, true)).toBeNull();
+    expect(impedimento(x("novo"), x("perdido"), TODAS, true)).toBeNull();
+    for (const [de, para] of [
+      ["novo", "pago"],
+      ["novo", "concluido"],
+      ["aguardando_pagamento", "proposta"],
+      ["em_aulas", "novo"],
+    ] as const) {
+      expect(impedimento(x(de), x(para), TODAS, true)).toBeTruthy();
+    }
+  });
+  it("não move o aluno de outro vendedor", () => {
+    expect(impedimento(x("novo"), x("atendimento"), TODAS, false)).toContain("Assuma");
+  });
+  it("o lead novo entra na primeira etapa aberta que não é automática", () => {
+    expect(entrada([x("aguardando_pagamento"), x("atendimento"), x("novo")])?.id).toBe(
+      "atendimento",
+    );
+  });
+  it("não apaga etapa de que a venda ou o banco dependem", () => {
+    const livres = TODAS.filter((t) => podeApagar(t, TODAS)).map((t) => t.id);
+    expect(livres).toEqual(["novo", "atendimento", "concluido", "nova_categoria"]);
   });
 });
