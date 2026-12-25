@@ -13,7 +13,7 @@ a tela só mostra. Tráfego e estrategista recebem totais de uma função do ban
 
 ## Global Constraints
 
-- Ramo `pagina-inicial`, em worktree própria, a partir de `cargos-e-acessos`. Sem commit no `main`, sem push.
+- Ramo `inicio-por-cargo`, em worktree própria, a partir de `cargos-e-acessos`. Sem commit no `main`, sem push.
 - Telas, menu e testes de tela: Antigravity. Dados, regras, banco e documentos: Claude Code.
 - Nada roda no Supabase sem um novo sim do Neto. Não ler nem mostrar `.env`.
 - Datas só por `src/lib/formato.ts`; dinheiro por `fmtReais`; cargos por `ROTULO_PERFIL`.
@@ -53,7 +53,7 @@ export function periodo(dias: number, agora: Date): { de: Date; ate: Date; antes
 export function deptosNa(empresa: string, a: Acesso): Depto[];
 export function empresasDo(depto: Depto, a: Acesso, escolhida: string | null): Empresa[];
 export function soTotais(empresa: string, a: Acesso): boolean;
-export function soMeus(empresas: Empresa[], a: Acesso): boolean;
+export function soMeu(empresa: string, a: Acesso): boolean;
 export function parado(l: Lead, agora: Date): boolean;
 export function somar(leads: Lead[], vendas: Venda[], reunioes: Reuniao[], de: Date, ate: Date): Totais;
 export function juntar(t: Totais[]): Totais;
@@ -195,7 +195,7 @@ export function useQuadro(depto: Depto, escolhida: string | null, dias: number):
 `src/modulos/base/testes/inicio-tela.test.tsx`; Delete `src/modulos/base/telas/capa.tsx`,
 `src/modulos/base/testes/capa-tela.test.tsx`
 
-**Consumes:** `useQuadro`, `empresasDo`, `soMeus`, `NOME_DEPTO`.
+**Consumes:** `useQuadro`, `empresasDo`, `soMeu`, `NOME_DEPTO`.
 
 - Quem só tem `instrutor` ou `aluno`, ou só empresa `cliente`, segue para `/painel`, como hoje.
 - Topo "Ecossistema", cartões das empresas da pessoa, filtros Empresa (só com mais de uma) e Período, e um

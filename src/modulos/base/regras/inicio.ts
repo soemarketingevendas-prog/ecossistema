@@ -1,0 +1,214 @@
+import type { Acesso, Empresa, Perfil } from "@/lib/acesso";
+import { dataSP, instanteSP, somarDias } from "@/lib/formato";
+import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
+
+const DIA = 86_400_000;
+const DIAS_PARADO = 5;
+
+/** Na ordem em que aparecem na página. */
+export const NOME_DEPTO = {
+  comercial: "Comercial",
+  marketing: "Marketing e tráfego",
+  financeiro: "Financeiro",
+  operacao: "Operação",
+  atendimento: "Atendimento",
+  implantacao: "Implantação",
+} as const;
+export type Depto = keyof typeof NOME_DEPTO;
+const DEPTOS = Object.keys(NOME_DEPTO) as Depto[];
+
+const DO_DIRETOR: Depto[] = ["comercial", "marketing", "financeiro", "operacao", "atendimento"];
+const DO_CARGO: Partial<Record<Perfil, Depto[]>> = {
+  super: DEPTOS,
+  admin: DO_DIRETOR,
+  gestor_comercial: ["comercial", "operacao"],
+  comercial: ["comercial"],
+  financeiro: ["financeiro"],
+  suporte: ["operacao", "atendimento"],
+  trafego: ["marketing"],
+  estrategista: ["comercial", "marketing"],
+  gestor_crm: ["implantacao"],
+};
+
+export interface Item {
+  titulo: string;
+  detalhe: string;
+  quando: string;
+}
+/** valor null = "Ainda não ligado"; itens null = a pessoa vê só o total. */
+export interface Numero {
+  id: string;
+  nome: string;
+  valor: string | null;
+  nota: string;
+  itens: Item[] | null;
+}
+export interface Barra {
+  nome: string;
+  total: number;
+  texto: string;
+}
+export interface Lead {
+  id: string;
+  nome: string;
+  criado_em: string;
+  situacao: string;
+  responsavel: string | null;
+  origem: string | null;
+  etapa: string;
+  ordem: number;
+  etapa_desde: string;
+  /** Última anotação ou mudança no histórico. */
+  ultimo_registro: string | null;
+  proximo_contato: string | null;
+  empresa: string;
+}
+export interface Venda {
+  negocio_id: string;
+  nome: string;
+  valor: number;
+  em: string;
+  empresa: string;
+}
+export interface Reuniao {
+  titulo: string;
+  inicio: string;
+  responsavel: string;
+}
+export interface Totais {
+  leads: number;
+  vendas: number;
+  faturamento: number;
+  compraram: number;
+  parados: number;
+  reunioes: number;
+  origens: Barra[];
+  etapas: Barra[];
+}
+export interface ClienteNovo {
+  id: string;
+  nome: string;
+  passos: { nome: string; feito: boolean }[];
+}
+
+/** O período conta hoje e começa à meia-noite de São Paulo. `antes` abre o período anterior. */
+export function periodo(dias: number, agora: Date): { de: Date; ate: Date; antes: Date } {
+  const hoje = dataSP(agora);
+  const inicio = (atras: number) => instanteSP(somarDias(hoje, 1 - atras), "00:00");
+  return { de: inicio(dias), ate: agora, antes: inicio(dias * 2) };
+}
+
+/** Só as empresas do grupo: a equipe de empresa cliente não usa esta página. */
+export function deptosNa(empresa: string, a: Acesso): Depto[] {
+  if (a.empresas.find((e) => e.id === empresa)?.tipo !== "propria") return [];
+  const meus = a.perfis(empresa).flatMap((p) => DO_CARGO[p] ?? []);
+  return DEPTOS.filter((d) => meus.includes(d));
+}
+
+export function empresasDo(depto: Depto, a: Acesso, escolhida: string | null): Empresa[] {
+  return a.empresas
+    .filter((e) => (!escolhida || e.id === escolhida) && deptosNa(e.id, a).includes(depto))
+    .sort(porOrdemDoGrupo);
+}
+
+/** Tráfego e estrategista recebem contagens. Outro cargo que lê as vendas vale mais. */
+export function soTotais(empresa: string, a: Acesso): boolean {
+  const meus = a.perfis(empresa);
+  return (
+    meus.some((p) => p === "trafego" || p === "estrategista") &&
+    !a.pode(empresa, "admin", "comercial", "suporte", "financeiro")
+  );
+}
+
+/** O executivo comercial vê só o que está no nome dele. */
+export function soMeu(empresa: string, a: Acesso): boolean {
+  return a.pode(empresa, "comercial") && !a.pode(empresa, "admin", "gestor_comercial");
+}
+
+export function parado(l: Lead, agora: Date): boolean {
+  if (l.situacao !== "aberto") return false;
+  if (l.proximo_contato && new Date(l.proximo_contato) > agora) return false;
+  const ultimo = Math.max(
+    ...[l.criado_em, l.etapa_desde, l.ultimo_registro ?? l.criado_em].map((d) =>
+      new Date(d).getTime(),
+    ),
+  );
+  return agora.getTime() - ultimo >= DIAS_PARADO * DIA;
+}
+
+export const noPeriodo = (quando: string, de: Date, ate: Date) => {
+  const t = new Date(quando).getTime();
+  return t >= de.getTime() && t < ate.getTime();
+};
+
+function agrupar(itens: { nome: string; total: number }[]): Barra[] {
+  const soma = new Map<string, number>();
+  for (const i of itens) soma.set(i.nome, (soma.get(i.nome) ?? 0) + i.total);
+  return [...soma].map(([nome, total]) => ({ nome, total, texto: String(total) }));
+}
+const porTamanho = (b: Barra[]) =>
+  [...b].sort((x, y) => y.total - x.total || x.nome.localeCompare(y.nome));
+
+export const origemDe = (l: { origem: string | null }) => l.origem?.trim() || "Sem origem";
+
+export function somar(
+  leads: Lead[],
+  vendas: Venda[],
+  reunioes: Reuniao[],
+  de: Date,
+  ate: Date,
+): Totais {
+  const novos = leads.filter((l) => noPeriodo(l.criado_em, de, ate));
+  const doPeriodo = vendas.filter((v) => noPeriodo(v.em, de, ate));
+  const compradores = new Set(vendas.map((v) => v.negocio_id));
+  return {
+    leads: novos.length,
+    vendas: doPeriodo.length,
+    faturamento: doPeriodo.reduce((t, v) => t + v.valor, 0),
+    compraram: novos.filter((l) => compradores.has(l.id)).length,
+    parados: leads.filter((l) => parado(l, ate)).length,
+    reunioes: reunioes.filter((r) => noPeriodo(r.inicio, de, ate)).length,
+    origens: porTamanho(agrupar(novos.map((l) => ({ nome: origemDe(l), total: 1 })))),
+    etapas: agrupar(
+      [...novos].sort((a, b) => a.ordem - b.ordem).map((l) => ({ nome: l.etapa, total: 1 })),
+    ),
+  };
+}
+
+export function juntar(t: Totais[]): Totais {
+  const soma = (c: "leads" | "vendas" | "faturamento" | "compraram" | "parados" | "reunioes") =>
+    t.reduce((s, x) => s + x[c], 0);
+  return {
+    leads: soma("leads"),
+    vendas: soma("vendas"),
+    faturamento: soma("faturamento"),
+    compraram: soma("compraram"),
+    parados: soma("parados"),
+    reunioes: soma("reunioes"),
+    origens: porTamanho(agrupar(t.flatMap((x) => x.origens))),
+    etapas: agrupar(t.flatMap((x) => x.etapas)),
+  };
+}
+
+export function comparar(agora: number, antes: number): string {
+  if (agora === antes) return "igual ao período anterior";
+  if (antes === 0) return "sem comparação com o período anterior";
+  const p = Math.round(((agora - antes) / antes) * 100);
+  return `${p > 0 ? "+" : ""}${p}% que no período anterior`;
+}
+
+export function passosDe(c: {
+  modulos: boolean;
+  funil: boolean;
+  diretor: boolean;
+  equipe: boolean;
+  whatsapp: boolean;
+}): ClienteNovo["passos"] {
+  return [
+    { nome: "Módulos ligados", feito: c.modulos },
+    { nome: "Funil criado", feito: c.funil },
+    { nome: "Diretor com acesso", feito: c.diretor },
+    { nome: "Setores e equipe", feito: c.equipe },
+    { nome: "WhatsApp ligado", feito: c.whatsapp },
+  ];
+}
