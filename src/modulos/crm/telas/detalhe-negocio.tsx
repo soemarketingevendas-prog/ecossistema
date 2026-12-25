@@ -37,7 +37,7 @@ export function DetalheNegocio({
   const moverEtapa = useMoverEtapa();
   const etapas = funis.find((f) => f.id === n.funil_id)?.etapas ?? [];
   const outros = funis.filter((f) => f.id !== n.funil_id);
-  const equipe = pode(VIA, "admin", "suporte");
+  const equipe = pode(VIA, "admin", "gestor_comercial", "suporte");
   const meu = n.responsavel === email;
   const podeMudar = equipe || meu;
   const podeAssumir = !meu && (equipe || n.responsavel === null);
@@ -153,7 +153,9 @@ export function DetalheNegocio({
           Assuma o atendimento para editar, mudar a etapa ou marcar contato.
         </p>
       )}
-      {pode(VIA, "admin") && <TrocarResponsavel atual={n.responsavel} trocar={mudarResponsavel} />}
+      {pode(VIA, "admin", "gestor_comercial") && (
+        <TrocarResponsavel atual={n.responsavel} trocar={mudarResponsavel} />
+      )}
 
       {podeMudar && (
         <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">

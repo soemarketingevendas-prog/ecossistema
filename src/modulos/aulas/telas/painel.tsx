@@ -3,7 +3,7 @@ import { Link, Navigate } from "@tanstack/react-router";
 
 import { Cabecalho, Carregando, Cartao, Falha, SemPermissao, Vazio } from "@/components/base";
 import { supabase } from "@/integrations/supabase/client";
-import { useAcesso } from "@/lib/acesso";
+import { CARGOS_EM_PREPARACAO, useAcesso } from "@/lib/acesso";
 import { dataSP, instanteSP, somarDias } from "@/lib/formato";
 import { VIA } from "@/lib/rotulos";
 import { fmtReais } from "@/lib/semana";
@@ -20,6 +20,14 @@ export function Painel() {
   if (pode(VIA, "admin", "comercial", "suporte", "financeiro")) return <DaEquipe />;
   if (perfis(VIA).some((p) => p === "instrutor" || p === "aluno")) {
     return <Navigate to="/minhas-aulas" replace />;
+  }
+  if (perfis(VIA).some((p) => CARGOS_EM_PREPARACAO.includes(p))) {
+    return (
+      <div>
+        <Cabecalho titulo="Via Direta" />
+        <Vazio>Seu acesso está liberado. As telas do seu cargo ainda estão em preparação.</Vazio>
+      </div>
+    );
   }
   return <SemPermissao />;
 }

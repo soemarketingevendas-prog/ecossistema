@@ -16,7 +16,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useSair } from "@/hooks/use-sair";
-import { useAcesso, type Perfil } from "@/lib/acesso";
+import { useAcesso, type Empresa, type Perfil } from "@/lib/acesso";
 import { ROTULO_PERFIL, VIA, rotulo } from "@/lib/rotulos";
 import { VERSAO } from "@/lib/versao";
 import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
@@ -29,9 +29,15 @@ const DO_GRUPO = [
   { to: "/geral", rotulo: "Painel geral" },
 ] as const;
 
-export function empresaDoCaminho(path: string): string {
+const emAcessos = (path: string) => path === "/acessos" || path.startsWith("/acessos/");
+
+export function empresaDoCaminho(path: string, empresas: Empresa[] = []): string {
   if (DO_GRUPO.some((i) => i.to === path)) return GRUPO;
-  return path.startsWith("/marca/") ? decodeURIComponent(path.split("/")[2] ?? "") : VIA;
+  if (path.startsWith("/marca/")) return decodeURIComponent(path.split("/")[2] ?? "");
+  if (emAcessos(path) && !empresas.some((e) => e.id === VIA)) {
+    return [...empresas].sort(porOrdemDoGrupo)[0]?.id ?? VIA;
+  }
+  return VIA;
 }
 
 const EQUIPE: Perfil[] = ["admin", "comercial", "suporte", "financeiro"];
@@ -84,7 +90,7 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const sair = useSair();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const atual = empresaDoCaminho(path);
+  const atual = empresaDoCaminho(path, empresas);
   const nome = empresas.find((e) => e.id === atual)?.nome ?? "Ecossistema";
   const meus = perfis(VIA);
 
@@ -163,6 +169,15 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
+                {pode(atual, "admin") && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={emAcessos(path)} className={ITEM}>
+                      <Link to="/acessos" onClick={() => setOpenMobile(false)}>
+                        Acessos
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

@@ -25,7 +25,7 @@ import { NovaTarefa } from "./tarefas";
 export function usePodeMudar(empresa: string) {
   const { email, pode } = useAcesso();
   return (n: { responsavel: string | null }) =>
-    pode(empresa, "admin", "suporte") || n.responsavel === email;
+    pode(empresa, "admin", "gestor_comercial", "suporte") || n.responsavel === email;
 }
 
 /** Os dados da venda. Aparece na ficha do pipeline e ao lado da conversa. */
