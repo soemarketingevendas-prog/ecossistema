@@ -1,8 +1,8 @@
 import type { ChavesCanal, SituacaoMensagem, TipoMensagem } from "./contrato.ts";
 import type { Armazem } from "./servico.ts";
 
-// Liga as regras ao banco pelas funções `whatsapp_*` (banco/proposta-whatsapp.sql).
-// Usa a chave de serviço: só roda na função do servidor, dentro do Lovable.
+// Liga as regras ao banco por uma porta só: a função `servidor_whatsapp`.
+// Roda no servidor do app, com a conta técnica (veja `cliente-servidor.ts`). Nunca no navegador.
 
 const BALDE = "whatsapp";
 const LINK_VALE_SEGUNDOS = 600;
@@ -22,11 +22,6 @@ type Resposta<T> = PromiseLike<{ data: T | null; error: { message: string } | nu
 export interface ClienteBanco {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   rpc(funcao: string, parametros: Record<string, unknown>): Resposta<any>;
-  from(tabela: string): {
-    update(dados: Record<string, unknown>): {
-      eq(coluna: string, valor: string): Resposta<unknown>;
-    };
-  };
   storage: {
     from(balde: string): {
       upload(
@@ -50,49 +45,46 @@ export function criarArmazemBanco(
   provedor: string,
   buscar: typeof fetch = fetch,
 ): Armazem {
+  const chamar = <T>(acao: string, p: Record<string, unknown>) =>
+    ok<T>(banco.rpc("servidor_whatsapp", { p_acao: acao, p }));
+
   return {
     async lerChaves(canalId) {
-      const texto = await ok<string>(banco.rpc("whatsapp_ler_chaves", { p_canal: canalId }));
+      const texto = await chamar<string>("ler_chaves", { p_canal: canalId });
       return texto ? (JSON.parse(texto) as ChavesCanal) : null;
     },
     async guardarChaves(canalId, chaves) {
-      await ok(
-        banco.rpc("whatsapp_guardar_chaves", {
-          p_canal: canalId,
-          p_provedor: provedor,
-          p_id_externo: chaves.idExterno,
-          p_chaves: JSON.stringify(chaves),
-        }),
-      );
+      await chamar("guardar_chaves", {
+        p_canal: canalId,
+        p_provedor: provedor,
+        p_id_externo: chaves.idExterno,
+        p_chaves: JSON.stringify(chaves),
+      });
     },
     async guardarConexao(canalId, estado) {
       // O QR Code não é gravado: ele dá acesso ao WhatsApp da empresa.
-      await ok(
-        banco.rpc("whatsapp_conexao", {
-          p_canal: canalId,
-          p_situacao: estado.situacao,
-          p_numero: estado.numero ?? null,
-          p_motivo: estado.motivo ?? null,
-        }),
-      );
+      await chamar("conexao", {
+        p_canal: canalId,
+        p_situacao: estado.situacao,
+        p_numero: estado.numero ?? null,
+        p_motivo: estado.motivo ?? null,
+      });
     },
     async receberMensagem(canalId, m) {
-      const linhas = await ok<{ id: string; nova: boolean }[]>(
-        banco.rpc("whatsapp_receber", {
-          p_canal: canalId,
-          p_id_externo: m.idExterno,
-          p_conversa_externa: m.conversaExterna,
-          p_direcao: m.direcao,
-          p_tipo: m.conteudo,
-          p_texto: m.texto ?? null,
-          p_telefone: m.telefone ?? null,
-          p_nome: m.nome ?? null,
-          p_enviada_em: m.enviadaEm,
-          p_arquivo_nome: m.arquivoNome ?? null,
-          p_origem: m.anuncio ? "anuncio" : null,
-          p_rastreio: m.rastreio ?? null,
-        }),
-      );
+      const linhas = await chamar<{ id: string; nova: boolean }[]>("receber", {
+        p_canal: canalId,
+        p_id_externo: m.idExterno,
+        p_conversa_externa: m.conversaExterna,
+        p_direcao: m.direcao,
+        p_tipo: m.conteudo,
+        p_texto: m.texto ?? null,
+        p_telefone: m.telefone ?? null,
+        p_nome: m.nome ?? null,
+        p_enviada_em: m.enviadaEm,
+        p_arquivo_nome: m.arquivoNome ?? null,
+        p_origem: m.anuncio ? "anuncio" : null,
+        p_rastreio: m.rastreio ?? null,
+      });
       if (!linhas?.[0]) throw new Error("O banco não confirmou a mensagem");
       return linhas[0];
     },
@@ -109,27 +101,25 @@ export function criarArmazemBanco(
           .from(BALDE)
           .upload(caminho, dados, { contentType: arquivo.mime, upsert: true }),
       );
-      await ok(
-        banco
-          .from("mensagens")
-          .update({ arquivo: caminho, arquivo_tipo: arquivo.mime })
-          .eq("id", mensagemId),
-      );
+      const gravado = await chamar<string>("anexar", {
+        p_canal: canalId,
+        p_mensagem: mensagemId,
+        p_tipo: arquivo.mime,
+      });
+      if (gravado !== caminho) throw new Error("O banco não confirmou o arquivo");
     },
     async mudarSituacao(canalId, m) {
-      const total = await ok<number>(
-        banco.rpc("whatsapp_situacao", {
-          p_canal: canalId,
-          p_ids: m.idsExternos,
-          p_situacao: m.situacao,
-          p_erro: m.erro ?? null,
-          p_rastreio: m.rastreio ?? null,
-        }),
-      );
+      const total = await chamar<number>("situacao", {
+        p_canal: canalId,
+        p_ids: m.idsExternos,
+        p_situacao: m.situacao,
+        p_erro: m.erro ?? null,
+        p_rastreio: m.rastreio ?? null,
+      });
       return total ?? 0;
     },
     async reservarEnvio(mensagemId) {
-      const linhas = await ok<
+      const linhas = await chamar<
         {
           canal_id: string;
           destino: string | null;
@@ -138,7 +128,7 @@ export function criarArmazemBanco(
           arquivo: string | null;
           arquivo_nome: string | null;
         }[]
-      >(banco.rpc("whatsapp_reservar", { p_mensagem: mensagemId }));
+      >("reservar", { p_mensagem: mensagemId });
       const linha = linhas?.[0];
       if (!linha) return null;
       const link = linha.arquivo
@@ -160,15 +150,13 @@ export function criarArmazemBanco(
       mensagemId,
       r: { idExterno?: string; situacao: SituacaoMensagem; erro?: string; liberar?: boolean },
     ) {
-      await ok(
-        banco.rpc("whatsapp_concluir", {
-          p_mensagem: mensagemId,
-          p_situacao: r.situacao,
-          p_id_externo: r.idExterno ?? null,
-          p_erro: r.erro ?? null,
-          p_liberar: r.liberar ?? false,
-        }),
-      );
+      await chamar("concluir", {
+        p_mensagem: mensagemId,
+        p_situacao: r.situacao,
+        p_id_externo: r.idExterno ?? null,
+        p_erro: r.erro ?? null,
+        p_liberar: r.liberar ?? false,
+      });
     },
   };
 }

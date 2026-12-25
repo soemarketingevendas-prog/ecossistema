@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { caminhoDeEnvio, type ClienteBanco, criarArmazemBanco } from "../armazem-banco.ts";
 import type { MensagemRecebida } from "../servico.ts";
 
-// Roda só com um banco de TESTE que já tenha o banco versão 3.2:
+// Roda só com um banco de TESTE que já tenha o banco versão 3.2 e o complemento da conta técnica:
 // BANCO_TESTE=postgres://... bunx vitest run src/integracoes/whatsapp. Nunca apontar para o banco de verdade.
 const URL_BANCO = process.env["BANCO_TESTE"];
 const executar = promisify(execFile);
@@ -38,31 +38,18 @@ async function sql(texto: string, papel = "service_role"): Promise<any[]> {
 }
 const ler = (consulta: string) => sql(`select coalesce(json_agg(x),'[]') from (${consulta}) x`);
 
+/** Final do id da conta técnica nos usuários de teste. */
+const SERVIDOR = 9;
 const enviados: string[] = [];
 const banco: ClienteBanco = {
-  async rpc(funcao, parametros) {
+  async rpc(funcao, { p_acao, p }) {
     try {
-      const args = Object.entries(parametros)
-        .map(([k, v]) => `${k} => ${aspas(v)}`)
-        .join(", ");
-      const linhas = await ler(`select * from public.${funcao}(${args})`);
-      const tabela = ["whatsapp_receber", "whatsapp_reservar"].includes(funcao);
-      return { data: tabela ? linhas : (linhas[0]?.[funcao] ?? null), error: null };
+      const consulta = `select coalesce(public.${funcao}(${aspas(p_acao)}, ${aspas(JSON.stringify(p))}::jsonb), 'null'::jsonb)`;
+      return { data: await comoPessoa(SERVIDOR, consulta), error: null };
     } catch (e) {
       return { data: null, error: { message: String((e as { stderr?: string }).stderr) } };
     }
   },
-  from: (tabela) => ({
-    update: (dados) => ({
-      async eq(coluna, valor) {
-        const campos = Object.entries(dados)
-          .map(([k, v]) => `${k}=${aspas(v)}`)
-          .join(", ");
-        await sql(`update public.${tabela} set ${campos} where ${coluna}=${aspas(valor)}`);
-        return { data: null, error: null };
-      },
-    }),
-  }),
   storage: {
     from: () => ({
       upload: async (caminho) => {
@@ -106,6 +93,14 @@ test.skipIf(!URL_BANCO)("caminho completo no banco", { timeout: 120_000 }, async
   );
   await sql(
     "update public.empresa_modulos set ativo=true where empresa_id='via-direta' and modulo_id='conversas'",
+    "postgres",
+  );
+  await sql(
+    `insert into auth.users values ('00000000-0000-0000-0000-000000000009','servidor@eco.test',now()) on conflict do nothing`,
+    "postgres",
+  );
+  await sql(
+    `insert into public.contas_servidor(usuario_id,uso) values ('00000000-0000-0000-0000-000000000009','whatsapp') on conflict (usuario_id) do update set ativa=true`,
     "postgres",
   );
   const [{ id: canal }] = await sql(
@@ -297,6 +292,63 @@ test.skipIf(!URL_BANCO)("caminho completo no banco", { timeout: 120_000 }, async
         comArquivo(`outro-canal/envio/${c.id}/foto`),
         /Arquivo de outra conversa/,
       );
+    },
+  );
+
+  await passo("mensagem recebida guarda o horário em que foi enviada", async () => {
+    const enviadaEm = "2026-01-02T03:04:05.000Z";
+    const { id } = await armazem.receberMensagem(canal, msg({ enviadaEm }));
+    assert.equal(new Date((await mensagem(id)).criado_em).toISOString(), enviadaEm);
+  });
+
+  await passo(
+    "conta técnica: só passa pela porta, só em canal de QR Code, e pode ser desligada",
+    async () => {
+      const porta = (acao: string, id: string) =>
+        `select coalesce(public.servidor_whatsapp('${acao}','{"p_canal":"${id}"}'), 'null'::jsonb)`;
+      for (const pessoa of [1, 2]) {
+        await assert.rejects(comoPessoa(pessoa, porta("ler_chaves", canal)), /Sem permissão/);
+        await assert.rejects(
+          comoPessoa(pessoa, "select json_agg(x) from public.contas_servidor x"),
+          /permission denied/,
+        );
+      }
+      await assert.rejects(sql(porta("ler_chaves", canal), "anon"), /permission denied/);
+      for (const tabela of [
+        "contatos",
+        "conversas",
+        "mensagens",
+        "canais",
+        "negocios",
+        "acessos",
+      ]) {
+        const consulta = `select json_agg(x) from (select count(*)::int n from public.${tabela}) x`;
+        assert.equal((await comoPessoa(SERVIDOR, consulta))[0].n, 0, tabela);
+      }
+      await assert.rejects(
+        comoPessoa(SERVIDOR, `select to_json(public.whatsapp_ler_chaves('${canal}'))`),
+        /permission denied/,
+      );
+      const [oficial] = await sql(
+        "with c as (insert into public.canais(empresa_id,tipo,nome) values ('via-direta','whatsapp_oficial','Oficial') returning id) select json_agg(c) from c",
+      );
+      await assert.rejects(
+        comoPessoa(SERVIDOR, porta("ler_chaves", oficial.id)),
+        /Canal não encontrado/,
+      );
+      await assert.rejects(comoPessoa(SERVIDOR, porta("outra", canal)), /Ação desconhecida/);
+
+      const gravar = (pessoa: number, balde: string) =>
+        comoPessoa(
+          pessoa,
+          `with o as (insert into storage.objects(bucket_id,name) values ('${balde}','x') returning name) select json_agg(o) from o`,
+        );
+      assert.equal((await gravar(SERVIDOR, "whatsapp"))[0].name, "x");
+      await assert.rejects(gravar(SERVIDOR, "documentos"), /row-level security/);
+      await assert.rejects(gravar(1, "whatsapp"), /row-level security/);
+
+      await sql("update public.contas_servidor set ativa=false", "postgres");
+      await assert.rejects(armazem.lerChaves(canal), /Sem permissão/);
     },
   );
 });
