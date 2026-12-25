@@ -89,10 +89,10 @@ o administrador.
   banco 3 é de atendimento com profissional e não serve para isso.
 - No modo demonstração, todos os dados são fictícios.
 
-## Ver como outro perfil (só na demonstração)
+## Ver como outro cargo (só na demonstração)
 
 Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, `financeiro`,
-`instrutor` ou `aluno`. Exemplo: `/inicio?perfil=instrutor`. Vale até fechar a aba.
+`instrutor`, `aluno`, `gestor_comercial`, `trafego`, `estrategista` ou `consultor`. Exemplo: `/inicio?perfil=instrutor`. Vale até fechar a aba.
 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
