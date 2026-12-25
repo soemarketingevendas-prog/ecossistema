@@ -1,0 +1,298 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { executar } from "@/lib/executar";
+import type { Etapa as EtapaBase } from "@/modulos/crm/regras/etapas";
+
+// shortcut: os tipos gerados são do banco antigo, então os daqui são escritos à mão.
+// Trocar pelos gerados quando o banco novo estiver no ar.
+export const banco = supabase as unknown as SupabaseClient;
+
+export interface Etapa extends EtapaBase {
+  exige_data: boolean;
+}
+export interface Funil {
+  id: string;
+  nome: string;
+  etapas: Etapa[];
+}
+export interface Contato {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  email: string | null;
+  cidade: string | null;
+  origem: string | null;
+  observacao: string | null;
+  responsavel: string | null;
+  contato_etiquetas: { etiqueta_id: string }[];
+}
+export interface Negocio {
+  id: string;
+  contato_id: string;
+  funil_id: string;
+  etapa_id: string;
+  titulo: string;
+  valor: number;
+  responsavel: string | null;
+  situacao: string;
+  motivo_perda: string | null;
+  proximo_contato: string | null;
+  etapa_desde: string;
+  criado_em: string;
+  etapa: Etapa;
+  contato: Contato;
+  negocio_historico: { tipo: string; texto: string }[];
+}
+export interface Etiqueta {
+  id: string;
+  nome: string;
+  grupo: string | null;
+  cor: string | null;
+}
+export interface Tarefa {
+  id: string;
+  titulo: string;
+  vence_em: string | null;
+  responsavel: string;
+  feita_em: string | null;
+  contato_id: string | null;
+  contato: { nome: string } | null;
+}
+export interface Canal {
+  id: string;
+  nome: string;
+  numero: string | null;
+  situacao: "desligado" | "conectando" | "ligado" | "erro";
+  usa_mensagens: boolean;
+  usa_ligacoes: boolean;
+}
+export interface Conversa {
+  id: string;
+  canal_id: string;
+  contato_id: string;
+  atendente: string | null;
+  situacao: "aberta" | "pendente" | "encerrada";
+  nao_lidas: number;
+  ultima_mensagem_em: string | null;
+  contato: Contato;
+  canal: { nome: string; situacao: Canal["situacao"] };
+  /** Só a última, para a lista. */
+  mensagens: Mensagem[];
+}
+export interface Mensagem {
+  id: string;
+  direcao: "entrada" | "saida" | "interna";
+  tipo: string;
+  texto: string | null;
+  situacao: string;
+  autor: string | null;
+  criado_em: string;
+}
+export interface Ligacao {
+  id: string;
+  contato_id: string;
+  canal_id: string;
+  direcao: "entrada" | "saida";
+  situacao: "chamando" | "tocando" | "em_ligacao" | "encerrada" | "perdida" | "recusada";
+  inicio: string;
+  atendida_em: string | null;
+  fim: string | null;
+  autor: string | null;
+  contato: { nome: string; telefone: string | null };
+}
+
+const CONTATO =
+  "id,nome,telefone,email,cidade,origem,observacao,responsavel,contato_etiquetas(etiqueta_id)";
+const MENSAGEM = "id,direcao,tipo,texto,situacao,autor,criado_em";
+
+type Resposta = PromiseLike<{ data: unknown; error: unknown }>;
+
+function useLista<T>(empresa: string, nome: string, consulta: () => Resposta, ligado = true) {
+  return useQuery({
+    queryKey: ["crm", empresa, nome],
+    enabled: ligado,
+    queryFn: async () => {
+      const { data, error } = await consulta();
+      if (error) throw error;
+      return data as T[];
+    },
+  });
+}
+
+const da = (tabela: string, colunas: string, empresa: string) =>
+  banco.from(tabela).select(colunas).eq("empresa_id", empresa);
+
+export function useFunisDa(empresa: string) {
+  return useQuery({
+    queryKey: ["crm", empresa, "funis"],
+    queryFn: async () => {
+      const { data, error } = await da(
+        "funis",
+        "id,nome,funil_etapas(id,chave,nome,ordem,tipo,automatica,exige_data)",
+        empresa,
+      )
+        .eq("ativo", true)
+        .order("ordem")
+        .order("nome");
+      if (error) throw error;
+      const linhas = data as unknown as { id: string; nome: string; funil_etapas: Etapa[] }[];
+      return linhas.map(({ funil_etapas, ...f }): Funil => ({
+        ...f,
+        etapas: [...funil_etapas].sort((a, b) => a.ordem - b.ordem),
+      }));
+    },
+  });
+}
+
+export const useNegociosDa = (e: string) =>
+  useLista<Negocio>(e, "negocios", () =>
+    da(
+      "negocios",
+      `id,contato_id,funil_id,etapa_id,titulo,valor,responsavel,situacao,motivo_perda,proximo_contato,etapa_desde,criado_em,
+       etapa:funil_etapas(id,chave,nome,ordem,tipo,automatica,exige_data),contato:contatos(${CONTATO}),negocio_historico(tipo,texto)`,
+      e,
+    )
+      .order("etapa_desde", { ascending: false })
+      .limit(1000),
+  );
+
+export const useContatosDa = (e: string) =>
+  useLista<Contato>(e, "contatos", () => da("contatos", CONTATO, e).order("nome").limit(1000));
+
+export const useEtiquetasDa = (e: string) =>
+  useLista<Etiqueta>(e, "etiquetas", () =>
+    da("etiquetas", "id,nome,grupo,cor", e).order("grupo").order("nome"),
+  );
+
+export const useTarefasDa = (e: string) =>
+  useLista<Tarefa>(e, "tarefas", () =>
+    da("tarefas", "id,titulo,vence_em,responsavel,feita_em,contato_id,contato:contatos(nome)", e)
+      .order("vence_em")
+      .limit(1000),
+  );
+
+export const useCanaisDa = (e: string) =>
+  useLista<Canal>(e, "canais", () =>
+    da("canais", "id,nome,numero,situacao,usa_mensagens,usa_ligacoes", e).order("nome"),
+  );
+
+export const useConversasDa = (e: string, ligado = true) =>
+  useLista<Conversa>(
+    e,
+    "conversas",
+    () =>
+      da(
+        "conversas",
+        `id,canal_id,contato_id,atendente,situacao,nao_lidas,ultima_mensagem_em,
+         contato:contatos(${CONTATO}),canal:canais(nome,situacao),mensagens(${MENSAGEM})`,
+        e,
+      )
+        .order("ultima_mensagem_em", { ascending: false })
+        .order("criado_em", { referencedTable: "mensagens", ascending: false })
+        .limit(1, { referencedTable: "mensagens" })
+        .limit(300),
+    ligado,
+  );
+
+/** As 200 mais novas, da mais antiga para a mais nova. */
+export const useMensagens = (e: string, conversa: string) =>
+  useLista<Mensagem>(e, `mensagens-${conversa}`, async () => {
+    const r = await banco
+      .from("mensagens")
+      .select(MENSAGEM)
+      .eq("conversa_id", conversa)
+      .order("criado_em", { ascending: false })
+      .limit(200);
+    return { ...r, data: r.data ? [...r.data].reverse() : null };
+  });
+
+export const useLigacoesDa = (e: string, ligado = true) =>
+  useLista<Ligacao>(
+    e,
+    "ligacoes",
+    () =>
+      da(
+        "ligacoes",
+        "id,contato_id,canal_id,direcao,situacao,inicio,atendida_em,fim,autor,contato:contatos(nome,telefone)",
+        e,
+      )
+        .order("inicio", { ascending: false })
+        .limit(200),
+    ligado,
+  );
+
+/** Grava, avisa e atualiza as telas da empresa. */
+export function useGravar(empresa: string) {
+  const qc = useQueryClient();
+  return async (acao: Parameters<typeof executar>[0], ok?: string): Promise<boolean> => {
+    const deu = await executar(acao, ok);
+    await qc.invalidateQueries({ queryKey: ["crm", empresa] });
+    return deu;
+  };
+}
+
+/** Muda a etapa. O cartão troca de coluna na hora e volta se o banco recusar. */
+export function useMoverDa(empresa: string) {
+  const qc = useQueryClient();
+  const gravar = useGravar(empresa);
+  return (id: string, destino: Etapa, extra: Record<string, string> = {}): Promise<boolean> => {
+    qc.setQueryData<Negocio[]>(["crm", empresa, "negocios"], (lista) =>
+      lista?.map((n) => (n.id === id ? { ...n, etapa_id: destino.id, etapa: destino } : n)),
+    );
+    return gravar(
+      () =>
+        banco
+          .from("negocios")
+          .update({ etapa_id: destino.id, ...extra })
+          .eq("id", id)
+          .select("id"),
+      `Movido para ${destino.nome}.`,
+    );
+  };
+}
+
+export type AcaoWhatsapp =
+  | { acao: "conectar" | "desconectar"; canal: string }
+  | { acao: "ligar"; canal: string; contato: string }
+  | { acao: "atender" | "recusar" | "desligar"; ligacao: string }
+  // Só existem na demonstração.
+  | { acao: "simular_leitura"; canal: string }
+  | { acao: "simular_chamada"; canal: string; contato: string };
+
+/**
+ * Única porta para o Orkesio. A chave fica nos segredos do servidor:
+ * o navegador só pede a ação e nunca a vê.
+ */
+export async function whatsapp(corpo: AcaoWhatsapp) {
+  const { data, error } = await banco.functions.invoke("whatsapp", { body: corpo });
+  return { data: data as { qr?: string } | null, error: error as { message: string } | null };
+}
+
+const TABELAS = ["negocios", "contatos", "conversas", "mensagens", "ligacoes", "canais", "tarefas"];
+
+/** Atualiza as telas quando algo muda no banco, sem recarregar a página. */
+export function useTempoReal(empresa: string, ligado: boolean) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!ligado) return;
+    let espera = 0;
+    const canal = banco.channel(`crm-${empresa}`);
+    for (const table of TABELAS)
+      canal.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+        // Várias mudanças juntas viram uma leitura só.
+        window.clearTimeout(espera);
+        espera = window.setTimeout(
+          () => void qc.invalidateQueries({ queryKey: ["crm", empresa] }),
+          150,
+        );
+      });
+    canal.subscribe();
+    return () => {
+      window.clearTimeout(espera);
+      void banco.removeChannel(canal);
+    };
+  }, [empresa, ligado, qc]);
+}

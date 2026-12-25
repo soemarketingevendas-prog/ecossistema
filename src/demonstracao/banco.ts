@@ -144,17 +144,15 @@ const veiculos: Linha[] = [
   estado_ok: true,
   seguro_ok: true,
 }));
-const disponibilidade: Linha[] = instrutores
-  .slice(0, 3)
-  .flatMap((i) =>
-    [1, 2, 3, 4, 5, 6].map((d) => ({
-      id: `${i["id"]}-d${d}`,
-      instrutor_id: i["id"],
-      dia_semana: d,
-      inicio: "08:00:00",
-      fim: d === 6 ? "12:00:00" : "14:00:00",
-    })),
-  );
+const disponibilidade: Linha[] = instrutores.slice(0, 3).flatMap((i) =>
+  [1, 2, 3, 4, 5, 6].map((d) => ({
+    id: `${i["id"]}-d${d}`,
+    instrutor_id: i["id"],
+    dia_semana: d,
+    inicio: "08:00:00",
+    fim: d === 6 ? "12:00:00" : "14:00:00",
+  })),
+);
 const documentos: Linha[] = instrutores.slice(0, 3).flatMap((i) =>
   ["autorizacao_detran", "cnh", "antecedentes", "identificacao", "endereco", "contrato"].map(
     (tipo) => ({
@@ -274,7 +272,283 @@ const repasse = (
   })),
 });
 
+// ---- SOE Sales: CRM, conversas e ligações ----
+const S_ = "soe-sales";
+const novasEtapas = (funil: string, lista: [string, string, string?][]) => {
+  const novas = lista.map(([chave, nome, tipo = "aberta"], n) => ({
+    id: `${funil}-${chave}`,
+    chave,
+    nome,
+    ordem: n + 1,
+    tipo,
+    automatica: false,
+    exige_data: chave === "retomar",
+    funil_id: funil,
+  }));
+  etapas.push(...novas);
+};
+novasEtapas("sv", [
+  ["novo", "Novo lead"],
+  ["sem_resposta", "Nunca respondeu"],
+  ["contato", "Contato e qualificação"],
+  ["diagnostico", "Diagnóstico agendado"],
+  ["proposta_agendar", "Proposta a agendar"],
+  ["proposta_agendada", "Proposta agendada"],
+  ["decisao", "Em decisão"],
+  ["aceite", "Aceite e dados"],
+  ["contrato", "Contrato"],
+  ["retomar", "Retomar no futuro"],
+  ["ganho", "Venda finalizada", "ganho"],
+  ["perdido", "Venda perdida", "perdido"],
+]);
+novasEtapas("sp", [
+  ["novo", "A contatar"],
+  ["sem_resposta", "Nunca respondeu"],
+  ["contato", "Em contato"],
+  ["retomar", "Retomar no futuro"],
+  ["ganho", "Qualificado", "ganho"],
+  ["perdido", "Sem interesse", "perdido"],
+]);
+const etiquetas: Linha[] = [
+  ["quente", "Quente", "Temperatura", "#B3261E"],
+  ["morno", "Morno", "Temperatura", "#9A5B00"],
+  ["frio", "Frio", "Temperatura", "#2F6FDE"],
+  ["documentos", "Aguardando documentos", "Contrato", "#6B4FBB"],
+  ["enviado", "Contrato enviado", "Contrato", "#0F766E"],
+].map(([id, nome, grupo, cor]) => ({ id: `t-${id}`, empresa_id: S_, nome, grupo, cor }));
+// nome, cidade, etapa, valor, origem, etiqueta, dias desde a chegada, próximo contato, motivo
+const CLIENTES: [string, string, string, number, string, string, number, number | null, string?][] =
+  [
+    ["Clínica Exemplo", "Uberaba/MG", "novo", 0, "Anúncio Meta", "", 0, 0],
+    ["Mercado Modelo", "Franca/SP", "novo", 0, "Google", "", -1, 1],
+    ["Academia Teste", "Goiânia/GO", "sem_resposta", 0, "Anúncio Meta", "frio", -6, -1],
+    ["Pet Shop Amostra", "Recife/PE", "contato", 1200, "Indicação", "morno", -3, 0],
+    ["Oficina Fictícia", "Curitiba/PR", "contato", 900, "Google", "quente", -4, 1],
+    ["Escola Demo", "Campinas/SP", "diagnostico", 2400, "Anúncio Meta", "quente", -7, 1],
+    ["Imobiliária Exemplo", "Goiânia/GO", "proposta_agendada", 3500, "Indicação", "quente", -9, 2],
+    ["Restaurante Modelo", "Natal/RN", "decisao", 1800, "Instagram", "morno", -12, 0],
+    ["Loja Amostra", "Uberaba/MG", "aceite", 2200, "Google", "documentos", -14, 1],
+    ["Consultório Teste", "Brasília/DF", "contrato", 2800, "Anúncio Meta", "enviado", -16, null],
+    ["Hotel Fictício", "Salvador/BA", "retomar", 4000, "Indicação", "frio", -20, 25],
+    ["Construtora Demo", "Goiânia/GO", "ganho", 4800, "Indicação", "", -18, null],
+    ["Ótica Exemplo", "Franca/SP", "ganho", 1900, "Anúncio Meta", "", -22, null],
+    ["Padaria Teste", "Recife/PE", "perdido", 1500, "Google", "", -13, null, "Preço"],
+    ["Salão Modelo", "Natal/RN", "perdido", 900, "Anúncio Meta", "", -11, null, "Sem resposta"],
+    ["Farmácia Demo", "Brasília/DF", "perdido", 2100, "Instagram", "", -25, null, "Preço"],
+  ];
+const PERCURSO = ["novo", "contato", "diagnostico", "proposta_agendada", "decisao"];
+const contatoEtiquetas: Linha[] = [];
+CLIENTES.forEach(([nome, cidade, chave, valor, origem, etiqueta, chegou, proximo, motivo], n) => {
+  const contato: Linha = {
+    id: `sc${n}`,
+    empresa_id: S_,
+    nome,
+    telefone: `(00) 90000-20${String(n).padStart(2, "0")}`,
+    email: `cliente${n}@exemplo.com`,
+    cidade,
+    origem,
+    observacao: null,
+    responsavel: VENDEDORES[n % 2],
+  };
+  contatos.push(contato);
+  if (etiqueta)
+    contatoEtiquetas.push({
+      empresa_id: S_,
+      contato_id: contato["id"],
+      etiqueta_id: `t-${etiqueta}`,
+    });
+  const etapa = etapas.find((e) => e["id"] === `sv-${chave}`)!;
+  const nomes = PERCURSO.map((c) => etapas.find((e) => e["id"] === `sv-${c}`)!["nome"]);
+  const ate = { perdido: 2 + (n % 3), ganho: 5 }[chave] ?? PERCURSO.indexOf(chave) + 1;
+  const historico = nomes.slice(1, ate).map((nome, i) => `${nomes[i]} para ${nome}`);
+  if (chave === "perdido") historico.push(`${nomes[ate - 1]} para Venda perdida: ${motivo}`);
+  negocios.push({
+    id: `sn${n}`,
+    empresa_id: S_,
+    contato_id: contato["id"],
+    funil_id: "sv",
+    etapa_id: etapa["id"],
+    etapa,
+    contato,
+    titulo: nome,
+    valor,
+    responsavel: contato["responsavel"],
+    situacao: { aberta: "aberto", ganho: "ganho", perdido: "perdido" }[etapa["tipo"] as string],
+    motivo_perda: motivo ?? null,
+    proximo_contato: proximo === null ? null : iso(proximo, proximo === 0 ? 23 : 10),
+    etapa_desde: new Date(agora + (chegou / 2) * DIA).toISOString(),
+    criado_em: new Date(agora + chegou * DIA - 3_600_000).toISOString(),
+    negocio_historico: historico.map((texto) => ({ tipo: "etapa", texto, criado_em: iso(-1) })),
+  });
+});
+const contatoDa = (n: number) => contatos.find((c) => c["id"] === `sc${n}`)!;
+const canais: Linha[] = [
+  { id: "k1", nome: "Comercial", numero: "(00) 90000-0001", situacao: "ligado" },
+  { id: "k2", nome: "Ligações", numero: null, situacao: "desligado", usa_mensagens: false },
+].map((c) => ({ usa_mensagens: true, usa_ligacoes: true, ...c, empresa_id: S_ }));
+const minutos = (n: number) => new Date(agora - n * 60_000).toISOString();
+const mensagens: Linha[] = [];
+const conversas: Linha[] = (
+  [
+    [
+      3,
+      4,
+      2,
+      EU,
+      [
+        "e:Oi! Vi o anúncio de vocês.",
+        "s:Oi! Que bom falar com você. Qual é o seu negócio?",
+        "e:Tenho um pet shop e quero vender mais pelo WhatsApp.",
+        "s:Perfeito. Posso marcar uma conversa de 30 minutos para entender melhor?",
+        "a:",
+        "e:Pode ser amanhã de manhã?",
+      ],
+    ],
+    [0, 12, 1, null, ["e:Bom dia! Quanto custa o sistema?"]],
+    [4, 38, 0, EU, ["s:Olá! Conseguiu ver o material?", "e:Vi sim, gostei bastante."]],
+    [7, 95, 1, null, ["s:A proposta ficou clara?", "e:Ficou. Vou falar com meu sócio."]],
+    [8, 300, 0, VENDEDORES[1]!, ["e:Mando os documentos hoje.", "s:Combinado, obrigado!"]],
+  ] as [number, number, number, string | null, string[]][]
+).map(([c, ha, naoLidas, atendente, falas], n) => {
+  falas.forEach((f, i) => {
+    const [lado, texto] = [f[0], f.slice(2)];
+    mensagens.push({
+      id: `m${n}-${i}`,
+      conversa_id: `cv${n}`,
+      direcao: lado === "s" ? "saida" : "entrada",
+      tipo: lado === "a" ? "audio" : "texto",
+      texto: texto || null,
+      situacao: lado === "s" ? "lida" : "recebida",
+      autor: lado === "s" ? EU : null,
+      criado_em: minutos(ha + (falas.length - 1 - i) * 3),
+    });
+  });
+  return {
+    id: `cv${n}`,
+    empresa_id: S_,
+    canal_id: "k1",
+    contato_id: `sc${c}`,
+    contato: contatoDa(c),
+    canal: canais[0],
+    atendente,
+    situacao: atendente ? "aberta" : "pendente",
+    nao_lidas: naoLidas,
+    ultima_mensagem_em: minutos(ha),
+  };
+});
+const ligacoes: Linha[] = (
+  [
+    [5, "saida", "encerrada", 60, 312],
+    [6, "entrada", "encerrada", 200, 95],
+    [1, "entrada", "perdida", 420, 0],
+  ] as [number, string, string, number, number][]
+).map(([c, direcao, situacao, ha, seg], n) => ({
+  id: `l${n}`,
+  empresa_id: S_,
+  contato_id: `sc${c}`,
+  contato: contatoDa(c),
+  canal_id: "k1",
+  direcao,
+  situacao,
+  inicio: minutos(ha),
+  atendida_em: seg ? minutos(ha) : null,
+  fim: new Date(agora - ha * 60_000 + seg * 1000).toISOString(),
+  autor: direcao === "saida" ? EU : null,
+}));
+const tarefas: Linha[] = (
+  [
+    ["Enviar proposta revisada", 7, -1, 10],
+    ["Confirmar horário do diagnóstico", 5, 0, 23],
+    ["Cobrar documentos", 8, 1, 9],
+    ["Ligar para agradecer a compra", 11, -2, 15],
+  ] as [string, number, number, number][]
+).map(([titulo, c, dia, hora], n) => ({
+  id: `ta${n}`,
+  empresa_id: S_,
+  titulo,
+  contato_id: `sc${c}`,
+  contato: contatoDa(c),
+  vence_em: iso(dia, hora),
+  responsavel: EU,
+  feita_em: n === 3 ? iso(-1) : null,
+  criado_em: iso(-3),
+}));
+
+/** Faz o papel do "tempo real" do banco: avisa a tela quando algo muda. */
+const ouvintes = new Map<Linha, () => void>();
+const avisar = () => ouvintes.forEach((f) => f());
+const depois = (ms: number, f: () => void) => setTimeout(() => (f(), avisar()), ms);
+function chegaMensagem(conversa: string, texto: string) {
+  const c = conversas.find((x) => x["id"] === conversa)!;
+  const criado_em = new Date().toISOString();
+  mensagens.push({
+    id: crypto.randomUUID(),
+    conversa_id: conversa,
+    direcao: "entrada",
+    tipo: "texto",
+    texto,
+    situacao: "recebida",
+    autor: null,
+    criado_em,
+  });
+  c["nao_lidas"] += 1;
+  c["ultima_mensagem_em"] = criado_em;
+}
+const RESPOSTAS = ["Entendi, obrigado!", "Pode ser. Que horas?", "Perfeito, fico no aguardo."];
+let resposta = 0;
+let primeiraVez = true;
+function whatsapp(p: Linha): Linha {
+  const canal = canais.find((c) => c["id"] === p["canal"]);
+  const l = ligacoes.find((x) => x["id"] === p["ligacao"]);
+  const instante = new Date().toISOString();
+  if (p["acao"] === "conectar" && canal) {
+    canal["situacao"] = "conectando";
+    return { qr: "demonstracao" };
+  }
+  if (p["acao"] === "simular_leitura" && canal) {
+    canal["situacao"] = "ligado";
+    canal["numero"] ??= "(00) 90000-0002";
+  }
+  if (p["acao"] === "desconectar" && canal) canal["situacao"] = "desligado";
+  if (p["acao"] === "ligar" || p["acao"] === "simular_chamada") {
+    const saida = p["acao"] === "ligar";
+    const nova: Linha = {
+      id: crypto.randomUUID(),
+      empresa_id: S_,
+      contato_id: p["contato"],
+      contato: contatos.find((c) => c["id"] === p["contato"]),
+      canal_id: p["canal"],
+      direcao: saida ? "saida" : "entrada",
+      situacao: saida ? "chamando" : "tocando",
+      inicio: instante,
+      atendida_em: null,
+      fim: null,
+      autor: saida ? EU : null,
+    };
+    ligacoes.push(nova);
+    if (saida)
+      depois(2500, () => {
+        if (nova["situacao"] !== "chamando") return;
+        nova["situacao"] = "em_ligacao";
+        nova["atendida_em"] = new Date().toISOString();
+      });
+  }
+  if (l && p["acao"] === "atender")
+    Object.assign(l, { situacao: "em_ligacao", atendida_em: instante, autor: EU });
+  if (l && p["acao"] === "recusar") Object.assign(l, { situacao: "recusada", fim: instante });
+  if (l && p["acao"] === "desligar")
+    Object.assign(l, { situacao: l["atendida_em"] ? "encerrada" : "perdida", fim: instante });
+  return {};
+}
+
 const tabelas: Record<string, Linha[]> = {
+  etiquetas,
+  contato_etiquetas: contatoEtiquetas,
+  canais,
+  conversas,
+  mensagens,
+  ligacoes,
+  tarefas,
   funis: [
     {
       id: "f1",
@@ -285,6 +559,8 @@ const tabelas: Record<string, Linha[]> = {
       ordem: 3,
       funil_etapas: etapas,
     },
+    { id: "sv", nome: "Vendas", empresa_id: S_, modelo: "venda", ativo: true, ordem: 1 },
+    { id: "sp", nome: "Prospecção", empresa_id: S_, modelo: "prospeccao", ativo: true, ordem: 2 },
   ],
   funil_etapas: etapas,
   contatos,
@@ -386,7 +662,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       tipo: "propria",
       perfil: "super",
       marca: CORES[empresa_id!],
-      modulos: empresa_id === V ? ["crm", "aulas"] : [],
+      modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? [],
     })),
   instrutores_com_pendencia: () => instrutores.slice(3).map((i) => ({ instrutor_id: i["id"] })),
   pendencias_instrutor: (p) =>
@@ -433,6 +709,63 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     });
     return id;
   },
+  salvar_contato: (p) => {
+    const chave = (v: unknown) => String(v ?? "").replace(/\D/g, "");
+    const velho = contatos.find(
+      (c) =>
+        c["empresa_id"] === p["p_empresa"] &&
+        chave(p["p_telefone"]) &&
+        chave(c["telefone"]) === chave(p["p_telefone"]),
+    );
+    if (velho) return velho["id"];
+    const id = crypto.randomUUID();
+    contatos.push({
+      id,
+      empresa_id: p["p_empresa"],
+      nome: p["p_nome"],
+      telefone: p["p_telefone"] ?? null,
+      email: p["p_email"] ?? null,
+      cidade: p["p_cidade"] ?? null,
+      origem: p["p_origem"] ?? null,
+      observacao: null,
+      responsavel: EU,
+    });
+    return id;
+  },
+  abrir_negocio: (p) => {
+    const contato = contatos.find((c) => c["id"] === p["p_contato"])!;
+    const etapa = etapas.find((e) => e["funil_id"] === p["p_funil"])!;
+    const id = crypto.randomUUID();
+    negocios.push({
+      id,
+      empresa_id: contato["empresa_id"],
+      contato_id: contato["id"],
+      contato,
+      funil_id: p["p_funil"],
+      etapa_id: etapa["id"],
+      etapa,
+      titulo: p["p_titulo"] ?? contato["nome"],
+      valor: p["p_valor"] ?? 0,
+      responsavel: contato["responsavel"],
+      situacao: "aberto",
+      motivo_perda: null,
+      proximo_contato: null,
+      etapa_desde: new Date().toISOString(),
+      criado_em: new Date().toISOString(),
+      negocio_historico: [],
+    });
+    return id;
+  },
+  assumir_conversa: (p) => {
+    const c = conversas.find((x) => x["id"] === p["p_conversa"])!;
+    Object.assign(c, { atendente: EU, situacao: "aberta", nao_lidas: 0 });
+    return null;
+  },
+  encerrar_conversa: (p) => {
+    const c = conversas.find((x) => x["id"] === p["p_conversa"])!;
+    Object.assign(c, { situacao: "encerrada", nao_lidas: 0 });
+    return null;
+  },
   chave_telefone: (p) => String(p["t"] ?? "").replace(/\D/g, ""),
   minhas_aulas: () => [],
   meu_instrutor: () => null,
@@ -441,7 +774,18 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
 const AVISO = { message: "Demonstração: esta ação ainda não funciona com os dados fictícios." };
 
 function consulta(tabela: string) {
-  const GRAVA = ["negocios", "funis", "funil_etapas"].includes(tabela);
+  const GRAVA = [
+    "negocios",
+    "funis",
+    "funil_etapas",
+    "contatos",
+    "etiquetas",
+    "contato_etiquetas",
+    "tarefas",
+    "canais",
+    "mensagens",
+    "negocio_historico",
+  ].includes(tabela);
   let linhas = [...(tabelas[tabela] ?? [])];
   let acao = "",
     corpo: any = null,
@@ -455,6 +799,7 @@ function consulta(tabela: string) {
     const T = tabelas[tabela]!;
     if (acao === "update") {
       for (const l of linhas) {
+        const antes = l["etapa"];
         Object.assign(l, corpo);
         if (tabela === "negocios" && corpo.etapa_id) {
           const e = etapas.find((x) => x["id"] === corpo.etapa_id)!;
@@ -464,7 +809,12 @@ function consulta(tabela: string) {
             e["tipo"] as string
           ];
           if (e["tipo"] !== "perdido") l["motivo_perda"] = null;
-          l["negocio_historico"].push({ tipo: "etapa", criado_em: new Date().toISOString() });
+          l["negocio_historico"].push({
+            tipo: "etapa",
+            texto: `${antes?.["nome"]} para ${e["nome"]}${corpo.motivo_perda ? `: ${corpo.motivo_perda}` : ""}`,
+            autor: EU,
+            criado_em: new Date().toISOString(),
+          });
         }
       }
     }
@@ -474,6 +824,30 @@ function consulta(tabela: string) {
         if (usado) return { data: null, error: { message: "fk", code: "23503" } };
         T.splice(T.indexOf(l), 1);
       }
+    if (acao === "insert") {
+      const nova: Linha = {
+        id: crypto.randomUUID(),
+        criado_em: new Date().toISOString(),
+        ...corpo,
+      };
+      if (nova["contato_id"])
+        nova["contato"] = contatos.find((c) => c["id"] === nova["contato_id"]);
+      if (tabela === "canais") nova["situacao"] = "desligado";
+      T.push(nova);
+      linhas = [nova];
+      if (tabela === "negocio_historico")
+        negocios.find((n) => n["id"] === nova["negocio_id"])?.["negocio_historico"].push(nova);
+      const conversa = conversas.find((c) => c["id"] === nova["conversa_id"]);
+      if (tabela === "mensagens" && conversa && nova["direcao"] === "saida") {
+        conversa["ultima_mensagem_em"] = nova["criado_em"];
+        depois(500, () => (nova["situacao"] = "enviada"));
+        depois(1100, () => (nova["situacao"] = "entregue"));
+        depois(2000, () => (nova["situacao"] = "lida"));
+        depois(3500, () =>
+          chegaMensagem(conversa["id"], RESPOSTAS[resposta++ % RESPOSTAS.length]!),
+        );
+      }
+    }
     if (acao === "upsert")
       linhas = (corpo as Linha[]).map((c) => {
         const velha = T.find((l) => l["id"] === c["id"]);
@@ -484,6 +858,18 @@ function consulta(tabela: string) {
       });
     if (tabela === "funis")
       for (const l of linhas) l["funil_etapas"] = etapas.filter((e) => e["funil_id"] === l["id"]);
+    if (tabela === "contatos" || tabela === "negocios" || tabela === "conversas")
+      for (const l of linhas) {
+        const c = tabela === "contatos" ? l : l["contato"];
+        c["contato_etiquetas"] = contatoEtiquetas.filter((x) => x["contato_id"] === c["id"]);
+      }
+    if (tabela === "conversas")
+      for (const l of linhas)
+        l["mensagens"] = mensagens
+          .filter((m) => m["conversa_id"] === l["id"])
+          .sort((a, b) => (a["criado_em"] < b["criado_em"] ? 1 : -1))
+          .slice(0, 1);
+    if (acao) avisar();
     for (const [c, asc] of [...ordens].reverse())
       linhas.sort((a, b) => (a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (asc ? 1 : -1));
     linhas = linhas.slice(faixa[0], faixa[1] + 1);
@@ -521,6 +907,26 @@ function consulta(tabela: string) {
 const user = { id: "previa", email: EU };
 export const supabase = {
   from: consulta,
+  channel: () => {
+    const canal: Linha = {
+      on: (_t: string, _f: Linha, aviso: () => void) => (ouvintes.set(canal, aviso), canal),
+      subscribe: () => {
+        if (primeiraVez)
+          depois(20_000, () => chegaMensagem("cv1", "Vocês atendem clínicas pequenas?"));
+        primeiraVez = false;
+        return canal;
+      },
+    };
+    return canal;
+  },
+  removeChannel: async (canal: Linha) => ouvintes.delete(canal),
+  functions: {
+    invoke: async (_nome: string, { body }: Linha) => {
+      const data = whatsapp(body);
+      avisar();
+      return { data, error: null };
+    },
+  },
   rpc: async (nome: string, p: Linha = {}) =>
     funcoes[nome] ? { data: funcoes[nome]!(p), error: null } : { data: null, error: AVISO },
   auth: {

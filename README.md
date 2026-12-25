@@ -1,5 +1,29 @@
 # Ecossistema
 
+Sistema único das cinco empresas do grupo: Via Direta, SOE, SOE Sales, Studio UFO e ViagemAds.
+Tudo fica neste repositório, dividido por área. Não criar repositórios paralelos.
+
+## Mapa das pastas
+
+| Pasta | O que guarda |
+| --- | --- |
+| `src/modulos/base/` | Capa e o que é comum a todas as empresas |
+| `src/modulos/crm/` | Pipeline, Inbox, contatos, tarefas, ligações, relatórios e conexões |
+| `src/modulos/aulas/` | Via Direta: instrutores e aulas |
+| `src/integracoes/` | Serviços de fora, como o WhatsApp (ainda sem ligação com as telas) |
+| `src/integrations/supabase/` | Ligação com o banco (gerada, não editar à mão) |
+| `src/routes/` | Endereços das páginas: é onde as áreas se encontram |
+| `src/components/` | Menu e peças usadas por todas as áreas |
+| `src/lib/` | Regras comuns: acesso, datas, nomes e gravação |
+| `src/demonstracao/` | Dados fictícios do modo demonstração |
+
+Dentro de cada módulo: `dados/` busca e grava, `regras/` decide, `telas/` mostra e `testes/` confere.
+
+Área nova (agenda, financeiro, propostas) entra como pasta em `src/modulos/`.
+As empresas usam os mesmos módulos; não há uma pasta por empresa.
+
+## Pedido inicial (histórico)
+
 Build "Ecossistema", an internal web portal in Brazilian Portuguese. It will hold five brands in one base (Via Direta, SOE, SOE Sales, Studio UFO, ViagemAds). This first stage builds only the base and part of Via Direta. Be economical: no landing page, no generated images, no extra features, no long explanations.
 
 1. DATABASE (do this first)

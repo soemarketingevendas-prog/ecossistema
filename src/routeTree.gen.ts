@@ -25,7 +25,9 @@ import { Route as AuthenticatedRepassesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedVendasRouteImport } from './routes/_authenticated/vendas'
 import { Route as AuthenticatedInstrutoresIndexRouteImport } from './routes/_authenticated/instrutores/index'
 import { Route as AuthenticatedInstrutoresIdRouteImport } from './routes/_authenticated/instrutores/$id'
-import { Route as AuthenticatedMarcaMarcaIdRouteImport } from './routes/_authenticated/marca/$marcaId'
+import { Route as AuthenticatedMarcaMarcaIdRouteRouteImport } from './routes/_authenticated/marca/$marcaId/route'
+import { Route as AuthenticatedMarcaMarcaIdIndexRouteImport } from './routes/_authenticated/marca/$marcaId/index'
+import { Route as AuthenticatedMarcaMarcaIdTelaRouteImport } from './routes/_authenticated/marca/$marcaId/$tela'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -110,11 +112,23 @@ const AuthenticatedInstrutoresIdRoute =
     path: '/instrutores/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedMarcaMarcaIdRoute =
-  AuthenticatedMarcaMarcaIdRouteImport.update({
+const AuthenticatedMarcaMarcaIdRouteRoute =
+  AuthenticatedMarcaMarcaIdRouteRouteImport.update({
     id: '/marca/$marcaId',
     path: '/marca/$marcaId',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMarcaMarcaIdIndexRoute =
+  AuthenticatedMarcaMarcaIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedMarcaMarcaIdRouteRoute,
+  } as any)
+const AuthenticatedMarcaMarcaIdTelaRoute =
+  AuthenticatedMarcaMarcaIdTelaRouteImport.update({
+    id: '/$tela',
+    path: '/$tela',
+    getParentRoute: () => AuthenticatedMarcaMarcaIdRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -131,9 +145,11 @@ export interface FileRoutesByFullPath {
   '/painel': typeof AuthenticatedPainelRoute
   '/repasses': typeof AuthenticatedRepassesRoute
   '/vendas': typeof AuthenticatedVendasRoute
+  '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRouteRouteWithChildren
   '/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
-  '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRoute
   '/instrutores/': typeof AuthenticatedInstrutoresIndexRoute
+  '/marca/$marcaId/$tela': typeof AuthenticatedMarcaMarcaIdTelaRoute
+  '/marca/$marcaId/': typeof AuthenticatedMarcaMarcaIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -150,8 +166,9 @@ export interface FileRoutesByTo {
   '/repasses': typeof AuthenticatedRepassesRoute
   '/vendas': typeof AuthenticatedVendasRoute
   '/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
-  '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRoute
   '/instrutores': typeof AuthenticatedInstrutoresIndexRoute
+  '/marca/$marcaId/$tela': typeof AuthenticatedMarcaMarcaIdTelaRoute
+  '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -169,9 +186,11 @@ export interface FileRoutesById {
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/repasses': typeof AuthenticatedRepassesRoute
   '/_authenticated/vendas': typeof AuthenticatedVendasRoute
+  '/_authenticated/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRouteRouteWithChildren
   '/_authenticated/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
-  '/_authenticated/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRoute
   '/_authenticated/instrutores/': typeof AuthenticatedInstrutoresIndexRoute
+  '/_authenticated/marca/$marcaId/$tela': typeof AuthenticatedMarcaMarcaIdTelaRoute
+  '/_authenticated/marca/$marcaId/': typeof AuthenticatedMarcaMarcaIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -189,9 +208,11 @@ export interface FileRouteTypes {
     | '/painel'
     | '/repasses'
     | '/vendas'
-    | '/instrutores/$id'
     | '/marca/$marcaId'
+    | '/instrutores/$id'
     | '/instrutores/'
+    | '/marca/$marcaId/$tela'
+    | '/marca/$marcaId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -208,8 +229,9 @@ export interface FileRouteTypes {
     | '/repasses'
     | '/vendas'
     | '/instrutores/$id'
-    | '/marca/$marcaId'
     | '/instrutores'
+    | '/marca/$marcaId/$tela'
+    | '/marca/$marcaId'
   id:
     | '__root__'
     | '/'
@@ -226,9 +248,11 @@ export interface FileRouteTypes {
     | '/_authenticated/painel'
     | '/_authenticated/repasses'
     | '/_authenticated/vendas'
-    | '/_authenticated/instrutores/$id'
     | '/_authenticated/marca/$marcaId'
+    | '/_authenticated/instrutores/$id'
     | '/_authenticated/instrutores/'
+    | '/_authenticated/marca/$marcaId/$tela'
+    | '/_authenticated/marca/$marcaId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -356,11 +380,41 @@ declare module '@tanstack/react-router' {
       id: '/_authenticated/marca/$marcaId'
       path: '/marca/$marcaId'
       fullPath: '/marca/$marcaId'
-      preLoaderRoute: typeof AuthenticatedMarcaMarcaIdRouteImport
+      preLoaderRoute: typeof AuthenticatedMarcaMarcaIdRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/marca/$marcaId/': {
+      id: '/_authenticated/marca/$marcaId/'
+      path: '/'
+      fullPath: '/marca/$marcaId/'
+      preLoaderRoute: typeof AuthenticatedMarcaMarcaIdIndexRouteImport
+      parentRoute: typeof AuthenticatedMarcaMarcaIdRouteRoute
+    }
+    '/_authenticated/marca/$marcaId/$tela': {
+      id: '/_authenticated/marca/$marcaId/$tela'
+      path: '/$tela'
+      fullPath: '/marca/$marcaId/$tela'
+      preLoaderRoute: typeof AuthenticatedMarcaMarcaIdTelaRouteImport
+      parentRoute: typeof AuthenticatedMarcaMarcaIdRouteRoute
     }
   }
 }
+
+interface AuthenticatedMarcaMarcaIdRouteRouteChildren {
+  AuthenticatedMarcaMarcaIdTelaRoute: typeof AuthenticatedMarcaMarcaIdTelaRoute
+  AuthenticatedMarcaMarcaIdIndexRoute: typeof AuthenticatedMarcaMarcaIdIndexRoute
+}
+
+const AuthenticatedMarcaMarcaIdRouteRouteChildren: AuthenticatedMarcaMarcaIdRouteRouteChildren =
+  {
+    AuthenticatedMarcaMarcaIdTelaRoute: AuthenticatedMarcaMarcaIdTelaRoute,
+    AuthenticatedMarcaMarcaIdIndexRoute: AuthenticatedMarcaMarcaIdIndexRoute,
+  }
+
+const AuthenticatedMarcaMarcaIdRouteRouteWithChildren =
+  AuthenticatedMarcaMarcaIdRouteRoute._addFileChildren(
+    AuthenticatedMarcaMarcaIdRouteRouteChildren,
+  )
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAcessosRoute: typeof AuthenticatedAcessosRoute
@@ -373,8 +427,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedRepassesRoute: typeof AuthenticatedRepassesRoute
   AuthenticatedVendasRoute: typeof AuthenticatedVendasRoute
+  AuthenticatedMarcaMarcaIdRouteRoute: typeof AuthenticatedMarcaMarcaIdRouteRouteWithChildren
   AuthenticatedInstrutoresIdRoute: typeof AuthenticatedInstrutoresIdRoute
-  AuthenticatedMarcaMarcaIdRoute: typeof AuthenticatedMarcaMarcaIdRoute
   AuthenticatedInstrutoresIndexRoute: typeof AuthenticatedInstrutoresIndexRoute
 }
 
@@ -389,8 +443,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedRepassesRoute: AuthenticatedRepassesRoute,
   AuthenticatedVendasRoute: AuthenticatedVendasRoute,
+  AuthenticatedMarcaMarcaIdRouteRoute:
+    AuthenticatedMarcaMarcaIdRouteRouteWithChildren,
   AuthenticatedInstrutoresIdRoute: AuthenticatedInstrutoresIdRoute,
-  AuthenticatedMarcaMarcaIdRoute: AuthenticatedMarcaMarcaIdRoute,
   AuthenticatedInstrutoresIndexRoute: AuthenticatedInstrutoresIndexRoute,
 }
 

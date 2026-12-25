@@ -7,6 +7,7 @@ import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sid
 import { useSair } from "@/hooks/use-sair";
 import { supabase } from "@/integrations/supabase/client";
 import { AcessoProvider, montarAcesso, useAcesso } from "@/lib/acesso";
+import { DEMONSTRACAO } from "@/lib/demonstracao";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -82,7 +83,7 @@ function Conteudo() {
           <span className="truncate text-sm font-semibold">{nome}</span>
         </header>
       )}
-      {import.meta.env["VITE_DEMONSTRACAO"] === "1" && (
+      {DEMONSTRACAO && (
         <p className="bg-accent px-4 py-2 text-center text-sm text-accent-foreground">
           Demonstração com dados fictícios. Ao recarregar a página, tudo volta ao começo.
         </p>
