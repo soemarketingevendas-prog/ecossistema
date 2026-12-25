@@ -62,10 +62,46 @@ export function validadaPelosDois(validacoes: { lado: string; aconteceu: boolean
   return ["aluno", "instrutor"].every((l) => validacoes.some((v) => v.lado === l && v.aconteceu));
 }
 
-/** Cancelar aula confirmada com menos de 24 horas consome a aula do aluno. */
+/** Prazo e taxa que o administrador define. Espelha a tabela regras_aula. */
+export interface RegrasAula {
+  prazo_cancelar_horas: number;
+  prazo_remarcar_horas: number;
+  /** Cancelar fora do prazo tira a aula do saldo do aluno. */
+  tardia_consome: boolean;
+}
+
+const faltaMenosDe = (inicio: string, horas: number, agora: Date) =>
+  new Date(inicio).getTime() - agora.getTime() < horas * 3_600_000;
+
+/** Aula ainda não confirmada pode ser cancelada a qualquer hora sem perder o saldo. */
 export function consomeAoCancelar(
   a: { status: string; inicio: string },
+  regras: RegrasAula,
   agora: Date = new Date(),
 ): boolean {
-  return a.status === "confirmada" && new Date(a.inicio).getTime() - agora.getTime() < 86_400_000;
+  return (
+    a.status === "confirmada" &&
+    regras.tardia_consome &&
+    faltaMenosDe(a.inicio, regras.prazo_cancelar_horas, agora)
+  );
+}
+
+export function podeRemarcar(
+  a: { status: string; inicio: string },
+  regras: RegrasAula,
+  agora: Date = new Date(),
+): boolean {
+  if (new Date(a.inicio) <= agora) return false;
+  return (
+    a.status === "agendada" ||
+    (a.status === "confirmada" && !faltaMenosDe(a.inicio, regras.prazo_remarcar_horas, agora))
+  );
+}
+
+/** A regra em palavras, para o aluno e para quem vende. */
+export function textoDaRegra(r: RegrasAula): string {
+  const cancelar = r.tardia_consome
+    ? `Cancelar com menos de ${r.prazo_cancelar_horas} horas de antecedência consome a aula. `
+    : "";
+  return `${cancelar}O prazo para pedir outro horário é de ${r.prazo_remarcar_horas} horas antes.`;
 }

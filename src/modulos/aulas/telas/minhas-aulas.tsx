@@ -12,7 +12,14 @@ import { executar } from "@/lib/executar";
 import { diaSemana, dataSP, fmtDataHora, fmtHora } from "@/lib/formato";
 import { DIAS, ROTULO_AULA, VIA, rotulo } from "@/lib/rotulos";
 import { usePacotes, useRecarregarOperacao } from "@/modulos/aulas/dados/pacotes";
-import { consomeAoCancelar } from "@/modulos/aulas/regras/aulas";
+import { usePedidos, useRegrasAula } from "@/modulos/aulas/dados/remarcacao";
+import {
+  consomeAoCancelar,
+  podeRemarcar,
+  textoDaRegra,
+  type RegrasAula,
+} from "@/modulos/aulas/regras/aulas";
+import { PedidoPendente, PedirRemarcacao } from "@/modulos/aulas/telas/pedido-remarcacao";
 
 type Aula = Database["public"]["Functions"]["minhas_aulas"]["Returns"][number];
 type Acao = { tipo: "recusar" | "cancelar" | "aconteceu" | "nao_aconteceu"; aula: Aula };
@@ -27,6 +34,9 @@ export function MinhasAulas() {
 function Tela({ instrutor }: { instrutor: boolean }) {
   const recarregar = useRecarregarOperacao();
   const [acao, setAcao] = useState<Acao | null>(null);
+  const [remarcar, setRemarcar] = useState<Aula | null>(null);
+  const regras = useRegrasAula();
+  const pedidos = usePedidos();
   const q = useQuery({
     queryKey: ["minhas-aulas"],
     queryFn: async () => {
@@ -62,14 +72,16 @@ function Tela({ instrutor }: { instrutor: boolean }) {
         descricao={
           instrutor
             ? "Confirme os horários e valide cada aula. Só aula validada pelos dois entra no repasse."
-            : "Depois de cada aula, diga se ela aconteceu."
+            : `Depois de cada aula, diga se ela aconteceu.${regras.data ? ` ${textoDaRegra(regras.data)}` : ""}`
         }
       />
       {!instrutor && <MeusPacotes />}
-      {q.isPending ? (
+      {q.isPending || regras.isPending || pedidos.isPending ? (
         <Carregando />
       ) : q.isError ? (
         <Falha erro={q.error} />
+      ) : regras.isError || pedidos.isError ? (
+        <Falha erro={regras.error ?? pedidos.error} />
       ) : aulas.length === 0 ? (
         <Vazio>Nenhuma aula marcada ainda. A central propõe o horário e avisa você.</Vazio>
       ) : (
@@ -95,8 +107,26 @@ function Tela({ instrutor }: { instrutor: boolean }) {
             <Bloco titulo="Próximas">
               {proximas.map((a) => {
                 const pedido = instrutor && a.status === "agendada" && new Date(a.inicio) > agora;
+                const doAluno = pedidos.data.filter((p) => p.aula_id === a.id);
+                const troca = doAluno.find((p) => p.situacao === "pendente");
+                const recusa = !troca && doAluno[0]?.situacao === "recusado" && doAluno[0];
                 return (
-                  <Linha key={a.id} a={a}>
+                  <Linha
+                    key={a.id}
+                    a={a}
+                    aviso={
+                      troca && new Date(a.inicio) > agora ? (
+                        <PedidoPendente pedido={troca} decide={instrutor} />
+                      ) : recusa && !instrutor ? (
+                        <p>Seu pedido de outro horário foi recusado: {recusa.resposta}</p>
+                      ) : null
+                    }
+                  >
+                    {!instrutor && !troca && podeRemarcar(a, regras.data, agora) && (
+                      <Button variant="outline" onClick={() => setRemarcar(a)}>
+                        Pedir outro horário
+                      </Button>
+                    )}
                     {pedido ? (
                       <>
                         <Button onClick={() => void confirmar(a)}>Confirmar horário</Button>
@@ -131,8 +161,10 @@ function Tela({ instrutor }: { instrutor: boolean }) {
           )}
         </div>
       )}
-      {acao && (
+      {remarcar && <PedirRemarcacao aula={remarcar} fechar={() => setRemarcar(null)} />}
+      {acao && regras.data && (
         <Resposta
+          regras={regras.data}
           key={`${acao.tipo}-${acao.aula.id}`}
           acao={acao}
           instrutor={instrutor}
@@ -152,7 +184,7 @@ function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-function Linha({ a, children }: { a: Aula; children?: ReactNode }) {
+function Linha({ a, aviso, children }: { a: Aula; aviso?: ReactNode; children?: ReactNode }) {
   const espera = a.status === "aguardando_validacao" && a.ja_respondi;
   return (
     <li className="grid gap-3 rounded-lg border bg-card p-4 text-sm">
@@ -172,6 +204,7 @@ function Linha({ a, children }: { a: Aula; children?: ReactNode }) {
         </p>
         <p className="text-muted-foreground">{a.local}</p>
       </div>
+      {aviso}
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </li>
   );
@@ -198,14 +231,16 @@ function MeusPacotes() {
 function Resposta({
   acao: { tipo, aula },
   instrutor,
+  regras,
   fechar,
 }: {
   acao: Acao;
+  regras: RegrasAula;
   instrutor: boolean;
   fechar: () => void;
 }) {
   const recarregar = useRecarregarOperacao();
-  const consome = !instrutor && consomeAoCancelar(aula);
+  const consome = !instrutor && consomeAoCancelar(aula, regras);
   const quando = `${fmtDataHora(aula.inicio)}, com ${aula.com_quem}.`;
   const textos = {
     recusar: {
@@ -218,7 +253,7 @@ function Resposta({
     cancelar: {
       titulo: "Cancelar aula",
       descricao: consome
-        ? `${quando} Faltam menos de 24 horas, então você perde esta aula.`
+        ? `${quando} O prazo era de ${regras.prazo_cancelar_horas} horas antes, então você perde esta aula. Se o motivo for de força maior, a central pode devolver.`
         : `${quando} A aula volta para o saldo do pacote.`,
       campo: "Motivo",
       botao: "Cancelar aula",

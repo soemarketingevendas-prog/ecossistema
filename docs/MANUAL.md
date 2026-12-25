@@ -73,6 +73,12 @@ Abra a conversa na pasta `Ecossistema`, não em uma cópia de trabalho.
 `src/test/rota.test.ts` acusa pasta sem dono, pasta com dois donos e revisor que pode editar. Abra uma
 conversa nova para o agente aparecer.
 
+## Banco de teste
+
+O passo a passo, os arquivos e a prova das regras estão em [banco/README.md](../banco/README.md).
+O prazo e a cobrança por cancelamento ficam em **Aulas e validação > Regras de cancelamento**, só para
+o administrador.
+
 ## O que ainda é simulado
 
 - WhatsApp da SOE Sales (Orkesio): o serviço está pronto, mas ainda não foi publicado nem testado
@@ -92,11 +98,25 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.7.0 (25/12/2026)
+
+- Cargos no lugar de perfis, com quatro novos: gestor comercial, gestor de tráfego, estrategista e
+  consultor externo, este com data para acabar.
+- Em Acessos, uma pessoa entra em várias empresas de uma vez, e o diretor de cada empresa cuida da
+  própria equipe.
+- Tráfego, estrategista e consultor já entram, mas as telas deles ainda estão em preparação.
+
 ## 0.6.0 (25/12/2026)
 
 - Agenda comercial no CRM: reuniões, tarefas e próximos contatos na mesma semana, com atrasados no
   topo. O vendedor vê a própria; o administrador vê todas e filtra por vendedor.
-- A 0.5.0 (banco de teste e remarcação pelo aluno) está em outro ramo e ainda não foi juntada.
+
+## 0.5.0 (25/12/2026)
+
+- Banco de teste no Supabase, com sete perfis e dados fictícios. A 0.4.0 é a do WhatsApp.
+- Aluno pede outro horário; instrutor ou central aceita ou recusa.
+- Prazo para cancelar e remarcar e cobrança da aula configuráveis; central pode aceitar a justificativa.
+- O banco recusa repasse sem a validação dos dois lados.
 
 ## 0.4.0 (25/12/2026)
 

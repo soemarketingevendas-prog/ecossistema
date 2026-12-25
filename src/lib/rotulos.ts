@@ -55,7 +55,7 @@ export const ROTULO_AULA: Record<string, string> = {
   falta_aluno: "Falta do aluno",
   falta_instrutor: "Falta do instrutor",
   cancelada: "Cancelada",
-  cancelada_tardia: "Cancelada com menos de 24 horas",
+  cancelada_tardia: "Cancelada fora do prazo",
 };
 
 /** Estados da agenda, na ordem da legenda. */

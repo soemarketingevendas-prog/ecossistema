@@ -11,6 +11,8 @@ import { ROTULO_FORMA, VIA } from "@/lib/rotulos";
 import { fmtReais } from "@/lib/semana";
 import { useBuscaInstrutores } from "@/modulos/aulas/dados/busca";
 import { useRecarregarOperacao } from "@/modulos/aulas/dados/pacotes";
+import { useRegrasAula } from "@/modulos/aulas/dados/remarcacao";
+import { textoDaRegra } from "@/modulos/aulas/regras/aulas";
 import { useNegocios } from "@/modulos/crm/dados/negocios";
 
 import { CartaoInstrutor } from "./cartao-instrutor";
@@ -31,6 +33,7 @@ export function NovaVenda({
   const [forma, setForma] = useState("pix");
   const [enviando, setEnviando] = useState(false);
 
+  const regras = useRegrasAula();
   const alunos = useNegocios();
   const vendaveis = (alunos.data ?? [])
     .filter(
@@ -257,7 +260,7 @@ export function NovaVenda({
           <div className="mt-4 grid gap-2 border-t border-sidebar-border pt-4">
             <p className="font-medium">Diga ao aluno antes de cobrar</p>
             <p>A aula é dada pelo instrutor escolhido, não pela Via Direta.</p>
-            <p>Cancelar ou remarcar com menos de 24 horas consome a aula.</p>
+            {regras.data && <p>{textoDaRegra(regras.data)}</p>}
             <p>A primeira aula só é marcada com a licença de aprendizagem.</p>
           </div>
           <Button
