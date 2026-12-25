@@ -14,9 +14,15 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAcessosRouteImport } from './routes/_authenticated/acessos'
+import { Route as AuthenticatedAgendaRouteImport } from './routes/_authenticated/agenda'
+import { Route as AuthenticatedAulasRouteImport } from './routes/_authenticated/aulas'
 import { Route as AuthenticatedEncontrarInstrutorRouteImport } from './routes/_authenticated/encontrar-instrutor'
 import { Route as AuthenticatedFunilRouteImport } from './routes/_authenticated/funil'
+import { Route as AuthenticatedGeralRouteImport } from './routes/_authenticated/geral'
+import { Route as AuthenticatedMinhasAulasRouteImport } from './routes/_authenticated/minhas-aulas'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedRepassesRouteImport } from './routes/_authenticated/repasses'
+import { Route as AuthenticatedVendasRouteImport } from './routes/_authenticated/vendas'
 import { Route as AuthenticatedInstrutoresIndexRouteImport } from './routes/_authenticated/instrutores/index'
 import { Route as AuthenticatedInstrutoresIdRouteImport } from './routes/_authenticated/instrutores/$id'
 import { Route as AuthenticatedMarcaMarcaIdRouteImport } from './routes/_authenticated/marca/$marcaId'
@@ -45,6 +51,16 @@ const AuthenticatedAcessosRoute = AuthenticatedAcessosRouteImport.update({
   path: '/acessos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAgendaRoute = AuthenticatedAgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAulasRoute = AuthenticatedAulasRouteImport.update({
+  id: '/aulas',
+  path: '/aulas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedEncontrarInstrutorRoute =
   AuthenticatedEncontrarInstrutorRouteImport.update({
     id: '/encontrar-instrutor',
@@ -56,9 +72,30 @@ const AuthenticatedFunilRoute = AuthenticatedFunilRouteImport.update({
   path: '/funil',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGeralRoute = AuthenticatedGeralRouteImport.update({
+  id: '/geral',
+  path: '/geral',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMinhasAulasRoute =
+  AuthenticatedMinhasAulasRouteImport.update({
+    id: '/minhas-aulas',
+    path: '/minhas-aulas',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRepassesRoute = AuthenticatedRepassesRouteImport.update({
+  id: '/repasses',
+  path: '/repasses',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedVendasRoute = AuthenticatedVendasRouteImport.update({
+  id: '/vendas',
+  path: '/vendas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedInstrutoresIndexRoute =
@@ -85,9 +122,15 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/acessos': typeof AuthenticatedAcessosRoute
+  '/agenda': typeof AuthenticatedAgendaRoute
+  '/aulas': typeof AuthenticatedAulasRoute
   '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
   '/funil': typeof AuthenticatedFunilRoute
+  '/geral': typeof AuthenticatedGeralRoute
+  '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/repasses': typeof AuthenticatedRepassesRoute
+  '/vendas': typeof AuthenticatedVendasRoute
   '/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
   '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRoute
   '/instrutores/': typeof AuthenticatedInstrutoresIndexRoute
@@ -97,9 +140,15 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/acessos': typeof AuthenticatedAcessosRoute
+  '/agenda': typeof AuthenticatedAgendaRoute
+  '/aulas': typeof AuthenticatedAulasRoute
   '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
   '/funil': typeof AuthenticatedFunilRoute
+  '/geral': typeof AuthenticatedGeralRoute
+  '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/repasses': typeof AuthenticatedRepassesRoute
+  '/vendas': typeof AuthenticatedVendasRoute
   '/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
   '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRoute
   '/instrutores': typeof AuthenticatedInstrutoresIndexRoute
@@ -111,9 +160,15 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/acessos': typeof AuthenticatedAcessosRoute
+  '/_authenticated/agenda': typeof AuthenticatedAgendaRoute
+  '/_authenticated/aulas': typeof AuthenticatedAulasRoute
   '/_authenticated/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
   '/_authenticated/funil': typeof AuthenticatedFunilRoute
+  '/_authenticated/geral': typeof AuthenticatedGeralRoute
+  '/_authenticated/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/_authenticated/repasses': typeof AuthenticatedRepassesRoute
+  '/_authenticated/vendas': typeof AuthenticatedVendasRoute
   '/_authenticated/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
   '/_authenticated/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRoute
   '/_authenticated/instrutores/': typeof AuthenticatedInstrutoresIndexRoute
@@ -125,9 +180,15 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/acessos'
+    | '/agenda'
+    | '/aulas'
     | '/encontrar-instrutor'
     | '/funil'
+    | '/geral'
+    | '/minhas-aulas'
     | '/painel'
+    | '/repasses'
+    | '/vendas'
     | '/instrutores/$id'
     | '/marca/$marcaId'
     | '/instrutores/'
@@ -137,9 +198,15 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/acessos'
+    | '/agenda'
+    | '/aulas'
     | '/encontrar-instrutor'
     | '/funil'
+    | '/geral'
+    | '/minhas-aulas'
     | '/painel'
+    | '/repasses'
+    | '/vendas'
     | '/instrutores/$id'
     | '/marca/$marcaId'
     | '/instrutores'
@@ -150,9 +217,15 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/acessos'
+    | '/_authenticated/agenda'
+    | '/_authenticated/aulas'
     | '/_authenticated/encontrar-instrutor'
     | '/_authenticated/funil'
+    | '/_authenticated/geral'
+    | '/_authenticated/minhas-aulas'
     | '/_authenticated/painel'
+    | '/_authenticated/repasses'
+    | '/_authenticated/vendas'
     | '/_authenticated/instrutores/$id'
     | '/_authenticated/marca/$marcaId'
     | '/_authenticated/instrutores/'
@@ -202,6 +275,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAcessosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/agenda': {
+      id: '/_authenticated/agenda'
+      path: '/agenda'
+      fullPath: '/agenda'
+      preLoaderRoute: typeof AuthenticatedAgendaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/aulas': {
+      id: '/_authenticated/aulas'
+      path: '/aulas'
+      fullPath: '/aulas'
+      preLoaderRoute: typeof AuthenticatedAulasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/encontrar-instrutor': {
       id: '/_authenticated/encontrar-instrutor'
       path: '/encontrar-instrutor'
@@ -216,11 +303,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFunilRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/geral': {
+      id: '/_authenticated/geral'
+      path: '/geral'
+      fullPath: '/geral'
+      preLoaderRoute: typeof AuthenticatedGeralRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/minhas-aulas': {
+      id: '/_authenticated/minhas-aulas'
+      path: '/minhas-aulas'
+      fullPath: '/minhas-aulas'
+      preLoaderRoute: typeof AuthenticatedMinhasAulasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/painel': {
       id: '/_authenticated/painel'
       path: '/painel'
       fullPath: '/painel'
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/repasses': {
+      id: '/_authenticated/repasses'
+      path: '/repasses'
+      fullPath: '/repasses'
+      preLoaderRoute: typeof AuthenticatedRepassesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/vendas': {
+      id: '/_authenticated/vendas'
+      path: '/vendas'
+      fullPath: '/vendas'
+      preLoaderRoute: typeof AuthenticatedVendasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/instrutores/': {
@@ -249,9 +364,15 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAcessosRoute: typeof AuthenticatedAcessosRoute
+  AuthenticatedAgendaRoute: typeof AuthenticatedAgendaRoute
+  AuthenticatedAulasRoute: typeof AuthenticatedAulasRoute
   AuthenticatedEncontrarInstrutorRoute: typeof AuthenticatedEncontrarInstrutorRoute
   AuthenticatedFunilRoute: typeof AuthenticatedFunilRoute
+  AuthenticatedGeralRoute: typeof AuthenticatedGeralRoute
+  AuthenticatedMinhasAulasRoute: typeof AuthenticatedMinhasAulasRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedRepassesRoute: typeof AuthenticatedRepassesRoute
+  AuthenticatedVendasRoute: typeof AuthenticatedVendasRoute
   AuthenticatedInstrutoresIdRoute: typeof AuthenticatedInstrutoresIdRoute
   AuthenticatedMarcaMarcaIdRoute: typeof AuthenticatedMarcaMarcaIdRoute
   AuthenticatedInstrutoresIndexRoute: typeof AuthenticatedInstrutoresIndexRoute
@@ -259,9 +380,15 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAcessosRoute: AuthenticatedAcessosRoute,
+  AuthenticatedAgendaRoute: AuthenticatedAgendaRoute,
+  AuthenticatedAulasRoute: AuthenticatedAulasRoute,
   AuthenticatedEncontrarInstrutorRoute: AuthenticatedEncontrarInstrutorRoute,
   AuthenticatedFunilRoute: AuthenticatedFunilRoute,
+  AuthenticatedGeralRoute: AuthenticatedGeralRoute,
+  AuthenticatedMinhasAulasRoute: AuthenticatedMinhasAulasRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedRepassesRoute: AuthenticatedRepassesRoute,
+  AuthenticatedVendasRoute: AuthenticatedVendasRoute,
   AuthenticatedInstrutoresIdRoute: AuthenticatedInstrutoresIdRoute,
   AuthenticatedMarcaMarcaIdRoute: AuthenticatedMarcaMarcaIdRoute,
   AuthenticatedInstrutoresIndexRoute: AuthenticatedInstrutoresIndexRoute,

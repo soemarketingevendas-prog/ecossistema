@@ -1,36 +1,51 @@
 import { createContext, useContext } from "react";
-import type { Enums, Tables } from "@/integrations/supabase/types";
+import type { Database, Enums } from "@/integrations/supabase/types";
 
 export type Perfil = Enums<"perfil">;
+/** Uma linha por empresa e perfil, como o banco devolve em minhas_empresas(). */
+export type LinhaAcesso = Database["public"]["Functions"]["minhas_empresas"]["Returns"][number];
+
+export interface Empresa {
+  id: string;
+  nome: string;
+  tipo: string;
+  modulos: string[];
+  /** Nome, logo e cores da marca, como vêm do banco. */
+  marca: LinhaAcesso["marca"];
+}
 
 export interface Acesso {
   email: string;
-  acessos: Tables<"acessos">[];
-  marcas: Tables<"marcas">[];
+  empresas: Empresa[];
   souSuper: boolean;
-  /** Espelho de public.pode(): só esconde menus e botões; quem decide é o banco. */
-  pode: (marca: string, ...perfis: Perfil[]) => boolean;
-  perfis: (marca: string) => Perfil[];
+  /** Espelho de public.pode(): só esconde menus e botões. Quem decide é o banco. */
+  pode: (empresa: string, ...perfis: Perfil[]) => boolean;
+  temModulo: (empresa: string, modulo: string) => boolean;
+  perfis: (empresa: string) => Perfil[];
 }
 
-export function montarAcesso(
-  email: string,
-  acessos: Tables<"acessos">[],
-  marcas: Tables<"marcas">[],
-): Acesso {
-  const souSuper = acessos.some((a) => a.perfil === "super");
+export function montarAcesso(email: string, linhas: LinhaAcesso[]): Acesso {
+  const empresas = [
+    ...new Map(
+      linhas.map((l) => [
+        l.empresa_id,
+        { id: l.empresa_id, nome: l.nome, tipo: l.tipo, modulos: l.modulos, marca: l.marca },
+      ]),
+    ).values(),
+  ];
+  const da = (empresa: string) => linhas.filter((l) => l.empresa_id === empresa);
   return {
     email,
-    acessos,
-    marcas,
-    souSuper,
-    pode: (marca, ...perfis) =>
-      souSuper || acessos.some((a) => a.marca_id === marca && perfis.includes(a.perfil)),
-    perfis: (marca) => [
-      ...new Set(
-        acessos.filter((a) => a.perfil === "super" || a.marca_id === marca).map((a) => a.perfil),
+    empresas,
+    souSuper: linhas.some((l) => l.perfil === "super"),
+    // O super entra em tudo das marcas do grupo, mas não nos dados de cliente final.
+    pode: (empresa, ...perfis) =>
+      da(empresa).some(
+        (l) => (l.perfil === "super" && l.tipo === "propria") || perfis.includes(l.perfil),
       ),
-    ],
+    temModulo: (empresa, modulo) =>
+      empresas.some((e) => e.id === empresa && e.modulos.includes(modulo)),
+    perfis: (empresa) => [...new Set(da(empresa).map((l) => l.perfil))],
   };
 }
 

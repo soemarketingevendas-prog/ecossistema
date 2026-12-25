@@ -1,15 +1,37 @@
 import { toast } from "sonner";
 import { msgErro } from "./formato";
 
-/** Roda uma gravação e mostra a mensagem do banco como ela veio. */
-export async function executar(
-  acao: () => PromiseLike<{ error: { message: string } | null }>,
-  ok?: string,
-): Promise<boolean> {
+interface Resposta {
+  data?: unknown;
+  error: { message: string; code?: string } | null;
+}
+
+/** Troca só as mensagens técnicas do banco. As escritas por nós já vêm em português. */
+export function traduzirErro(e: { message: string; code?: string }): string {
+  if (e.code === "23505") {
+    if (e.message.includes("telefone_chave")) return "Este telefone já está em outro cadastro.";
+    if (e.message.includes("acessos_email")) return "Este e-mail já tem esse perfil nesta empresa.";
+    return "Já existe um cadastro igual a este.";
+  }
+  if (e.code === "42501") return "Seu perfil não permite esta mudança.";
+  if (e.code === "23514") return "Algum campo está com um valor que não é aceito.";
+  if (e.code === "23503") return "Este cadastro está em uso e não pode ser apagado.";
+  return e.message;
+}
+
+/**
+ * Roda uma gravação e avisa o resultado. Em update e delete, termine com
+ * .select("id"): se nenhuma linha mudou, o aviso é de erro, não de "salvo".
+ */
+export async function executar(acao: () => PromiseLike<Resposta>, ok?: string): Promise<boolean> {
   try {
-    const { error } = await acao();
+    const { data, error } = await acao();
     if (error) {
-      toast.error(error.message);
+      toast.error(traduzirErro(error));
+      return false;
+    }
+    if (Array.isArray(data) && data.length === 0) {
+      toast.error("Nada foi alterado. Atualize a página e confira se você tem permissão.");
       return false;
     }
     if (ok) toast.success(ok);

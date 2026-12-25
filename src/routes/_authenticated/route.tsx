@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
 
-import { AppSidebar, marcaDoCaminho } from "@/components/app-sidebar";
+import { AppSidebar, empresaDoCaminho } from "@/components/app-sidebar";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { useSair } from "@/hooks/use-sair";
@@ -38,13 +38,9 @@ function Layout() {
   const q = useQuery({
     queryKey: ["meu-acesso", email],
     queryFn: async () => {
-      const [a, m] = await Promise.all([
-        supabase.from("acessos").select("*").eq("email", email).eq("ativo", true),
-        supabase.from("marcas").select("*").eq("ativa", true).order("nome"),
-      ]);
-      if (a.error) throw a.error;
-      if (m.error) throw m.error;
-      return { acessos: a.data, marcas: m.data };
+      const { data, error } = await supabase.rpc("minhas_empresas");
+      if (error) throw error;
+      return data;
     },
   });
 
@@ -56,12 +52,12 @@ function Layout() {
     );
   }
   if (q.isError) return <Aviso texto="Não foi possível carregar seu acesso. Tente de novo." />;
-  if (q.data.acessos.length === 0) {
+  if (q.data.length === 0) {
     return <Aviso texto="Seu acesso ainda não foi liberado. Fale com o administrador." />;
   }
 
   return (
-    <AcessoProvider value={montarAcesso(email, q.data.acessos, q.data.marcas)}>
+    <AcessoProvider value={montarAcesso(email, q.data)}>
       <SidebarProvider>
         <div className="flex min-h-screen w-full bg-background">
           <AppSidebar />
@@ -74,9 +70,9 @@ function Layout() {
 
 function Conteudo() {
   const { state, isMobile } = useSidebar();
-  const { marcas } = useAcesso();
+  const { empresas } = useAcesso();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const nome = marcas.find((m) => m.id === marcaDoCaminho(path))?.nome ?? "Ecossistema";
+  const nome = empresas.find((e) => e.id === empresaDoCaminho(path))?.nome ?? "Ecossistema";
   const mostrarBarra = isMobile || state === "collapsed";
   return (
     <div className="flex min-w-0 flex-1 flex-col">
