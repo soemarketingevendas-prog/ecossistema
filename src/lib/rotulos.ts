@@ -58,10 +58,21 @@ export const ROTULO_AULA: Record<string, string> = {
   cancelada_tardia: "Cancelada com menos de 24 horas",
 };
 
+/** Estados da agenda, na ordem da legenda. */
+export const ROTULO_AGENDA = {
+  livre: "Disponível",
+  reservada: "Reservada",
+  aguardando: "Aguardando validação",
+  concluida: "Concluída",
+  divergente: "Divergente",
+  cancelada: "Cancelada",
+  falta: "Falta",
+} as const;
+
 export const ROTULO_REPASSE: Record<string, string> = {
   aberto: "A aprovar",
   aprovado: "A pagar",
-  pago: "Pago",
+  pago: "Repasse feito",
 };
 
 export const TIPOS_DOCUMENTO = [

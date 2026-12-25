@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAcesso } from "@/lib/acesso";
 import { executar } from "@/lib/executar";
 import { fmtDataHora, fmtHora } from "@/lib/formato";
-import { ROTULO_AULA, VIA, rotulo } from "@/lib/rotulos";
+import { ROTULO_AULA, ROTULO_REPASSE, VIA, rotulo } from "@/lib/rotulos";
 import { useRecarregarOperacao } from "@/modulos/aulas/dados/pacotes";
 import {
   consomeAoCancelar,
@@ -25,7 +25,8 @@ async function lerAulas() {
     .from("aulas")
     .select(
       `id,inicio,fim,local,status,motivo,excecao_por,
-       contato:contatos(nome),instrutor:instrutores(nome),validacoes(lado,aconteceu,observacao,criado_em)`,
+       contato:contatos(nome),instrutor:instrutores(nome),validacoes(lado,aconteceu,observacao,criado_em),
+       repasse_itens(repasse:repasses(status))`,
     )
     .order("inicio", { ascending: false })
     .limit(1000);
@@ -147,6 +148,7 @@ function Linha({
           <Badge variant={a.status === "divergente" ? "destructive" : "secondary"}>
             {rotulo(ROTULO_AULA, a.status)}
           </Badge>
+          {a.repasse_itens?.repasse?.status === "pago" && <Badge>{ROTULO_REPASSE["pago"]}</Badge>}
         </div>
         <p className="text-muted-foreground">
           {fmtDataHora(a.inicio)} às {fmtHora(new Date(a.fim))}, com{" "}

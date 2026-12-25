@@ -46,7 +46,22 @@ A versão fica no `package.json` e aparece no rodapé do menu e na tela de entra
 - Pagamentos: registrados à mão, sem Asaas.
 - No modo demonstração, todos os dados são fictícios.
 
+## Ver como outro perfil (só na demonstração)
+
+Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, `financeiro`,
+`instrutor` ou `aluno`. Exemplo: `/inicio?perfil=instrutor`. Vale até fechar a aba.
+
+O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
+
 # Histórico
+
+## 0.3.0 (25/12/2026)
+
+- Busca de instrutor por bairro, com botão para ampliar para a cidade, e por disponibilidade.
+- Agenda com cor e nome para cada situação da aula, e legenda.
+- Repasses mostram quem validou cada aula. Sem o sim dos dois lados, a tela não deixa aprovar.
+- Venda sem preço por aula. Teste barra as palavras proibidas na Via Direta.
+- Demonstração pode ser vista como aluno, instrutor e equipe.
 
 ## 0.2.0 (25/12/2026)
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Cartao } from "@/components/base";
+import { Badge } from "@/components/ui/badge";
 import type { Database } from "@/integrations/supabase/types";
 import { fmtDataHora, iniciais } from "@/lib/formato";
 import { ROTULO_CAMBIO, rotulo } from "@/lib/rotulos";
@@ -25,6 +26,10 @@ export function CartaoInstrutor({ i, children }: { i: InstrutorAchado; children?
             {i.bairros.join(", ") || i.cidade}
             {i.no_bairro ? " (mesmo bairro)" : ""}
           </p>
+          {/* buscar_instrutores() só devolve quem está aprovado e sem pendência. */}
+          <Badge variant="secondary" className="mt-1">
+            Credenciado
+          </Badge>
         </div>
       </div>
       <p className="mt-3 text-sm">

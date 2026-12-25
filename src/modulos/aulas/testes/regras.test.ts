@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { agendaDoDia, comAntecedencia } from "@/lib/agenda";
@@ -5,10 +6,13 @@ import { traduzirErro } from "@/lib/executar";
 import { haQuantoTempo, segundaDe, simplificar } from "@/lib/semana";
 import {
   consomeAoCancelar,
+  estadoNaAgenda,
   grupoDaAula,
   saldo,
   situacaoDaAula,
+  validadaPelosDois,
 } from "@/modulos/aulas/regras/aulas";
+import { filtrarBusca } from "@/modulos/aulas/regras/busca";
 
 const agora = new Date("2026-12-28T13:00:00Z"); // segunda, 10h em São Paulo
 const aula = (status: string, inicio: string, fim: string) => ({ status, inicio, fim });
@@ -106,5 +110,41 @@ describe("semana e textos", () => {
     expect(traduzirErro({ code: "P0001", message: "Pacote sem saldo de aulas" })).toBe(
       "Pacote sem saldo de aulas",
     );
+  });
+});
+
+describe("agenda, busca e repasse", () => {
+  const fim = agora.toISOString();
+  it("cada situação da aula vira um estado da agenda", () => {
+    const e = (status: string, f = "2026-12-29T13:00:00Z") =>
+      estadoNaAgenda({ status, fim: f }, agora);
+    expect(["agendada", "confirmada"].map((s) => e(s))).toEqual(["reservada", "reservada"]);
+    expect([e("confirmada", fim), e("aguardando_validacao")]).toEqual(["aguardando", "aguardando"]);
+    expect([e("concluida"), e("divergente")]).toEqual(["concluida", "divergente"]);
+    expect([e("cancelada"), e("cancelada_tardia")]).toEqual(["cancelada", "cancelada"]);
+    expect([e("falta_aluno"), e("falta_instrutor")]).toEqual(["falta", "falta"]);
+  });
+  it("repasse só com o sim dos dois lados", () => {
+    const v = (lado: string, aconteceu = true) => ({ lado, aconteceu });
+    expect(validadaPelosDois([v("aluno"), v("instrutor")])).toBe(true);
+    expect(validadaPelosDois([v("instrutor")])).toBe(false);
+    expect(validadaPelosDois([v("aluno", false), v("instrutor")])).toBe(false);
+  });
+  it("busca filtra por bairro e por prazo", () => {
+    const i = (no_bairro: boolean, proximo_livre: string | null) => ({ no_bairro, proximo_livre });
+    const lista = [
+      i(true, "2026-12-31T13:00:00Z"),
+      i(false, "2026-12-31T13:00:01Z"),
+      i(true, null),
+    ];
+    expect(filtrarBusca(lista, false, 0, agora)).toHaveLength(3);
+    expect(filtrarBusca(lista, true, 0, agora)).toHaveLength(2);
+    expect(filtrarBusca(lista, false, 3, agora)).toEqual([lista[0]]);
+  });
+  it("nenhuma tela usa as palavras proibidas na Via Direta", () => {
+    const presos = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.|^integrations/.test(f))
+      .filter((f) => /matr[ií]cula|auto-?escola online/i.test(readFileSync(`src/${f}`, "utf8")));
+    expect(presos).toEqual([]);
   });
 });
