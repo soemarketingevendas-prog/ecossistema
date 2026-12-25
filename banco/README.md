@@ -8,6 +8,9 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `02-regras-do-aluno.sql` | Prazo e taxa configuráveis, pedido de remarcação e trava do repasse |
 | `03-crm-telas.sql` | Ligações e tipo de uso do canal, que as telas do CRM já leem |
 | `04-dados-ficticios.sql` | Pessoas, aulas e repasses inventados. Nunca rodar em banco real |
+| `07-cargos.sql` | Os quatro cargos novos. Rode **sozinho**, antes do `08`: juntos, o banco recusa |
+| `08-regras-dos-cargos.sql` | O que cada cargo novo vê e muda. Precisa da tabela `reunioes`, que vem da agenda comercial |
+| `09-cargos-ficticios.sql` | Uma pessoa inventada por cargo novo. Nunca rodar em banco real |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
