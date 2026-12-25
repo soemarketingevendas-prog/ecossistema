@@ -12,13 +12,14 @@ import { dataSP, fmtData, fmtDataHora, instanteSP, somarDias } from "@/lib/forma
 import { ROTULO_REPASSE, VIA, rotulo } from "@/lib/rotulos";
 import { fmtReais, segundaDe } from "@/lib/semana";
 import { useRecarregarOperacao } from "@/modulos/aulas/dados/pacotes";
+import { validadaPelosDois } from "@/modulos/aulas/regras/aulas";
 
 async function lerRepasses() {
   const { data, error } = await supabase
     .from("repasses")
     .select(
       `id,segunda,valor,status,pago_em,comprovante,instrutor_id,instrutor:instrutores(nome),
-       itens:repasse_itens(valor,aula:aulas(id,inicio))`,
+       itens:repasse_itens(valor,aula:aulas(id,inicio,validacoes(lado,aconteceu)))`,
     )
     .eq("empresa_id", VIA)
     .order("segunda", { ascending: false })
@@ -28,6 +29,11 @@ async function lerRepasses() {
   return data;
 }
 type Repasse = Awaited<ReturnType<typeof lerRepasses>>[number];
+
+/** Aulas do repasse sem o sim dos dois lados. */
+// shortcut: trava só na tela; vale de verdade quando o banco também recusar em avancar_repasse().
+const semValidacao = (r: Repasse) =>
+  r.itens.filter((i) => !validadaPelosDois(i.aula?.validacoes ?? [])).length;
 
 export function Repasses() {
   const { pode, perfis } = useAcesso();
@@ -61,7 +67,7 @@ function DoInstrutor() {
               key={r.id}
               r={r}
               titulo={`Fechamento de ${fmtData(r.segunda)}`}
-              situacao={r.status === "pago" ? "Pago" : "Em conferência"}
+              situacao={r.status === "pago" ? "Repasse feito" : "Em conferência"}
             />
           ))}
         </ul>
@@ -152,8 +158,10 @@ function DaCentral() {
                     titulo={r.instrutor?.nome ?? "Instrutor"}
                     situacao={rotulo(ROTULO_REPASSE, r.status)}
                     detalhe={`Fechamento de ${fmtData(r.segunda)}. Pix: ${chave(r)}`}
+                    conferir
                   >
                     <Button
+                      disabled={r.status === "aberto" && semValidacao(r) > 0}
                       onClick={() =>
                         setAcao({ tipo: r.status === "aberto" ? "aprovar" : "pagar", r })
                       }
@@ -174,7 +182,8 @@ function DaCentral() {
                     key={r.id}
                     r={r}
                     titulo={r.instrutor?.nome ?? "Instrutor"}
-                    situacao="Pago"
+                    situacao={rotulo(ROTULO_REPASSE, r.status)}
+                    conferir
                     detalhe={`Pago em ${fmtDataHora(r.pago_em)}. Comprovante: ${r.comprovante ?? "—"}`}
                   />
                 ))}
@@ -242,14 +251,18 @@ function Linha({
   titulo,
   situacao,
   detalhe,
+  conferir = false,
   children,
 }: {
   r: Repasse;
   titulo: string;
   situacao: string;
   detalhe?: string;
+  /** Mostra quem validou. O instrutor não vê: o banco só mostra a ele a própria resposta. */
+  conferir?: boolean;
   children?: ReactNode;
 }) {
+  const faltam = conferir ? semValidacao(r) : 0;
   return (
     <li className="rounded-lg border bg-card p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -259,6 +272,12 @@ function Linha({
             <Badge variant={r.status === "pago" ? "default" : "secondary"}>{situacao}</Badge>
           </div>
           {detalhe && <p className="break-words text-muted-foreground">{detalhe}</p>}
+          {faltam > 0 && (
+            <p className="mt-1 font-medium text-destructive">
+              {faltam === 1 ? "1 aula" : `${faltam} aulas`} sem validação dos dois lados.
+              {r.status === "aberto" && " Não dá para aprovar."}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <span className="text-xl font-semibold tabular-nums">{fmtReais(r.valor)}</span>
@@ -271,8 +290,22 @@ function Linha({
         </summary>
         <ul className="mt-2 grid gap-1">
           {r.itens.map((i, k) => (
-            <li key={i.aula?.id ?? k} className="flex justify-between gap-3 border-t pt-1">
+            <li
+              key={i.aula?.id ?? k}
+              className="flex flex-wrap justify-between gap-x-3 border-t pt-1"
+            >
               <span>{i.aula ? fmtDataHora(i.aula.inicio) : "Aula"}</span>
+              {conferir && (
+                <span className="text-muted-foreground">
+                  {(["aluno", "instrutor"] as const)
+                    .map((lado) => {
+                      const v = i.aula?.validacoes?.find((x) => x.lado === lado);
+                      const nome = lado === "aluno" ? "Aluno" : "Instrutor";
+                      return `${nome}: ${v ? (v.aconteceu ? "validou" : "disse que não houve") : "falta validar"}`;
+                    })
+                    .join(" · ")}
+                </span>
+              )}
               <span className="tabular-nums">{fmtReais(i.valor)}</span>
             </li>
           ))}

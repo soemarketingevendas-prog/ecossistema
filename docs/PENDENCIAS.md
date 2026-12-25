@@ -1,0 +1,81 @@
+# O que falta para o sistema operar
+
+Base: páginas 1 a 15 do dossiê "ROTA - Ecossistema Matias" (22/12/2026) e a especificação de
+25/12/2026. Atualizado a cada entrega; o resumo diário em PDF sai daqui e do histórico do Git.
+
+Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parcial** tem parte feita.
+**Falta** não começou. Nada foi testado ainda com banco de verdade.
+
+## Etapa 0: contas e conexões
+
+| Item | Situação | O que falta |
+| --- | --- | --- |
+| Repositório único no GitHub | Pronto | |
+| Site de teste na Vercel | Pronto | |
+| Lovable fora do caminho por enquanto | Parcial | Desligar o GitHub no Lovable; até lá, nada entra no `main` |
+| Banco de teste gratuito (Supabase) | Falta | Criar o projeto e enviar o arquivo do banco 3.2 |
+| WhatsApp (Orkesio) | Falta | Chave nova, colada só nos segredos do servidor |
+| E-mail (Resend) | Falta | Conta e domínio |
+| Google Agenda | Falta | Projeto no Google e autorização de cada pessoa |
+| Asaas | Falta | Conta e ambiente de teste |
+| Domínio de cada empresa | Falta | Definir os endereços |
+
+## Etapa 1: base e CRM
+
+| Item | Situação | O que falta |
+| --- | --- | --- |
+| Cinco empresas, cada uma com cor e logo | Pronto | Logos e cores finais |
+| Perfis e permissões | Parcial | Provar com logins reais no banco de teste |
+| Pipeline com motivo de perda | Pronto | |
+| Alerta de lead parado | Falta | Entrega 3 |
+| Contatos, etiquetas, tarefas e relatórios | Pronto | Só a SOE Sales está ligada |
+| Inbox no estilo do WhatsApp Web | Parcial | Ligar ao WhatsApp; foto, áudio, arquivo e transferência |
+| Transcrição de áudio | Falta | Entrega 3 cria o botão; o serviço vem depois |
+| Follow-up por WhatsApp e e-mail | Falta | Entrega 3 cria a tela, sem enviar |
+| Entrada automática de leads | Falta | Formulário e anúncios, depois do banco |
+| Agenda da equipe comercial | Falta | Aprovar o desenho; o banco 3 já tem a tabela de agendamentos |
+
+## Etapa 2: Via Direta
+
+| Item | Situação | O que falta |
+| --- | --- | --- |
+| Funil, cadastro de instrutor e veículos | Pronto | |
+| Busca por cidade, bairro, câmbio e disponibilidade | Pronto | |
+| Cadastro de autoescolas parceiras | Falta | Definir as regras com o Matias |
+| Venda de pacotes 2, 5 e 10 | Pronto | |
+| Agenda do instrutor, que ele mesmo edita | Pronto | |
+| Aluno vê, valida e cancela as próprias aulas | Pronto | Remarcar sozinho não existe: a central propõe |
+| Validação pelos dois lados | Pronto | |
+| Repasse bloqueado sem as duas validações | Parcial | A trava está só na tela; falta no banco |
+| Documentos, termos e convite do instrutor | Falta | Textos do advogado |
+| Código de início e fim da aula | Falta | Decisão pendente |
+| Entrada do aluno por código no e-mail | Falta | Depende do banco e do e-mail |
+| Avaliação do instrutor pelo aluno | Falta | |
+| Cobrança pelo Asaas | Falta | Hoje o pagamento é registrado à mão |
+
+## Etapa 3: outras empresas
+
+| Item | Situação | O que falta |
+| --- | --- | --- |
+| SOE: ciclos, vencimentos e tráfego | Falta | Entrega 3, com dados fictícios |
+| Studio UFO: calendário, aprovações e tráfego | Falta | Entrega 3, com dados fictícios |
+| ViagemAds: clientes e tráfego | Falta | Entrega 3, com dados fictícios |
+| Presença Digital | Falta | Entrega 3, com dados fictícios |
+| Financeiro, comissões e mensalidades | Falta | Depois do Asaas |
+
+## Etapa 4: antes de abrir para pessoas reais
+
+| Item | Situação | O que falta |
+| --- | --- | --- |
+| Revisão de cores, telas e contraste | Parcial | Entrega 4 |
+| Aviso "simulado" em cada tela não ligada | Falta | Entrega 4 |
+| Senha, recuperação e cópia de segurança | Falta | Depois do banco |
+| LGPD: apagar dados a pedido | Falta | |
+
+## Decisões que dependem do Matias, do Daniel ou do advogado
+
+- Quem recebe quando a aula é cancelada em cima da hora.
+- Regra de reembolso.
+- Como entram as autoescolas parceiras.
+- Se haverá código para iniciar a aula.
+- Aprovação na Senatran.

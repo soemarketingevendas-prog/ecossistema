@@ -21,6 +21,7 @@ import { dataSP } from "@/lib/formato";
 import { ROTULO_CAMBIO, VIA } from "@/lib/rotulos";
 import { useBuscaInstrutores, type Filtro } from "@/modulos/aulas/dados/busca";
 import { useNegocios } from "@/modulos/crm/dados/negocios";
+import { filtrarBusca } from "@/modulos/aulas/regras/busca";
 
 import { CartaoInstrutor } from "./cartao-instrutor";
 import { DiasDaAgenda } from "./dias-da-agenda";
@@ -42,6 +43,8 @@ function Busca({ podeVender }: { podeVender: boolean }) {
   const [busca, setBusca] = useState<Filtro | null>(null);
   const [agenda, setAgenda] = useState<{ id: string; nome: string } | null>(null);
   const [registrada, setRegistrada] = useState(false);
+  const [cidadeToda, setCidadeToda] = useState(false);
+  const [prazo, setPrazo] = useState("0");
   const alunos = useNegocios();
   const abertos = (alunos.data ?? [])
     .filter((n) => n.situacao === "aberto")
@@ -49,9 +52,13 @@ function Busca({ podeVender }: { podeVender: boolean }) {
   const negocio = abertos.find((n) => n.id === negocioId);
   const ficha = negocio?.contato.aluno;
   const resultado = useBuscaInstrutores(busca);
+  const soBairro = Boolean(busca?.bairro) && !cidadeToda;
+  const achados = filtrarBusca(resultado.data ?? [], soBairro, Number(prazo));
+  const lugar = soBairro ? `${busca?.bairro}, ${busca?.cidade}` : busca?.cidade;
 
   function buscar(filtro: Filtro) {
     setRegistrada(false);
+    setCidadeToda(false);
     const limpo = { ...filtro, cidade: filtro.cidade.trim(), bairro: filtro.bairro.trim() };
     setBusca(limpo.cidade && limpo.categoria ? limpo : null);
   }
@@ -126,9 +133,9 @@ function Busca({ podeVender }: { podeVender: boolean }) {
               onChange={(e) => setF({ ...f, cidade: e.target.value })}
             />
           </Campo>
-          <Campo rotulo="Bairro, para ordenar">
+          <Campo rotulo="Bairro ou região">
             <Input
-              aria-label="Bairro, para ordenar"
+              aria-label="Bairro ou região"
               value={f.bairro}
               maxLength={100}
               onChange={(e) => setF({ ...f, bairro: e.target.value })}
@@ -148,6 +155,18 @@ function Busca({ podeVender }: { podeVender: boolean }) {
               value={f.cambio}
               onChange={(v) => setF({ ...f, cambio: v })}
               opcoes={Object.entries(ROTULO_CAMBIO).map(([v, l]) => ({ v, l }))}
+            />
+          </Campo>
+          <Campo rotulo="Disponibilidade">
+            <Escolha
+              rotulo="Disponibilidade"
+              value={prazo}
+              onChange={setPrazo}
+              opcoes={[
+                { v: "0", l: "Qualquer" },
+                { v: "3", l: "Horário livre em até 3 dias" },
+                { v: "7", l: "Horário livre em até 7 dias" },
+              ]}
             />
           </Campo>
           <Button disabled={!f.cidade.trim() || !f.categoria} onClick={() => buscar(f)}>
@@ -175,14 +194,24 @@ function Busca({ podeVender }: { podeVender: boolean }) {
             </Vazio>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground">
-                {resultado.data.length === 1
-                  ? "1 instrutor credenciado"
-                  : `${resultado.data.length} instrutores credenciados`}{" "}
-                em {busca.cidade}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                <p>
+                  {achados.length === 0
+                    ? "Nenhum instrutor credenciado"
+                    : achados.length === 1
+                      ? "1 instrutor credenciado"
+                      : `${achados.length} instrutores credenciados`}{" "}
+                  em {lugar}
+                  {prazo === "0" ? "" : `, com horário livre em até ${prazo} dias`}
+                </p>
+                {soBairro && (
+                  <Button variant="outline" onClick={() => setCidadeToda(true)}>
+                    Ampliar para toda a cidade
+                  </Button>
+                )}
+              </div>
               <div className="grid gap-3 md:grid-cols-2">
-                {resultado.data.map((i) => (
+                {achados.map((i) => (
                   <CartaoInstrutor key={i.id} i={i}>
                     {podeVender && negocio && !negocio.etapa.automatica && (
                       <Button asChild>

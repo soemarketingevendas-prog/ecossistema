@@ -22,7 +22,6 @@ export function useAgenda(instrutor: string, de: string, dias: number) {
           .from("aulas")
           .select("id,inicio,fim,status,contato:contatos(nome)")
           .eq("instrutor_id", instrutor)
-          .in("status", ["agendada", "confirmada", "aguardando_validacao", "concluida"])
           .gte("inicio", ini)
           .lt("inicio", fim),
       ]);

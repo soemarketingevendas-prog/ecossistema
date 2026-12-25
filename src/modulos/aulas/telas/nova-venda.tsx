@@ -202,7 +202,7 @@ export function NovaVenda({
                       {fmtReais(t.preco)}
                     </span>
                     <span className="block text-sm text-muted-foreground">
-                      {t.aulas} aulas, {fmtReais(t.preco / t.aulas)} cada
+                      {t.aulas} aulas, vale {t.validade_meses} meses
                     </span>
                   </button>
                 ))}

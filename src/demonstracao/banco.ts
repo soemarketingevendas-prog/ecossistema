@@ -20,6 +20,18 @@ const diaDaSemana = new Date(agora - 3 * 3_600_000).getUTCDay();
 const segundaAtual = -((diaDaSemana + 6) % 7);
 
 const EU = "previa@exemplo.com";
+
+/** ?perfil=aluno no endereço mostra o sistema como aquele perfil o vê. Vale até fechar a aba. */
+const PERFIS = ["super", "admin", "comercial", "suporte", "financeiro", "instrutor", "aluno"];
+function lerPerfil(): string {
+  if (typeof window === "undefined") return "super";
+  const pedido = new URLSearchParams(window.location.search).get("perfil") ?? "";
+  if (PERFIS.includes(pedido)) sessionStorage.setItem("perfil", pedido);
+  return sessionStorage.getItem("perfil") ?? "super";
+}
+const PERFIL = lerPerfil();
+const INSTRUTOR = "i0";
+const ALUNO = "c9";
 const VENDEDORES = ["vendas1@exemplo.com", "vendas2@exemplo.com"];
 
 const etapas: Linha[] = [
@@ -218,6 +230,10 @@ const nao = (lado: string, observacao: string): Linha => ({
 });
 const S = segundaAtual;
 const aulas: Linha[] = [
+  {
+    ...aula("a0", 2, S - 9, 9, "concluida", [sim("aluno"), sim("instrutor")]),
+    repasse_itens: { repasse: { status: "pago" } },
+  },
   aula("a1", 2, S - 5, 9, "concluida", [sim("aluno"), sim("instrutor")]),
   aula("a2", 2, S - 3, 9, "concluida", [sim("aluno"), sim("instrutor")]),
   aula("a3", 3, S - 4, 10, "concluida", [sim("aluno"), sim("instrutor")]),
@@ -230,6 +246,12 @@ const aulas: Linha[] = [
   aula("a7", 1, 1, 11, "agendada"),
   aula("a8", 3, 2, 10, "confirmada"),
   aula("a9", 1, 4, 8, "agendada"),
+  aula("a10", 1, -1, 11, "cancelada"),
+  aula("a11", 2, -2, 10, "falta_aluno"),
+  aula("a12", 1, -1, 8, "divergente", [nao("aluno", "O carro quebrou."), sim("instrutor")]),
+];
+const bloqueios: Linha[] = [
+  { id: "b1", instrutor_id: INSTRUTOR, inicio: iso(2, 12), fim: iso(2, 13), anotacao: null },
 ];
 const pacotes: Linha[] = PAC.map(([c, i, qtd, preco, forma, status, dias], n) => ({
   id: `p${n}`,
@@ -248,7 +270,9 @@ const pacotes: Linha[] = PAC.map(([c, i, qtd, preco, forma, status, dias], n) =>
   criado_em: iso(dias),
   contato: { nome: contatos[c]!["nome"] },
   instrutor: { nome: instrutores[i]!["nome"] },
-  marcadas: aulas.filter((a) => a["pacote_id"] === `p${n}`).map((a) => ({ status: a["status"] })),
+  get marcadas() {
+    return aulas.filter((a) => a["pacote_id"] === `p${n}`).map((a) => ({ status: a["status"] }));
+  },
 }));
 const repasse = (
   id: string,
@@ -256,6 +280,7 @@ const repasse = (
   semanas: number,
   valores: number[],
   status: string,
+  semSim = -1,
 ): Linha => ({
   id,
   empresa_id: V,
@@ -268,7 +293,11 @@ const repasse = (
   instrutor: { nome: instrutores[i]!["nome"] },
   itens: valores.map((valor, n) => ({
     valor,
-    aula: { id: `${id}-${n}`, inicio: iso(S - 7 * semanas - 5 + n, 9) },
+    aula: {
+      id: `${id}-${n}`,
+      inicio: iso(S - 7 * semanas - 5 + n, 9),
+      validacoes: [n === semSim ? nao("aluno", "") : sim("aluno"), sim("instrutor")],
+    },
   })),
 });
 
@@ -568,6 +597,7 @@ const tabelas: Record<string, Linha[]> = {
   instrutores,
   veiculos,
   disponibilidade,
+  bloqueios,
   aulas,
   pacotes,
   negocio_historico: [
@@ -600,13 +630,13 @@ const tabelas: Record<string, Linha[]> = {
     .map((i, n) => ({ instrutor_id: i["id"], chave_pix: `instrutor${n}@exemplo.com` })),
   instrutor_documentos: documentos,
   tabela_pacotes: [
-    [2, 220],
-    [5, 500],
-    [10, 900],
-  ].map(([q, preco]) => ({
+    [2, 220, "Essencial"],
+    [5, 500, "Mais pedido"],
+    [10, 900, "Completo"],
+  ].map(([q, preco, nome]) => ({
     id: `t${q}`,
     empresa_id: V,
-    nome: `${q} aulas`,
+    nome,
     aulas: q,
     preco,
     validade_meses: 6,
@@ -615,7 +645,8 @@ const tabelas: Record<string, Linha[]> = {
   regras_repasse: [{ empresa_id: V, percentual_instrutor: 75, vigente_desde: iso(-60) }],
   repasses: [
     repasse("r1", 0, 1, [67.5, 67.5], "aprovado"),
-    repasse("r2", 1, 1, [75, 75], "aberto"),
+    repasse("r2", 1, 1, [75, 75], "aberto", 1),
+    repasse("r4", 2, 1, [67.5], "aberto"),
     repasse("r3", 0, 2, [67.5], "pago"),
   ],
   acessos: [
@@ -645,11 +676,11 @@ const empresas = [
 ];
 const funcoes: Record<string, (p: Linha) => unknown> = {
   minhas_empresas: () =>
-    empresas.map(([empresa_id, nome]) => ({
+    (PERFIL === "super" ? empresas : empresas.slice(0, 1)).map(([empresa_id, nome]) => ({
       empresa_id,
       nome,
       tipo: "propria",
-      perfil: "super",
+      perfil: PERFIL,
       marca: null,
       modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? [],
     })),
@@ -659,13 +690,17 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       ? []
       : ["documento:cnh", "documento:contrato", "entrevista", "veiculo", "chave_pix"],
   agenda_ocupada: (p) =>
-    aulas
+    [
+      ...bloqueios,
+      ...aulas.filter((a) =>
+        ["agendada", "confirmada", "aguardando_validacao", "concluida"].includes(a["status"]),
+      ),
+    ]
       .filter(
         (a) =>
           a["instrutor_id"] === p["p_instrutor"] &&
-          a["inicio"] >= p["p_de"] &&
           a["inicio"] < p["p_ate"] &&
-          a["status"] !== "cancelada",
+          a["fim"] > p["p_de"],
       )
       .map((a) => ({ inicio: a["inicio"], fim: a["fim"] })),
   buscar_instrutores: (p) =>
@@ -756,8 +791,51 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     return null;
   },
   chave_telefone: (p) => String(p["t"] ?? "").replace(/\D/g, ""),
-  minhas_aulas: () => [],
-  meu_instrutor: () => null,
+  minhas_aulas: () => {
+    const lado = PERFIL === "instrutor" ? "instrutor" : "aluno";
+    return aulas
+      .filter((a) =>
+        lado === "instrutor" ? a["instrutor_id"] === INSTRUTOR : a["contato_id"] === ALUNO,
+      )
+      .map((a) => ({
+        ...a,
+        categoria: "B",
+        com_quem: a[lado === "instrutor" ? "contato" : "instrutor"]["nome"],
+        ja_respondi: a["validacoes"].some((v: Linha) => v["lado"] === lado),
+      }))
+      .sort((a: Linha, b: Linha) => (a["inicio"] < b["inicio"] ? -1 : 1));
+  },
+  meu_instrutor: () => (PERFIL === "instrutor" ? INSTRUTOR : null),
+  responder_aula: (p) => {
+    const a = aulas.find((x) => x["id"] === p["p_aula"])!;
+    Object.assign(a, { status: p["p_aceita"] ? "confirmada" : "cancelada", motivo: p["p_motivo"] });
+    return null;
+  },
+  cancelar_aula: (p) => {
+    const a = aulas.find((x) => x["id"] === p["p_aula"])!;
+    const tarde = a["status"] === "confirmada" && Date.parse(a["inicio"]) - Date.now() < DIA;
+    // Só o aluno perde a aula, e a central pode abrir exceção.
+    const perde = tarde && PERFIL !== "instrutor" && !p["p_excecao"];
+    Object.assign(a, { status: perde ? "cancelada_tardia" : "cancelada", motivo: p["p_motivo"] });
+    return null;
+  },
+  validar_aula: (p) => {
+    const a = aulas.find((x) => x["id"] === p["p_aula"])!;
+    const lado = PERFIL === "instrutor" ? "instrutor" : "aluno";
+    a["validacoes"].push({
+      lado,
+      aconteceu: p["p_aconteceu"],
+      observacao: p["p_obs"] || null,
+      criado_em: new Date().toISOString(),
+    });
+    const todas: Linha[] = a["validacoes"];
+    a["status"] = todas.some((v) => !v["aconteceu"])
+      ? "divergente"
+      : todas.length === 2
+        ? "concluida"
+        : "aguardando_validacao";
+    return null;
+  },
 };
 
 const AVISO = { message: "Demonstração: esta ação ainda não funciona com os dados fictícios." };
@@ -774,8 +852,15 @@ function consulta(tabela: string) {
     "canais",
     "mensagens",
     "negocio_historico",
+    "bloqueios",
+    "disponibilidade",
   ].includes(tabela);
   let linhas = [...(tabelas[tabela] ?? [])];
+  // No banco de verdade isto é regra de acesso: aluno e instrutor só veem o que é deles.
+  if (["aulas", "pacotes", "repasses"].includes(tabela)) {
+    if (PERFIL === "instrutor") linhas = linhas.filter((l) => l["instrutor_id"] === INSTRUTOR);
+    if (PERFIL === "aluno") linhas = linhas.filter((l) => l["contato_id"] === ALUNO);
+  }
   let acao = "",
     corpo: any = null,
     contar = false,
@@ -877,6 +962,7 @@ function consulta(tabela: string) {
     gte: (c: string, v: any) => filtra((l) => l[c] !== null && l[c] >= v),
     lte: (c: string, v: any) => filtra((l) => l[c] !== null && l[c] <= v),
     lt: (c: string, v: any) => filtra((l) => l[c] !== null && l[c] < v),
+    gt: (c: string, v: any) => filtra((l) => l[c] !== null && l[c] > v),
     order: (c: string, o?: Linha) => (
       o?.["referencedTable"] || ordens.push([c, o?.["ascending"] !== false]),
       q

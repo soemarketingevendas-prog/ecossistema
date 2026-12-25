@@ -41,6 +41,27 @@ export function situacaoDaAula(
   return null;
 }
 
+export type EstadoAgenda =
+  "reservada" | "aguardando" | "concluida" | "divergente" | "cancelada" | "falta";
+
+/** Como a aula aparece na agenda. Depois do fim, a confirmada já espera validação. */
+export function estadoNaAgenda(
+  a: { status: string; fim: string },
+  agora: Date = new Date(),
+): EstadoAgenda {
+  if (a.status === "aguardando_validacao") return "aguardando";
+  if (a.status === "confirmada" && new Date(a.fim) <= agora) return "aguardando";
+  if (a.status === "concluida" || a.status === "divergente") return a.status;
+  if (a.status.startsWith("cancelada")) return "cancelada";
+  if (a.status.startsWith("falta")) return "falta";
+  return "reservada";
+}
+
+/** Só com o sim do aluno e do instrutor a aula pode ser paga. */
+export function validadaPelosDois(validacoes: { lado: string; aconteceu: boolean }[]): boolean {
+  return ["aluno", "instrutor"].every((l) => validacoes.some((v) => v.lado === l && v.aconteceu));
+}
+
 /** Cancelar aula confirmada com menos de 24 horas consome a aula do aluno. */
 export function consomeAoCancelar(
   a: { status: string; inicio: string },
