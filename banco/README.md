@@ -21,6 +21,13 @@ existem no site publicado.
 
 `node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.
 
+O login Comercial também entra na SOE Sales, para testar o CRM como vendedor. Num banco novo, rode depois do `04`:
+
+```sql
+insert into public.acessos(email, perfil, empresa_id)
+values ('comercial@teste.example', 'comercial', 'soe-sales') on conflict do nothing;
+```
+
 ## Conta técnica do WhatsApp
 
 Depois do `05`, crie em **Authentication > Users** um usuário só para o serviço, com senha própria e e-mail

@@ -33,7 +33,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Transcrição de áudio | Falta | Entrega 3 cria o botão; o serviço vem depois |
 | Follow-up por WhatsApp e e-mail | Falta | Entrega 3 cria a tela, sem enviar |
 | Entrada automática de leads | Falta | Formulário e anúncios, depois do banco |
-| Agenda da equipe comercial | Parcial | Funciona com o banco de teste; falta provar a tela com login de vendedor da SOE Sales e ligar o Google Agenda |
+| Agenda da equipe comercial | Parcial | Provada no banco de teste como super administrador e vendedor; falta ligar o Google Agenda |
 
 ## Etapa 2: Via Direta
 
