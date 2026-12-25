@@ -88,7 +88,10 @@ ok("contato, Pix e documentos só para quem precisa; chaves não saem nem para o
 // WhatsApp: só a conta técnica passa
 for (const perfil of Object.keys(p)) {
   await recusa(
-    p[perfil].rpc("servidor_whatsapp", { p_acao: "ler_chaves", p: { p_canal: crypto.randomUUID() } }),
+    p[perfil].rpc("servidor_whatsapp", {
+      p_acao: "ler_chaves",
+      p: { p_canal: crypto.randomUUID() },
+    }),
     "Sem permissão",
   );
   await recusa(p[perfil].from("contas_servidor").select("*"), "permission denied");
