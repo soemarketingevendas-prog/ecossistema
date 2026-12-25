@@ -1,4 +1,4 @@
-// Entra como cada perfil no banco de TESTE e prova as regras. Deixa a aula e o prazo como encontrou; ficam os pedidos de teste.
+// Entra como cada perfil no banco de TESTE e prova as regras. Deixa a aula e o prazo como encontrou; ficam os pedidos e duas reuniões de teste.
 // Uso: node banco/conferir.mjs (lê .env.local)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -82,13 +82,71 @@ ok("contato, Pix e documentos só para quem precisa; chaves não saem nem para o
 // WhatsApp: só a conta técnica passa
 for (const perfil of Object.keys(p)) {
   await recusa(
-    p[perfil].rpc("servidor_whatsapp", { p_acao: "ler_chaves", p: { p_canal: crypto.randomUUID() } }),
+    p[perfil].rpc("servidor_whatsapp", {
+      p_acao: "ler_chaves",
+      p: { p_canal: crypto.randomUUID() },
+    }),
     "Sem permissão",
   );
   await recusa(p[perfil].from("contas_servidor").select("*"), "permission denied");
 }
 await recusa(fora.rpc("servidor_whatsapp", { p_acao: "ler_chaves", p: {} }), "permission denied");
 ok("nenhum perfil usa a porta do WhatsApp");
+
+// Reuniões: cada um vê e muda só as suas. Ninguém apaga, então a prova reaproveita sempre as mesmas duas.
+const reuniao = (perfil, mais = {}) => ({
+  empresa_id: "via-direta",
+  titulo: "Prova do conferir",
+  inicio: "2030-01-01T12:00:00Z",
+  fim: "2030-01-01T13:00:00Z",
+  responsavel: `${perfil}@teste.example`,
+  ...mais,
+});
+const provas = (c) => c.from("reunioes").select("id,responsavel").eq("titulo", "Prova do conferir");
+for (const perfil of ["comercial", "suporte"])
+  if (!(await certo(provas(p[perfil]))).length)
+    await certo(p[perfil].from("reunioes").insert(reuniao(perfil)));
+for (const [perfil, total] of Object.entries({
+  super: 2,
+  admin: 2,
+  comercial: 1,
+  suporte: 1,
+  financeiro: 0,
+  instrutor: 0,
+  aluno: 0,
+}))
+  assert.equal((await certo(provas(p[perfil]))).length, total, `reuniões: ${perfil}`);
+const criar = (c, r) => c.from("reunioes").insert(r);
+await recusa(criar(p.comercial, reuniao("suporte")), "row-level security");
+await recusa(criar(p.financeiro, reuniao("financeiro")), "row-level security");
+await recusa(
+  criar(p.comercial, reuniao("comercial", { empresa_id: "studio-ufo" })),
+  "row-level security",
+);
+await recusa(
+  criar(p.comercial, reuniao("comercial", { fim: "2030-01-01T11:00:00Z" })),
+  "check constraint",
+);
+const [doComercial] = await certo(provas(p.comercial));
+const [doSuporte] = await certo(provas(p.suporte));
+const concluir = (id) =>
+  p.comercial
+    .from("reunioes")
+    .update({ realizada_em: new Date().toISOString() })
+    .eq("id", id)
+    .select("id");
+assert.equal((await certo(concluir(doComercial.id))).length, 1);
+assert.deepEqual(await certo(concluir(doSuporte.id)), []);
+await recusa(
+  p.comercial
+    .from("reunioes")
+    .update({ responsavel: "suporte@teste.example" })
+    .eq("id", doComercial.id),
+  "row-level security",
+);
+await recusa(p.admin.from("reunioes").delete().eq("id", doComercial.id), "permission denied");
+await recusa(fora.from("reunioes").select("*"), "permission denied");
+ok("reuniões: cada um cuida das suas, o administrador vê todas e ninguém apaga");
 
 // Remarcação
 const HORA = 3_600_000;
