@@ -526,7 +526,13 @@ function chegaMensagem(conversa: string, texto: string) {
 const RESPOSTAS = ["Entendi, obrigado!", "Pode ser. Que horas?", "Perfeito, fico no aguardo."];
 let resposta = 0;
 let primeiraVez = true;
+const arquivos = new Map<string, string>();
 function whatsapp(p: Linha): Linha {
+  if (p["acao"] === "anexar") return { caminho: crypto.randomUUID(), token: "demonstracao" };
+  if (p["acao"] === "arquivo") {
+    const m = mensagens.find((x) => x["id"] === p["mensagem"]);
+    return { url: arquivos.get(m?.["arquivo"]) };
+  }
   const canal = canais.find((c) => c["id"] === p["canal"]);
   const l = ligacoes.find((x) => x["id"] === p["ligacao"]);
   const instante = new Date().toISOString();
@@ -995,10 +1001,19 @@ export const supabase = {
     return canal;
   },
   removeChannel: async (canal: Linha) => ouvintes.delete(canal),
+  storage: {
+    from: () => ({
+      uploadToSignedUrl: async (caminho: string, _token: string, arquivo: File) => {
+        arquivos.set(caminho, URL.createObjectURL(arquivo));
+        return { data: { path: caminho }, error: null };
+      },
+    }),
+  },
   functions: {
     invoke: async (_nome: string, { body }: Linha) => {
       const data = whatsapp(body);
-      avisar();
+      // Pedir um link não muda nada: avisar faria a tela pedir de novo.
+      if (body["acao"] !== "arquivo") avisar();
       return { data, error: null };
     },
   },

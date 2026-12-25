@@ -3,14 +3,15 @@ import {
   Check,
   CheckCheck,
   Clock,
-  Mic,
   PanelRight,
+  Paperclip,
   Phone,
   Send,
   Smile,
   TriangleAlert,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 
 import { Carregando, Falha, Vazio } from "@/components/base";
 import { Confirmar } from "@/components/janela";
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAcesso } from "@/lib/acesso";
+import { executar } from "@/lib/executar";
 import { dataSP, fmtData, fmtHora } from "@/lib/formato";
 import {
   banco,
@@ -25,11 +27,16 @@ import {
   useFunisDa,
   useGravar,
   useMensagens,
+  subirArquivo,
   useNegociosDa,
+  whatsapp,
   type Conversa,
   type Mensagem,
 } from "@/modulos/crm/dados/empresa";
 
+import { legenda, nomeDoTipo, recusaDoArquivo, tipoDoArquivo } from "@/modulos/crm/regras/arquivos";
+
+import { Anexo, ArquivoDaMensagem, Gravador } from "./arquivo";
 import { useLigar } from "./chamada";
 import { Foto } from "./comum";
 import { NovaOportunidade } from "./nova-oportunidade";
@@ -144,7 +151,7 @@ const quando = (iso: string) => {
   const d = new Date(iso);
   return dataSP(d) === dataSP(new Date()) ? fmtHora(d) : fmtData(iso).slice(0, 5);
 };
-const resumo = (m: Mensagem) => m.texto ?? (m.tipo === "audio" ? "Áudio" : "Arquivo");
+const resumo = (m: Mensagem) => legenda(m) ?? nomeDoTipo(m.tipo);
 
 function Item({
   conversa: c,
@@ -227,9 +234,12 @@ function Papo({
   const gravar = useGravar(empresa);
   const ligar = useLigar();
   const [texto, setTexto] = useState("");
+  const [anexo, setAnexo] = useState<File | null>(null);
+  const [enviando, setEnviando] = useState(false);
   const [encerrar, setEncerrar] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
+  const seletor = useRef<HTMLInputElement>(null);
   const minha = c.atendente === email && c.situacao !== "encerrada";
   const total = q.data?.length ?? 0;
   const ultima = q.data?.at(-1)?.id;
@@ -246,25 +256,56 @@ function Papo({
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    const conteudo = texto.trim();
-    if (!conteudo) return;
-    setTexto("");
-    const ok = await gravar(() =>
-      banco
+    if (enviando) return;
+    const tipo = anexo ? tipoDoArquivo(anexo.type) : "texto";
+    // Mensagem de voz não leva legenda: o que foi digitado continua no campo.
+    const conteudo = tipo === "audio" ? "" : texto.trim();
+    if (!conteudo && !anexo) return;
+    setEnviando(true);
+    if (conteudo) setTexto("");
+    const gravou = await escrever(tipo, conteudo);
+    if (gravou) setAnexo(null);
+    // O texto só volta para o campo se não foi gravado. Gravado, fica na conversa para tentar de novo.
+    else if (conteudo) setTexto(conteudo);
+    setEnviando(false);
+  }
+  async function escrever(tipo: string, conteudo: string): Promise<boolean> {
+    let arquivo = {};
+    if (anexo) {
+      const subiu = await executar(async () => {
+        const r = await subirArquivo(c.id, anexo);
+        arquivo = { arquivo: r.caminho, arquivo_nome: anexo.name };
+        return { error: r.error };
+      });
+      if (!subiu) return false;
+    }
+    let id = "";
+    const ok = await gravar(async () => {
+      const r = await banco
         .from("mensagens")
         .insert({
           conversa_id: c.id,
           direcao: "saida",
-          tipo: "texto",
-          texto: conteudo,
+          tipo,
+          texto: conteudo || null,
+          ...arquivo,
           situacao: "na_fila",
           autor: email,
         })
-        .select("id"),
-    );
-    // O texto volta para o campo se o envio falhar.
-    if (!ok) setTexto(conteudo);
+        .select("id");
+      id = r.data?.[0]?.id ?? "";
+      return r;
+    });
+    if (ok) await mandar(id);
+    return ok;
   }
+  function anexar(arquivo: File | undefined) {
+    if (!arquivo) return;
+    const recusa = recusaDoArquivo(arquivo);
+    if (recusa) toast.error(recusa);
+    else setAnexo(arquivo);
+  }
+  const mandar = (id: string) => gravar(() => whatsapp({ acao: "enviar", mensagem: id }));
 
   return (
     <section
@@ -342,13 +383,19 @@ function Papo({
                       {fmtData(dia)}
                     </p>
                   )}
-                  <Balao mensagem={m} />
+                  <Balao
+                    mensagem={m}
+                    tentarDeNovo={
+                      parada(m) && m.autor === email ? () => void mandar(m.id) : undefined
+                    }
+                  />
                 </div>
               );
             })}
           </div>
         )}
       </div>
+      {minha && anexo && <Anexo arquivo={anexo} tirar={() => setAnexo(null)} />}
       {minha ? (
         <form onSubmit={enviar} className="flex items-center gap-2 border-t p-3">
           <Popover>
@@ -373,6 +420,28 @@ function Papo({
               ))}
             </PopoverContent>
           </Popover>
+          <input
+            ref={seletor}
+            type="file"
+            hidden
+            aria-label="Escolher arquivo"
+            onChange={(e) => {
+              anexar(e.target.files?.[0]);
+              // Deixa escolher o mesmo arquivo outra vez.
+              e.target.value = "";
+            }}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Anexar arquivo"
+            disabled={enviando}
+            onClick={() => seletor.current?.click()}
+          >
+            <Paperclip className="size-5" />
+          </Button>
+          <Gravador pronto={anexar} desligado={enviando} />
           <Input
             ref={campo}
             aria-label="Mensagem"
@@ -382,7 +451,12 @@ function Papo({
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
           />
-          <Button type="submit" size="icon" aria-label="Enviar" disabled={!texto.trim()}>
+          <Button
+            type="submit"
+            size="icon"
+            aria-label="Enviar"
+            disabled={enviando || (!texto.trim() && !anexo)}
+          >
             <Send className="size-4" />
           </Button>
         </form>
@@ -427,23 +501,36 @@ function Papo({
   );
 }
 
-function Balao({ mensagem: m }: { mensagem: Mensagem }) {
+/** Passou de um minuto e não saiu. Pedir de novo não duplica: o banco reserva cada envio uma vez. */
+const parada = (m: Mensagem) =>
+  m.direcao === "saida" &&
+  m.situacao === "na_fila" &&
+  Date.now() - Date.parse(m.criado_em) > 60_000;
+
+function Balao({
+  mensagem: m,
+  tentarDeNovo,
+}: {
+  mensagem: Mensagem;
+  tentarDeNovo: (() => void) | undefined;
+}) {
   const saida = m.direcao === "saida";
   return (
     <div
       className={`max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-sm sm:max-w-[70%] ${saida ? "justify-self-end bg-(--conversa-enviada)" : "justify-self-start bg-white"}`}
     >
-      {m.texto ? (
-        <p className="break-words whitespace-pre-wrap">{m.texto}</p>
-      ) : (
-        <p className="flex items-center gap-1.5">
-          <Mic className="size-4" /> {resumo(m)}
-        </p>
-      )}
+      {m.tipo !== "texto" && <ArquivoDaMensagem mensagem={m} />}
+      {legenda(m) && <p className="break-words whitespace-pre-wrap">{legenda(m)}</p>}
       <p className="flex items-center justify-end gap-1 text-[0.6875rem] text-(--conversa-hora) tabular-nums">
         {fmtHora(new Date(m.criado_em))}
         {saida && <Recibo situacao={m.situacao} />}
       </p>
+      {saida && m.erro && <p className="text-xs text-destructive">{m.erro}</p>}
+      {tentarDeNovo && (
+        <button type="button" className="min-h-8 text-xs underline" onClick={tentarDeNovo}>
+          Tentar enviar de novo
+        </button>
+      )}
     </div>
   );
 }

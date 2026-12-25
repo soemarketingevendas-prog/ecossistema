@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { FunctionsHttpError, type SupabaseClient } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
@@ -87,8 +87,12 @@ export interface Mensagem {
   direcao: "entrada" | "saida" | "interna";
   tipo: string;
   texto: string | null;
+  arquivo?: string | null;
+  arquivo_nome?: string | null;
   situacao: string;
   autor: string | null;
+  /** Por que não saiu, quando há o que explicar. */
+  erro?: string | null;
   criado_em: string;
 }
 export interface Ligacao {
@@ -106,7 +110,7 @@ export interface Ligacao {
 
 const CONTATO =
   "id,nome,telefone,email,cidade,origem,observacao,responsavel,contato_etiquetas(etiqueta_id)";
-const MENSAGEM = "id,direcao,tipo,texto,situacao,autor,criado_em";
+const MENSAGEM = "id,direcao,tipo,texto,arquivo,arquivo_nome,situacao,autor,erro,criado_em";
 
 type Resposta = PromiseLike<{ data: unknown; error: unknown }>;
 
@@ -255,12 +259,37 @@ export function useMoverDa(empresa: string) {
 }
 
 export type AcaoWhatsapp =
-  | { acao: "conectar" | "desconectar"; canal: string }
+  | { acao: "conectar" | "consultar" | "desconectar"; canal: string }
+  | { acao: "enviar" | "arquivo"; mensagem: string }
+  | { acao: "anexar"; conversa: string }
   | { acao: "ligar"; canal: string; contato: string }
   | { acao: "atender" | "recusar" | "desligar"; ligacao: string }
   // Só existem na demonstração.
   | { acao: "simular_leitura"; canal: string }
   | { acao: "simular_chamada"; canal: string; contato: string };
+
+export interface EstadoWhatsapp {
+  situacao?: string;
+  qr?: string;
+  motivo?: string;
+  url?: string;
+  caminho?: string;
+  token?: string;
+}
+
+/** Sobe um arquivo da conversa e devolve onde ficou. O servidor escolhe o lugar. */
+export async function subirArquivo(conversa: string, arquivo: File) {
+  const r = await whatsapp({ acao: "anexar", conversa });
+  const { caminho, token } = r.data ?? {};
+  const falha = { message: "O arquivo não subiu. Tente de novo." };
+  if (r.error || !caminho || !token) return { caminho: "", error: r.error ?? falha };
+  const { error } = await banco.storage
+    .from("whatsapp")
+    .uploadToSignedUrl(caminho, token, arquivo, {
+      contentType: arquivo.type || "application/octet-stream",
+    });
+  return { caminho, error: error ? falha : null };
+}
 
 /**
  * Única porta para o Orkesio. A chave fica nos segredos do servidor:
@@ -268,7 +297,14 @@ export type AcaoWhatsapp =
  */
 export async function whatsapp(corpo: AcaoWhatsapp) {
   const { data, error } = await banco.functions.invoke("whatsapp", { body: corpo });
-  return { data: data as { qr?: string } | null, error: error as { message: string } | null };
+  let falha: { message: string } | null = null;
+  if (error) {
+    // A explicação em português vem no corpo da resposta, não na mensagem do erro.
+    const lido =
+      error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+    falha = { message: lido?.mensagem ?? "O serviço do WhatsApp não respondeu. Tente de novo." };
+  }
+  return { data: data as EstadoWhatsapp | null, error: falha };
 }
 
 const TABELAS = ["negocios", "contatos", "conversas", "mensagens", "ligacoes", "canais", "tarefas"];

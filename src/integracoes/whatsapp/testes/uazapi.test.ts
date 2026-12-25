@@ -100,6 +100,8 @@ function memoria(inicial: Partial<Armazem> = {}) {
     guardarArquivo: async () => {
       diario.push("arquivo");
     },
+    linkParaVer: async () => "",
+    liberarSubida: async () => "",
     mudarSituacao: async (_, m) => {
       diario.push(`situacao:${m.situacao}`);
       return 1;

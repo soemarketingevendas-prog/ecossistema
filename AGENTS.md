@@ -37,3 +37,11 @@ use the editor.
 - All signed-in pages live under `src/routes/_authenticated/` (folder-style routes); Via Direta pages at top-level paths, other brands at `/marca/$marcaId`.
 - Dates are formatted only through `src/lib/formato.ts` (America/Sao_Paulo, dd/mm/aaaa). User-facing labels live in `src/lib/rotulos.ts`.
 - Database writes use `executar()` (`src/lib/executar.ts`) so database error messages reach the user unchanged.
+
+## Who does what
+
+- **Antigravity owns the front end:** `src/modulos/*/telas/`, `src/components/`, `src/marcas/`, `src/routes/`, `src/assets/`, `src/styles.css`, and the tests of those screens.
+- **Claude Code owns the rest:** `src/modulos/*/dados/` and `regras/`, `src/integracoes/`, `src/integrations/`, `src/lib/`, `supabase/`, project config and docs. Claude also reviews front-end work before it is merged.
+- A screen that needs new data or a new rule: Antigravity describes what it needs and stops; it does not write the query or rule itself.
+- Each agent works on its own branch in its own git worktree, never in a folder where the other has uncommitted changes. Why: two agents editing one folder overwrite each other.
+- No commit to `main`, push or publish unless the user asks. Never read or print `.env`.

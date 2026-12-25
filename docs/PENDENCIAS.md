@@ -14,7 +14,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Site de teste na Vercel | Pronto | |
 | Lovable fora do caminho por enquanto | Parcial | Desligar o GitHub no Lovable; até lá, nada entra no `main` |
 | Banco de teste gratuito (Supabase) | Falta | Criar o projeto e enviar o arquivo do banco 3.2 |
-| WhatsApp (Orkesio) | Falta | Chave nova, colada só nos segredos do servidor |
+| WhatsApp (Orkesio) | Parcial | Serviço pronto; falta o banco 3.2, os segredos, publicar e testar com número real |
 | E-mail (Resend) | Falta | Conta e domínio |
 | Google Agenda | Falta | Projeto no Google e autorização de cada pessoa |
 | Asaas | Falta | Conta e ambiente de teste |
@@ -29,7 +29,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Pipeline com motivo de perda | Pronto | |
 | Alerta de lead parado | Falta | Entrega 3 |
 | Contatos, etiquetas, tarefas e relatórios | Pronto | Só a SOE Sales está ligada |
-| Inbox no estilo do WhatsApp Web | Parcial | Ligar ao WhatsApp; foto, áudio, arquivo e transferência |
+| Inbox no estilo do WhatsApp Web | Parcial | Testar com número real; reagir, editar e apagar; transferência |
 | Transcrição de áudio | Falta | Entrega 3 cria o botão; o serviço vem depois |
 | Follow-up por WhatsApp e e-mail | Falta | Entrega 3 cria a tela, sem enviar |
 | Entrada automática de leads | Falta | Formulário e anúncios, depois do banco |

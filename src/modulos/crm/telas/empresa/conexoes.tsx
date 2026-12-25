@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Cabecalho, Campo, Carregando, Cartao, Falha, Vazio } from "@/components/base";
 import { Confirmar, Janela } from "@/components/janela";
@@ -8,7 +9,14 @@ import { Switch } from "@/components/ui/switch";
 import { useAcesso } from "@/lib/acesso";
 import { DEMONSTRACAO } from "@/lib/demonstracao";
 import { executar } from "@/lib/executar";
-import { banco, useCanaisDa, useGravar, whatsapp, type Canal } from "@/modulos/crm/dados/empresa";
+import {
+  banco,
+  useCanaisDa,
+  useGravar,
+  whatsapp,
+  type Canal,
+  type EstadoWhatsapp,
+} from "@/modulos/crm/dados/empresa";
 
 const SITUACAO: Record<Canal["situacao"], { nome: string; cor: string }> = {
   ligado: { nome: "Conectado", cor: "bg-green-700" },
@@ -23,18 +31,18 @@ export function Conexoes({ empresa }: { empresa: string }) {
   const gravar = useGravar(empresa);
   const admin = pode(empresa, "admin");
   const [nova, setNova] = useState(false);
-  const [qr, setQr] = useState<{ id: string; imagem: string } | null>(null);
+  const [qr, setQr] = useState<{ id: string; vez: string; estado: EstadoWhatsapp } | null>(null);
   const [desligar, setDesligar] = useState<Canal | null>(null);
   const lendo = q.data?.find((c) => c.id === qr?.id);
 
   async function conectar(c: Canal) {
-    let imagem = "";
+    let estado: EstadoWhatsapp = {};
     const ok = await executar(async () => {
       const r = await whatsapp({ acao: "conectar", canal: c.id });
-      imagem = r.data?.qr ?? "";
+      estado = r.data ?? {};
       return r;
     });
-    if (ok) setQr({ id: c.id, imagem });
+    if (ok) setQr({ id: c.id, vez: crypto.randomUUID(), estado });
   }
 
   return (
@@ -130,10 +138,12 @@ export function Conexoes({ empresa }: { empresa: string }) {
                   </Button>
                 </>
               ) : (
-                <img
-                  src={qr.imagem}
-                  alt="QR Code para conectar o WhatsApp"
-                  className="size-56 bg-white"
+                <QrCode
+                  empresa={empresa}
+                  canal={lendo.id}
+                  vez={qr.vez}
+                  inicial={qr.estado}
+                  gerarOutro={() => void conectar(lendo)}
                 />
               )}
             </div>
@@ -156,6 +166,53 @@ export function Conexoes({ empresa }: { empresa: string }) {
       )}
     </div>
   );
+}
+
+/** O WhatsApp troca o QR Code a cada 20 segundos: a tela busca o atual a cada 5. */
+function QrCode({
+  empresa,
+  canal,
+  vez,
+  inicial,
+  gerarOutro,
+}: {
+  empresa: string;
+  canal: string;
+  /** Muda a cada pedido, para não reaproveitar um QR Code vencido. */
+  vez: string;
+  inicial: EstadoWhatsapp;
+  gerarOutro: () => void;
+}) {
+  const qc = useQueryClient();
+  // Fora da chave "crm": cada consulta muda o canal, e a tela consultaria sem parar.
+  const q = useQuery({
+    queryKey: ["whatsapp-qr", canal, vez],
+    queryFn: async () => {
+      const r = await whatsapp({ acao: "consultar", canal });
+      if (r.error) throw new Error(r.error.message);
+      return r.data ?? {};
+    },
+    refetchInterval: (consulta) =>
+      (consulta.state.data ?? inicial).situacao === "conectando" ? 5000 : false,
+    gcTime: 0,
+  });
+  const { situacao, qr, motivo } = q.data ?? inicial;
+  useEffect(() => {
+    if (situacao !== "conectando") void qc.invalidateQueries({ queryKey: ["crm", empresa] });
+  }, [situacao, empresa, qc]);
+
+  if (q.isError) return <Falha erro={q.error} />;
+  if (situacao === "desligado" || situacao === "erro")
+    return (
+      <>
+        <p role="status" className="text-center text-sm">
+          {motivo ?? "O QR Code parou de valer."}
+        </p>
+        <Button onClick={gerarOutro}>Gerar outro QR Code</Button>
+      </>
+    );
+  if (!qr) return <Carregando />;
+  return <img src={qr} alt="QR Code para conectar o WhatsApp" className="size-56 bg-white" />;
 }
 
 function NovaConexao({ empresa, fechar }: { empresa: string; fechar: () => void }) {

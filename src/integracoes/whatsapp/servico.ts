@@ -28,6 +28,10 @@ export interface Armazem {
   ): Promise<{ id: string; nova: boolean }>;
   /** Copia o arquivo para o nosso armazenamento privado: o link do fornecedor vence. */
   guardarArquivo(canalId: string, mensagemId: string, arquivo: Arquivo): Promise<void>;
+  /** Link temporário para a tela. Com `baixarComo`, o navegador baixa em vez de abrir. */
+  linkParaVer(caminho: string, baixarComo?: string): Promise<string>;
+  /** Permite à tela subir um arquivo, uma vez, exatamente nesse caminho. */
+  liberarSubida(caminho: string): Promise<string>;
   /** Nunca volta para trás (lida não vira entregue). Devolve quantas mensagens reconheceu. */
   mudarSituacao(
     canalId: string,
@@ -58,6 +62,8 @@ export interface Dependencias {
   armazem: Armazem;
   /** Só recebe textos sem dados de cliente. */
   registrar?: (texto: string) => void;
+  /** Termina a tarefa depois da resposta. Sem ele, a resposta espera. */
+  depois?: (tarefa: Promise<void>) => void;
 }
 
 const TAMANHO_MAXIMO = 2_000_000;
@@ -148,7 +154,7 @@ const responder = (status: number) => new Response(null, { status });
 
 /** Porta de entrada dos avisos do fornecedor. */
 export async function receberAviso(
-  { conector, armazem, registrar = () => {} }: Dependencias,
+  { conector, armazem, registrar = () => {}, depois }: Dependencias,
   canalId: string,
   pedido: Request,
   agora: number = Date.now(),
@@ -174,16 +180,14 @@ export async function receberAviso(
     } else if (evento.tipo === "mensagem") {
       const { id, nova } = await armazem.receberMensagem(canalId, evento);
       if (nova && evento.temArquivo) {
-        try {
-          await armazem.guardarArquivo(
-            canalId,
-            id,
-            await conector.linkDoArquivo(chaves, evento.idExterno),
-          );
-        } catch {
-          // A mensagem já está salva. Perder o arquivo não pode derrubar o aviso.
-          registrar(`Arquivo não copiado: mensagem ${id}`);
-        }
+        // A mensagem já está salva. Perder o arquivo não pode derrubar o aviso.
+        const copia = conector
+          .linkDoArquivo(chaves, evento.idExterno)
+          .then((arquivo) => armazem.guardarArquivo(canalId, id, arquivo))
+          .catch(() => registrar(`Arquivo não copiado: mensagem ${id}`));
+        // O fornecedor desiste do aviso em 30 segundos e não repete.
+        if (depois) depois(copia);
+        else await copia;
       }
     }
     return responder(204);

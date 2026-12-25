@@ -60,6 +60,7 @@ const banco: ClienteBanco = {
         data: { signedUrl: `https://arq.test/${caminho}` },
         error: null,
       }),
+      createSignedUploadUrl: async () => ({ data: { token: "t" }, error: null }),
     }),
   },
 };
