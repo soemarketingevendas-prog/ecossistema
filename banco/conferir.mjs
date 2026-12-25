@@ -236,8 +236,12 @@ await recusa(
 ok("gestor comercial passa o lead adiante e não confirma pagamento");
 
 // Totais sem dados de cliente
-const de = new Date(Date.now() - 90 * 24 * HORA).toISOString();
-const ate = new Date().toISOString();
+const diaSP = (n) =>
+  new Date(
+    `${new Date(Date.now() - 3 * HORA + n * 24 * HORA).toISOString().slice(0, 10)}T00:00:00-03:00`,
+  ).toISOString();
+const de = diaSP(-89);
+const ate = diaSP(1);
 const totais = (c, extra = {}) =>
   c.rpc("totais_da_empresa", { p_empresa: "via-direta", p_de: de, p_ate: ate, ...extra });
 const grupos = (linhas) => [...new Set(linhas.map((l) => l.grupo))].sort();
@@ -261,6 +265,11 @@ for (const c of Object.keys(p))
     await recusa(totais(p[c]), "Sem permissão");
 await recusa(totais(p.estrategista, { p_empresa: "soe-sales" }), "Sem permissão");
 await recusa(totais(p.estrategista, { p_de: ate, p_ate: de }), "Informe o período");
+await recusa(totais(p.estrategista, { p_de: diaSP(0) }), "Use dias inteiros");
+await recusa(
+  totais(p.estrategista, { p_de: new Date(Date.now() - 20 * 24 * HORA).toISOString() }),
+  "Use dias inteiros",
+);
 await recusa(totais(fora), "permission denied");
 ok("tráfego e estrategista recebem só totais, iguais aos do diretor, e só da empresa deles");
 
@@ -280,7 +289,7 @@ const implantacao = await certo(
   p.gestor_crm
     .from("empresas")
     .select(
-      "id,nome,empresa_modulos(ativo),funis(ativo),acessos(perfil,ativo),setores(ativo,setor_membros(email)),canais(tipo,situacao),acessos_suporte(motivo,pedido_em,liberado_em)",
+      "id,nome,empresa_modulos(ativo),funis(ativo),acessos(perfil,ativo),setores(ativo,setor_membros(setor_id)),canais(tipo,situacao),acessos_suporte(motivo,pedido_em,liberado_em)",
     )
     .eq("tipo", "cliente"),
 );

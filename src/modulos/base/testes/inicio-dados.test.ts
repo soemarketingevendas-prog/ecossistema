@@ -183,6 +183,11 @@ describe("leitura dos números", () => {
     ];
     const q = await ler("comercial", acesso("estrategista", "via-direta"));
     expect(banco.lidas).toEqual([]);
+    // Dias inteiros de São Paulo: hora quebrada isolaria uma pessoa, e o banco recusa.
+    for (const [, p] of banco.chamadas) {
+      const { p_de, p_ate } = p as { p_de: string; p_ate: string };
+      expect([p_de, p_ate].every((d) => d.endsWith("T03:00:00.000Z"))).toBe(true);
+    }
     expect(banco.chamadas.map(([nome]) => nome)).toEqual([
       "totais_da_empresa",
       "totais_da_empresa",
@@ -253,6 +258,7 @@ describe("leitura dos números", () => {
       id,
       nome: id,
       tipo: "cliente",
+      ativa: true,
       empresa_modulos: [{ ativo: true }],
       funis: [{ ativo: true }],
       acessos: [{ perfil: "admin", ativo: true }],
@@ -267,13 +273,16 @@ describe("leitura dos números", () => {
           { motivo: "Conferir", pedido_em: dias(1), liberado_em: null },
           { motivo: "Antigo", pedido_em: dias(9), liberado_em: dias(8) },
         ]),
-        { id: "soe", nome: "SOE", tipo: "propria" },
+        { ...cliente("Encerrada", "erro", []), ativa: false },
+        { id: "soe", nome: "SOE", tipo: "propria", ativa: true },
       ],
     };
     const q = await ler("implantacao", acesso("gestor_crm", "soe-sales"));
     for (const id of ["implantando", "prontos", "sem_whatsapp", "liberacao"])
       expect(numero(q, id).valor, id).toBe("1");
     expect(numero(q, "etapas").valor).toBeNull();
+    // O banco só mostra ao implantador os pedidos que ele fez.
+    expect(numero(q, "liberacao").nota).toBe("seus pedidos de acesso ao cliente");
     expect(q.clientes?.map((c) => c.nome)).toEqual(["Falta", "Pronta"]);
   });
 

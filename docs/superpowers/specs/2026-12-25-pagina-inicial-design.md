@@ -73,6 +73,12 @@ Abaixo do Comercial: "Onde os leads estão" e, com mais de uma empresa, "Faturam
 - **Conversão:** segue a conta que já existe em Vendas e Relatórios. Vendas divididas por leads passaria
   de 100% num mês com muitas vendas de leads antigos.
 
+- **Só totais:** a função do banco aceita apenas dias inteiros, no mínimo 7, e junta em "Outras" a origem
+  que só um contato tem. Origem é texto livre e pode trazer um nome ou telefone. Comparar dois períodos
+  deslocados em um dia ainda mostra as contagens daquele dia.
+- **Esperando liberação:** o Implantador vê os pedidos dele; o diretor do grupo vê todos.
+- **Dois cargos na mesma empresa:** estrategista que também vende vê os totais da empresa, sem listas.
+
 ## Caminhos considerados
 
 1. **Ler as tabelas que cada cargo já pode ler, e uma função só de totais para tráfego e estrategista

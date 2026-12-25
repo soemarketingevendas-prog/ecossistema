@@ -32,14 +32,13 @@ O perfil `super` vê as telas das empresas do grupo, menos "Minhas aulas". Sem l
 `acessos`, a pessoa entra e vê só o aviso de acesso não liberado.
 
 `gestor_comercial` abre tudo o que `comercial` abre, com os dados de todos os vendedores, e por isso
-só aparece na tabela onde vai além. `trafego`, `estrategista` e `consultor` entram, mas ainda não têm
-tela: cada entrega abre a parte deles. Os nomes dos cargos na tela ficam em `src/lib/rotulos.ts`.
+só aparece na tabela onde vai além. `trafego`, `estrategista`, `consultor` e `gestor_crm` só usam o
+Início por enquanto: cada entrega abre a parte deles. Os nomes dos cargos na tela ficam em `src/lib/rotulos.ts`.
 
 | Tela | Endereço | Perfis | Módulo |
 | --- | --- | --- | --- |
 | **Grupo** | | | |
-| Início | `/inicio` | super | |
-| Painel geral | `/geral` | super | |
+| Início | `/inicio` | toda a equipe do grupo; cada cargo vê os próprios números | |
 | **Via Direta** | | | |
 | Painel da central | `/painel` | admin, comercial, suporte, financeiro | |
 | Funil comercial | `/funil` | admin, comercial, suporte | crm |

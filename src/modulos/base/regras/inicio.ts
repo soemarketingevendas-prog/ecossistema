@@ -92,10 +92,10 @@ export interface ClienteNovo {
 }
 
 /** O período conta hoje e começa à meia-noite de São Paulo. `antes` abre o período anterior. */
-export function periodo(dias: number, agora: Date): { de: Date; ate: Date; antes: Date } {
+export function periodo(dias: number, agora: Date) {
   const hoje = dataSP(agora);
   const inicio = (atras: number) => instanteSP(somarDias(hoje, 1 - atras), "00:00");
-  return { de: inicio(dias), ate: agora, antes: inicio(dias * 2) };
+  return { de: inicio(dias), ate: agora, antes: inicio(dias * 2), fimDoDia: inicio(0) };
 }
 
 /** Só as empresas do grupo: a equipe de empresa cliente não usa esta página. */
@@ -139,18 +139,21 @@ export function atalhosDe(a: Acesso): Empresa[] {
 export const usaInicio = (a: Acesso) =>
   atalhosDe(a).length > 0 || a.empresas.some((e) => a.perfis(e.id).includes("gestor_crm"));
 
-/** Tráfego e estrategista recebem contagens. Outro cargo que lê as vendas vale mais. */
-export function soTotais(empresa: string, a: Acesso): boolean {
+/**
+ * Tráfego e estrategista recebem contagens. Só quem lê a empresa inteira usa as linhas:
+ * com outro cargo junto, a conta por linha sairia menor do que a verdade.
+ */
+export function soTotais(depto: Depto, empresa: string, a: Acesso): boolean {
+  if (a.pode(empresa, "admin", "gestor_comercial")) return false;
   const meus = a.perfis(empresa);
-  return (
-    meus.some((p) => p === "trafego" || p === "estrategista") &&
-    !a.pode(empresa, "admin", "comercial", "suporte", "financeiro")
-  );
+  return meus.includes("estrategista") || (depto === "marketing" && meus.includes("trafego"));
 }
 
 /** O executivo comercial vê só o que está no nome dele. */
 export function soMeu(empresa: string, a: Acesso): boolean {
-  return a.pode(empresa, "comercial") && !a.pode(empresa, "admin", "gestor_comercial");
+  return (
+    a.pode(empresa, "comercial") && !a.pode(empresa, "admin", "gestor_comercial", "estrategista")
+  );
 }
 
 export function parado(l: Lead, agora: Date): boolean {

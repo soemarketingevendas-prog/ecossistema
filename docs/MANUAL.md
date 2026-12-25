@@ -32,6 +32,20 @@ isso e também confere o contraste. As colunas de cor que existem no banco não 
 Os módulos ligados vêm do banco (`minhas_empresas()`), e o menu segue `temModulo()` e `pode()`.
 Isso só esconde menus: quem protege os dados é o banco.
 
+## Página inicial (0.8.0)
+
+Toda a equipe do grupo entra em **Início**. Os números aparecem por departamento, conforme o cargo, e
+clicar num número abre a lista que o forma. A conta de cada um está no
+[desenho](superpowers/specs/2026-12-25-pagina-inicial-design.md).
+
+| Para mudar | Onde |
+| --- | --- |
+| Quem vê qual departamento, dias para "lead parado" | `src/modulos/base/regras/inicio.ts` |
+| De onde vem cada número | `src/modulos/base/dados/inicio.ts` |
+| O que tráfego e estrategista recebem | `banco/10-totais.sql`: só contagens, sem nome nem telefone |
+
+"Ainda não ligado" quer dizer que falta a fonte do número. Nunca ponha um valor inventado no lugar.
+
 ## Versão e como voltar atrás
 
 A versão fica no `package.json` e aparece no rodapé do menu e na tela de entrada.
@@ -90,11 +104,18 @@ o diretor da empresa.
 ## Ver como outro cargo (só na demonstração)
 
 Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, `financeiro`,
-`instrutor`, `aluno`, `gestor_comercial`, `trafego`, `estrategista` ou `consultor`. Exemplo: `/inicio?perfil=instrutor`. Vale até fechar a aba.
+`instrutor`, `aluno`, `gestor_comercial`, `trafego`, `estrategista`, `consultor` ou
+`gestor_crm`. Exemplo: `/inicio?perfil=instrutor`. Vale até fechar a aba.
 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.8.0 (25/12/2026)
+
+- Página inicial com números por cargo, para toda a equipe do grupo. O "Painel geral" saiu.
+- Tráfego e estrategista ganham a parte deles, só com totais. O Implantador vê o andamento de cada
+  empresa cliente em cinco passos.
 
 ## 0.7.0 (25/12/2026)
 

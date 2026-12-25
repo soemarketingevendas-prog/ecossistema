@@ -637,6 +637,7 @@ const clienteNovo = (id: string, nome: string, pronto: boolean): Linha => ({
   id,
   nome,
   tipo: "cliente",
+  ativa: true,
   empresa_modulos: [{ ativo: true }],
   funis: [{ ativo: true }],
   acessos: pronto ? [{ perfil: "admin", ativo: true }] : [],
@@ -799,7 +800,12 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       valor,
     });
     const nomes = (de: (n: Linha) => string) => [...new Set(novos.map(de))];
-    const origem = (n: Linha) => n["contato"]["origem"] ?? "Sem origem";
+    const origem = (n: Linha) => {
+      const o = n["contato"]["origem"];
+      if (!o) return "Sem origem";
+      const quantos = contatos.filter((c) => da(c) && c["origem"] === o).length;
+      return quantos > 1 ? o : "Outras";
+    };
     const etapa = (n: Linha) => n["etapa"]["nome"];
     const linhas = [
       linha("leads", "", novos.length),
@@ -816,7 +822,11 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         doPeriodo.reduce((t, v) => t + v.valor, 0),
       ),
       linha("parados", "", parados.length),
-      linha("reunioes", "", reunioes.filter((r) => da(r) && no(r["inicio"])).length),
+      linha(
+        "reunioes",
+        "",
+        reunioes.filter((r) => da(r) && no(r["inicio"]) && r["inicio"] < hoje).length,
+      ),
     ];
     return PERFIL === "trafego"
       ? linhas.filter((l) => l.grupo === "leads" || l.grupo === "origem")

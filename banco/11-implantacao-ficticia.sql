@@ -1,4 +1,5 @@
 -- EMPRESAS E PESSOAS INVENTADAS, só para o banco de teste. Rode depois do 10. A senha é a mesma do admin@teste.example.
+-- Nunca em banco real: o Implantador lê os acessos e liga os módulos de todas as empresas.
 do $$
 declare hash text; u uuid := gen_random_uuid(); pronta text; falta text; setor uuid; begin
   select encrypted_password into strict hash from auth.users where email='admin@teste.example';

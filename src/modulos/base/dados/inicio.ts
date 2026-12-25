@@ -202,10 +202,10 @@ async function lerLinhas(e: Empresa, a: Acesso, p: Periodo): Promise<Leitura> {
   };
 }
 
-async function lerVendas(e: Empresa, a: Acesso, p: Periodo): Promise<DaEmpresa> {
-  if (soTotais(e.id, a)) {
+async function lerVendas(depto: Depto, e: Empresa, a: Acesso, p: Periodo): Promise<DaEmpresa> {
+  if (soTotais(depto, e.id, a)) {
     const [atual, anterior] = await Promise.all([
-      lerTotais(e.id, p.de, p.ate),
+      lerTotais(e.id, p.de, p.fimDoDia),
       lerTotais(e.id, p.antes, p.de),
     ]);
     return { empresa: e, atual, anterior, linhas: null };
@@ -317,7 +317,7 @@ function marketing(partes: DaEmpresa[]): Conteudo {
         "Origem dos leads",
         origens.length,
         leads === 1 ? "para 1 lead do período" : `para ${leads} leads do período`,
-        // Nome de origem não é dado de cliente: quem só vê totais também abre.
+        // Para quem só vê totais, o banco já juntou em "Outras" a origem de uma pessoa só.
         origens.map((o) => ({
           titulo: o.nome,
           detalhe: o.total === 1 ? "1 lead" : `${o.total} leads`,
@@ -420,6 +420,7 @@ interface Aula {
 }
 
 async function operacao(empresas: Empresa[], p: Periodo): Promise<Conteudo> {
+  // shortcut: só a Via Direta tem aulas. Com uma segunda, filtrar aulas e pendências por empresa.
   const aulasEm = (status: string[], desde?: string) =>
     lerTudo<Aula>((de, ate) => {
       const q = banco
@@ -556,22 +557,23 @@ interface Cliente {
   empresa_modulos: { ativo: boolean }[];
   funis: { ativo: boolean }[];
   acessos: { perfil: string; ativo: boolean }[];
-  setores: { ativo: boolean; setor_membros: { email: string }[] }[];
+  setores: { ativo: boolean; setor_membros: { setor_id: string }[] }[];
   canais: { tipo: string; situacao: string }[];
   acessos_suporte: { motivo: string; pedido_em: string; liberado_em: string | null }[];
 }
 
-async function implantacao(): Promise<Conteudo> {
+async function implantacao(a: Acesso): Promise<Conteudo> {
   const linhas = await lerTudo<Cliente>(
     (de, ate) =>
       banco
         .from("empresas")
         .select(
           `id,nome,empresa_modulos(ativo),funis(ativo),acessos(perfil,ativo),
-           setores(ativo,setor_membros(email)),canais(tipo,situacao),
+           setores(ativo,setor_membros(setor_id)),canais(tipo,situacao),
            acessos_suporte(motivo,pedido_em,liberado_em)`,
         )
         .eq("tipo", "cliente")
+        .eq("ativa", true)
         .order("nome")
         .order("id")
         .range(de, ate) as never,
@@ -620,7 +622,7 @@ async function implantacao(): Promise<Conteudo> {
         "liberacao",
         "Esperando liberação",
         pedidos.length,
-        "pedidos de acesso ao cliente",
+        a.souSuper ? "pedidos de acesso ao cliente" : "seus pedidos de acesso ao cliente",
         pedidos,
       ),
       desligado("etapas", "As 16 etapas", "falta a ficha de implantação"),
@@ -643,14 +645,14 @@ export async function lerQuadro(
   dias: number,
   agora: Date,
 ): Promise<Quadro> {
-  if (depto === "implantacao") return { ...(await implantacao()), fora: [] };
+  if (depto === "implantacao") return { ...(await implantacao(a)), fora: [] };
   const p = periodo(dias, agora);
   const todas = empresasDo(depto, a, escolhida);
   const empresas = todas.filter((e) => ligada(depto, e));
   const fora = todas.filter((e) => !ligada(depto, e)).map((e) => e.nome);
   let q: Conteudo;
   if (depto === "comercial" || depto === "marketing") {
-    const partes = await Promise.all(empresas.map((e) => lerVendas(e, a, p)));
+    const partes = await Promise.all(empresas.map((e) => lerVendas(depto, e, a, p)));
     q = depto === "comercial" ? comercial(partes, p) : marketing(partes);
   } else {
     q = await { financeiro, operacao, atendimento }[depto](empresas, p);

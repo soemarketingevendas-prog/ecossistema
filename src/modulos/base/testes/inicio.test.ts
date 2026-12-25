@@ -11,6 +11,7 @@ import {
   passosDe,
   periodo,
   somar,
+  soMeu,
   soTotais,
   type Lead,
   type Venda,
@@ -102,9 +103,18 @@ describe("quem vê o quê", () => {
   });
 
   it("só totais vale para quem não tem outro cargo que lê as vendas", () => {
-    expect(soTotais("soe", acesso(["soe", "estrategista"]))).toBe(true);
-    expect(soTotais("soe", acesso(["soe", "trafego"], ["soe", "comercial"]))).toBe(false);
-    expect(soTotais("soe", acesso(["soe", "admin"]))).toBe(false);
+    expect(soTotais("comercial", "soe", acesso(["soe", "estrategista"]))).toBe(true);
+    expect(soTotais("comercial", "soe", acesso(["soe", "admin"]))).toBe(false);
+    // Tráfego que também vende: no Comercial, os leads dele; no Marketing, a empresa toda.
+    const dois = acesso(["soe", "trafego"], ["soe", "comercial"]);
+    expect(soTotais("comercial", "soe", dois)).toBe(false);
+    expect(soTotais("marketing", "soe", dois)).toBe(true);
+    // Financeiro e atendimento não leem todas as reuniões: a conta por linha sairia errada.
+    for (const p of ["financeiro", "suporte", "comercial"] as const) {
+      const a = acesso(["soe", "estrategista"], ["soe", p]);
+      expect(soTotais("comercial", "soe", a), p).toBe(true);
+      expect(soMeu("soe", a), p).toBe(false);
+    }
   });
 });
 
