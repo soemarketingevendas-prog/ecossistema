@@ -56,7 +56,9 @@ function Layout() {
   }
   if (q.isError) return <Aviso texto="Não foi possível carregar seu acesso. Tente de novo." />;
   if (q.data.length === 0) {
-    return <Aviso texto="Seu acesso ainda não foi liberado. Fale com o administrador." />;
+    return (
+      <Aviso texto="Seu acesso ainda não foi liberado ou já terminou. Fale com o diretor da empresa." />
+    );
   }
 
   return (
@@ -75,7 +77,7 @@ function Conteudo() {
   const { state, isMobile } = useSidebar();
   const { empresas } = useAcesso();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const empresa = empresaDoCaminho(path);
+  const empresa = empresaDoCaminho(path, empresas);
   const nome = empresas.find((e) => e.id === empresa)?.nome ?? "Ecossistema";
   // No <html>, e não numa div: janelas e avisos abrem fora da área do conteúdo.
   useLayoutEffect(() => {

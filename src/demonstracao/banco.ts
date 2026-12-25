@@ -19,10 +19,21 @@ const dataSo = (dias: number) => iso(dias).slice(0, 10);
 const diaDaSemana = new Date(agora - 3 * 3_600_000).getUTCDay();
 const segundaAtual = -((diaDaSemana + 6) % 7);
 
-const EU = "previa@exemplo.com";
-
 /** ?perfil=aluno no endereço mostra o sistema como aquele perfil o vê. Vale até fechar a aba. */
-const PERFIS = ["super", "admin", "comercial", "suporte", "financeiro", "instrutor", "aluno"];
+const PERFIS = [
+  "super",
+  "admin",
+  "comercial",
+  "suporte",
+  "financeiro",
+  "instrutor",
+  "aluno",
+  "gestor_comercial",
+  "trafego",
+  "estrategista",
+  "consultor",
+  "gestor_crm",
+];
 function lerPerfil(): string {
   if (typeof window === "undefined") return "super";
   const pedido = new URLSearchParams(window.location.search).get("perfil") ?? "";
@@ -33,6 +44,8 @@ const PERFIL = lerPerfil();
 const INSTRUTOR = "i0";
 const ALUNO = "c9";
 const VENDEDORES = ["vendas1@exemplo.com", "vendas2@exemplo.com"];
+// O vendedor da demonstração é o primeiro da lista: assim ele tem leads e vendas no próprio nome.
+const EU = PERFIL === "comercial" ? VENDEDORES[0]! : "previa@exemplo.com";
 
 const etapas: Linha[] = [
   ["novo", "Novo", "aberta", false],
@@ -407,6 +420,8 @@ CLIENTES.forEach(([nome, cidade, chave, valor, origem, etiqueta, chegou, proximo
     proximo_contato: proximo === null ? null : iso(proximo, proximo === 0 ? 23 : 10),
     etapa_desde: new Date(agora + (chegou / 2) * DIA).toISOString(),
     criado_em: new Date(agora + chegou * DIA - 3_600_000).toISOString(),
+    fechado_em:
+      etapa["tipo"] === "aberta" ? null : new Date(agora + (chegou / 2) * DIA).toISOString(),
     negocio_historico: historico.map((texto) => ({ tipo: "etapa", texto, criado_em: iso(-1) })),
   });
 });
@@ -463,6 +478,7 @@ const conversas: Linha[] = (
     situacao: atendente ? "aberta" : "pendente",
     nao_lidas: naoLidas,
     ultima_mensagem_em: minutos(ha),
+    criado_em: minutos(ha + falas.length * 3),
   };
 });
 const ligacoes: Linha[] = (
@@ -617,7 +633,26 @@ const pedidos: Linha[] = [
   },
 ];
 
+const clienteNovo = (id: string, nome: string, pronto: boolean): Linha => ({
+  id,
+  nome,
+  tipo: "cliente",
+  ativa: true,
+  empresa_modulos: [{ ativo: true }],
+  funis: [{ ativo: true }],
+  acessos: pronto ? [{ perfil: "admin", ativo: true }] : [],
+  setores: [{ ativo: true, setor_membros: pronto ? [{ email: "diretor@exemplo.com" }] : [] }],
+  canais: pronto ? [{ tipo: "whatsapp_qr", situacao: "ligado" }] : [],
+  acessos_suporte: pronto
+    ? []
+    : [{ motivo: "Conferir a implantação", pedido_em: iso(-1), liberado_em: null }],
+});
+
 const tabelas: Record<string, Linha[]> = {
+  empresas: [
+    clienteNovo("cl1", "Auto Escola Exemplo", true),
+    clienteNovo("cl2", "CFC Modelo", false),
+  ],
   regras_aula: [regrasAula],
   pedidos_remarcacao: pedidos,
   etiquetas,
@@ -705,7 +740,12 @@ const tabelas: Record<string, Linha[]> = {
     [VENDEDORES[1], "comercial", V],
     ["suporte@exemplo.com", "suporte", V],
     ["financeiro@exemplo.com", "financeiro", V],
-  ].map(([email, perfil, empresa_id], n) => ({
+    ["gestor@exemplo.com", "gestor_comercial", V],
+    ["trafego@exemplo.com", "trafego", V],
+    ["estrategista@exemplo.com", "estrategista", V],
+    ["consultor@exemplo.com", "consultor", V, iso(20)],
+    ["consultor.antigo@exemplo.com", "consultor", V, iso(-2)],
+  ].map(([email, perfil, empresa_id, vale_ate = null], n) => ({
     id: `ac${n}`,
     email,
     perfil,
@@ -713,6 +753,7 @@ const tabelas: Record<string, Linha[]> = {
     instrutor_id: null,
     contato_id: null,
     ativo: true,
+    vale_ate,
     criado_em: iso(-30),
   })),
 };
@@ -725,11 +766,81 @@ const empresas = [
   ["viagemads", "ViagemAds"],
 ];
 const funcoes: Record<string, (p: Linha) => unknown> = {
+  /** Espelha banco/10-totais.sql. */
+  totais_da_empresa: (p) => {
+    const da = (l: Linha) => l["empresa_id"] === p["p_empresa"];
+    const no = (em: string | null) => em !== null && em >= p["p_de"] && em < p["p_ate"];
+    const todos = negocios.filter((n) => da(n) && n["funil_id"] !== "sp");
+    const novos = todos.filter((n) => no(n["criado_em"]));
+    const vendas =
+      p["p_empresa"] === V
+        ? pacotes
+            .filter((x) => x["status"] === "pago")
+            .map((x) => ({ id: x["negocio_id"], valor: x["preco_total"], em: x["pago_em"] }))
+        : todos
+            .filter((n) => n["situacao"] === "ganho")
+            .map((n) => ({ id: n["id"], valor: n["valor"], em: n["fechado_em"] }));
+    const doPeriodo = vendas.filter((v) => no(v.em));
+    const limite = new Date(agora - 5 * DIA).toISOString();
+    const hoje = new Date().toISOString();
+    const parados = todos.filter(
+      (n) =>
+        n["situacao"] === "aberto" &&
+        [
+          n["criado_em"],
+          n["etapa_desde"],
+          ...n["negocio_historico"].map((h: Linha) => h["criado_em"]),
+        ].every((d) => d <= limite) &&
+        (!n["proximo_contato"] || n["proximo_contato"] <= hoje),
+    );
+    const linha = (grupo: string, nome: string, total: number, valor: number | null = null) => ({
+      grupo,
+      nome,
+      total,
+      valor,
+    });
+    const nomes = (de: (n: Linha) => string) => [...new Set(novos.map(de))];
+    const origem = (n: Linha) => {
+      const o = n["contato"]["origem"];
+      if (!o) return "Sem origem";
+      const quantos = contatos.filter((c) => da(c) && c["origem"] === o).length;
+      return quantos > 1 ? o : "Outras";
+    };
+    const etapa = (n: Linha) => n["etapa"]["nome"];
+    const linhas = [
+      linha("leads", "", novos.length),
+      ...nomes(origem).map((o) => linha("origem", o, novos.filter((n) => origem(n) === o).length)),
+      ...nomes(etapa).map((e) => {
+        const dela = novos.filter((n) => etapa(n) === e);
+        return linha("etapa", e, dela.length, dela[0]!["etapa"]["ordem"]);
+      }),
+      linha("compraram", "", novos.filter((n) => vendas.some((v) => v.id === n["id"])).length),
+      linha(
+        "vendas",
+        "",
+        doPeriodo.length,
+        doPeriodo.reduce((t, v) => t + v.valor, 0),
+      ),
+      linha("parados", "", parados.length),
+      linha(
+        "reunioes",
+        "",
+        reunioes.filter((r) => da(r) && no(r["inicio"]) && r["inicio"] < hoje).length,
+      ),
+    ];
+    return PERFIL === "trafego"
+      ? linhas.filter((l) => l.grupo === "leads" || l.grupo === "origem")
+      : linhas;
+  },
   minhas_empresas: () =>
     empresas
       .filter(
         ([id]) =>
-          PERFIL === "super" || id === V || (id === S_ && ["admin", "comercial"].includes(PERFIL)),
+          PERFIL === "super" ||
+          id === V ||
+          PERFIL === "gestor_crm" ||
+          (id === S_ &&
+            ["admin", "gestor_comercial", "comercial", "trafego", "estrategista"].includes(PERFIL)),
       )
       .map(([empresa_id, nome]) => ({
         empresa_id,
@@ -1027,6 +1138,9 @@ function consulta(tabela: string) {
         T.push(nova);
         return nova;
       });
+    if (tabela === "negocios")
+      for (const l of linhas)
+        l["funil"] = tabelas["funis"]!.find((f) => f["id"] === l["funil_id"]) ?? null;
     if (tabela === "funis")
       for (const l of linhas) l["funil_etapas"] = etapas.filter((e) => e["funil_id"] === l["id"]);
     if (tabela === "contatos" || tabela === "negocios" || tabela === "conversas")
@@ -1040,6 +1154,13 @@ function consulta(tabela: string) {
           .filter((m) => m["conversa_id"] === l["id"])
           .sort((a, b) => (a["criado_em"] < b["criado_em"] ? 1 : -1))
           .slice(0, 1);
+    if (tabela === "conversas")
+      for (const l of linhas)
+        for (const lado of ["entrada", "saida"])
+          l[lado] = mensagens
+            .filter((m) => m["conversa_id"] === l["id"] && m["direcao"] === lado)
+            .sort((a, b) => (a["criado_em"] < b["criado_em"] ? -1 : 1))
+            .slice(0, 20);
     if (acao) avisar();
     for (const [c, asc] of [...ordens].reverse())
       linhas.sort((a, b) => (a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (asc ? 1 : -1));
@@ -1060,6 +1181,8 @@ function consulta(tabela: string) {
     lte: (c: string, v: any) => filtra((l) => l[c] !== null && l[c] <= v),
     lt: (c: string, v: any) => filtra((l) => l[c] !== null && l[c] < v),
     gt: (c: string, v: any) => filtra((l) => l[c] !== null && l[c] > v),
+    // Não filtra: quem usa confere o período de novo na conta.
+    or: () => q,
     order: (c: string, o?: Linha) => (
       o?.["referencedTable"] || ordens.push([c, o?.["ascending"] !== false]),
       q

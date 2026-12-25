@@ -31,11 +31,14 @@ Isto só mostra ou esconde menus. Quem protege os dados é o banco.
 O perfil `super` vê as telas das empresas do grupo, menos "Minhas aulas". Sem linha na tabela
 `acessos`, a pessoa entra e vê só o aviso de acesso não liberado.
 
+`gestor_comercial` abre tudo o que `comercial` abre, com os dados de todos os vendedores, e por isso
+só aparece na tabela onde vai além. `trafego`, `estrategista`, `consultor` e `gestor_crm` só usam o
+Início por enquanto: cada entrega abre a parte deles. Os nomes dos cargos na tela ficam em `src/lib/rotulos.ts`.
+
 | Tela | Endereço | Perfis | Módulo |
 | --- | --- | --- | --- |
 | **Grupo** | | | |
-| Início | `/inicio` | super | |
-| Painel geral | `/geral` | super | |
+| Início | `/inicio` | toda a equipe do grupo; cada cargo vê os próprios números | |
 | **Via Direta** | | | |
 | Painel da central | `/painel` | admin, comercial, suporte, financeiro | |
 | Funil comercial | `/funil` | admin, comercial, suporte | crm |
@@ -46,7 +49,7 @@ O perfil `super` vê as telas das empresas do grupo, menos "Minhas aulas". Sem l
 | Minhas aulas | `/minhas-aulas` | instrutor, aluno | aulas |
 | Repasses | `/repasses` | admin, financeiro, instrutor | aulas |
 | Cadastro de instrutor | `/instrutores` | admin, comercial, suporte, financeiro | aulas |
-| Acessos | `/acessos` | admin | |
+| Acessos | `/acessos` | admin de qualquer empresa do grupo | |
 | **Demais empresas** | | | |
 | Pipeline | `/marca/<empresa>/pipeline` | admin, comercial, suporte | crm |
 | Inbox | `/marca/<empresa>/inbox` | admin, comercial, suporte, financeiro | conversas |
@@ -54,5 +57,5 @@ O perfil `super` vê as telas das empresas do grupo, menos "Minhas aulas". Sem l
 | Contatos | `/marca/<empresa>/contatos` | admin, comercial, suporte, financeiro | crm |
 | Agenda | `/marca/<empresa>/agenda` | admin, comercial, suporte | crm |
 | Tarefas | `/marca/<empresa>/tarefas` | admin, comercial, suporte, financeiro | crm |
-| Relatórios | `/marca/<empresa>/relatorios` | admin | crm |
+| Relatórios | `/marca/<empresa>/relatorios` | admin, gestor_comercial | crm |
 | Conexões | `/marca/<empresa>/conexoes` | admin | conversas |

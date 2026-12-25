@@ -21,12 +21,16 @@ export const ROTULO_ETAPA_INSTRUTOR: Record<string, string> = {
 };
 
 export const ROTULO_PERFIL: Record<string, string> = {
-  super: "Super administrador",
-  gestor_crm: "Gestão do CRM",
-  admin: "Administrador",
-  comercial: "Comercial",
-  suporte: "Suporte",
+  super: "Diretor do grupo",
+  gestor_crm: "Implantador",
+  admin: "Diretor da empresa",
+  gestor_comercial: "Gestor comercial",
+  comercial: "Executivo comercial",
+  suporte: "Atendimento e CS",
   financeiro: "Financeiro",
+  trafego: "Gestor de tráfego",
+  estrategista: "Estrategista",
+  consultor: "Consultor externo",
   instrutor: "Instrutor",
   aluno: "Aluno",
 };

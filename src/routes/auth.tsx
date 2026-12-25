@@ -25,7 +25,7 @@ export const Route = createFileRoute("/auth")({
 
 // Só no computador de quem desenvolve: o site publicado não tem estes botões nem a senha.
 const SENHA_TESTE = import.meta.env.DEV ? import.meta.env["VITE_TESTE_SENHA"] : undefined;
-const PERFIS_TESTE = Object.keys(ROTULO_PERFIL).filter((p) => p !== "gestor_crm");
+const PERFIS_TESTE = Object.keys(ROTULO_PERFIL);
 
 type Modo = "entrar" | "criar" | "esqueci";
 

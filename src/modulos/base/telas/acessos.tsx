@@ -13,27 +13,35 @@ import {
 } from "@/components/base";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAcesso, type Perfil } from "@/lib/acesso";
 import { executar } from "@/lib/executar";
+import { dataSP, fmtData, instanteSP } from "@/lib/formato";
 import { ROTULO_PERFIL, VIA, rotulo } from "@/lib/rotulos";
 
 const DO_GRUPO: Perfil[] = ["super", "gestor_crm"];
 const PERFIS: Perfil[] = [
   ...DO_GRUPO,
   "admin",
+  "gestor_comercial",
   "comercial",
   "suporte",
   "financeiro",
+  "trafego",
+  "estrategista",
+  "consultor",
   "instrutor",
   "aluno",
 ];
 
 export function Acessos() {
-  const { pode } = useAcesso();
-  if (!pode(VIA, "admin")) return <SemPermissao />;
+  const { empresas, pode } = useAcesso();
+  if (!empresas.some((e) => e.tipo === "propria" && pode(e.id, "admin"))) {
+    return <SemPermissao />;
+  }
   return <Tela />;
 }
 
@@ -68,41 +76,68 @@ function Tela() {
 
   // Aqui só as empresas do grupo. As de cliente final têm administrador próprio.
   const minhas = empresas.filter((e) => e.tipo === "propria" && pode(e.id, "admin"));
+  const empresaUnica = minhas.length === 1 ? (minhas[0]?.id ?? "") : "";
+  const empresasIniciais = empresaUnica ? [empresaUnica] : [];
+  const hoje = dataSP(new Date());
+
   const [email, setEmail] = useState("");
   const [perfil, setPerfil] = useState("");
-  const [empresa, setEmpresa] = useState(minhas.length === 1 ? (minhas[0]?.id ?? "") : "");
+  const [empresa, setEmpresa] = useState(empresaUnica);
+  const [selecionadas, setSelecionadas] = useState<string[]>(empresasIniciais);
   const [vinculo, setVinculo] = useState("");
+  const [valeAte, setValeAte] = useState("");
+  const [editandoData, setEditandoData] = useState<string | null>(null);
+  const [novaData, setNovaData] = useState("");
+
   const doGrupo = DO_GRUPO.includes(perfil as Perfil);
   const precisaVinculo = perfil === "instrutor" || perfil === "aluno";
+  const consultor = perfil === "consultor";
   const perfis = souSuper ? PERFIS : PERFIS.filter((p) => !DO_GRUPO.includes(p) && p !== "admin");
   const cadastros = (
     (perfil === "instrutor" ? q.data?.instrutores : q.data?.contatos) ?? []
   ).filter((x) => x.empresa_id === empresa);
+  const dataValida = valeAte !== "" && valeAte >= hoje;
   const pronto =
     email.trim() !== "" &&
     perfil !== "" &&
-    (doGrupo || empresa !== "") &&
-    (!precisaVinculo || vinculo !== "");
+    (doGrupo || (precisaVinculo ? empresa !== "" && vinculo !== "" : selecionadas.length > 0)) &&
+    (!consultor || dataValida);
+
+  function alternarEmpresa(id: string, marcada: boolean) {
+    setSelecionadas((atual) =>
+      marcada ? (atual.includes(id) ? atual : [...atual, id]) : atual.filter((x) => x !== id),
+    );
+  }
 
   async function incluir(e: FormEvent) {
     e.preventDefault();
-    const ok = await executar(
-      () =>
-        supabase.from("acessos").insert({
-          email: email.trim().toLowerCase(),
-          perfil: perfil as Perfil,
-          empresa_id: doGrupo ? null : empresa,
-          instrutor_id: perfil === "instrutor" ? vinculo : null,
-          contato_id: perfil === "aluno" ? vinculo : null,
-        }),
-      "Acesso liberado.",
-    );
+    if (!pronto) return;
+    const destinos: (string | null)[] = doGrupo
+      ? [null]
+      : precisaVinculo
+        ? [empresa]
+        : selecionadas;
+    const fim = consultor ? instanteSP(valeAte, "23:59").toISOString() : null;
+    const linhas = destinos.map((empresa_id) => ({
+      email: email.trim().toLowerCase(),
+      perfil: perfil as Perfil,
+      empresa_id,
+      instrutor_id: perfil === "instrutor" ? vinculo : null,
+      contato_id: perfil === "aluno" ? vinculo : null,
+      vale_ate: fim,
+    }));
+    const ok = await executar(() => supabase.from("acessos").insert(linhas), "Acesso liberado.");
     if (ok) {
       setEmail("");
+      setPerfil("");
+      setEmpresa(empresaUnica);
+      setSelecionadas(empresasIniciais);
       setVinculo("");
+      setValeAte("");
       await qc.invalidateQueries({ queryKey: ["acessos"] });
     }
   }
+
   async function alternar(a: Tables<"acessos">) {
     const ok = await executar(
       () => supabase.from("acessos").update({ ativo: !a.ativo }).eq("id", a.id).select("id"),
@@ -110,6 +145,32 @@ function Tela() {
     );
     if (ok) await qc.invalidateQueries({ queryKey: ["acessos"] });
   }
+
+  function abrirData(a: Tables<"acessos">) {
+    setEditandoData(a.id);
+    const atual = a.vale_ate ? dataSP(new Date(a.vale_ate)) : "";
+    setNovaData(atual >= hoje ? atual : "");
+  }
+
+  async function salvarData(a: Tables<"acessos">) {
+    if (!novaData || novaData < hoje) return;
+    const ok = await executar(
+      () =>
+        supabase
+          .from("acessos")
+          .update({ vale_ate: instanteSP(novaData, "23:59").toISOString() })
+          .eq("id", a.id)
+          .select("id"),
+      "Data atualizada.",
+    );
+    if (ok) {
+      setEditandoData(null);
+      setNovaData("");
+      await qc.invalidateQueries({ queryKey: ["acessos"] });
+    }
+  }
+
+  const agora = Date.now();
 
   return (
     <div>
@@ -130,18 +191,19 @@ function Tela() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </Campo>
-          <Campo rotulo="Perfil">
+          <Campo rotulo="Cargo">
             <Escolha
-              rotulo="Perfil"
+              rotulo="Cargo"
               value={perfil}
               onChange={(v) => {
                 setPerfil(v);
                 setVinculo("");
+                if (v !== "consultor") setValeAte("");
               }}
               opcoes={perfis.map((p) => ({ v: p, l: rotulo(ROTULO_PERFIL, p) }))}
             />
           </Campo>
-          {!doGrupo && (
+          {!doGrupo && precisaVinculo && (
             <Campo rotulo="Empresa">
               <Escolha
                 rotulo="Empresa"
@@ -151,6 +213,42 @@ function Tela() {
                   setVinculo("");
                 }}
                 opcoes={minhas.map((m) => ({ v: m.id, l: m.nome }))}
+              />
+            </Campo>
+          )}
+          {!doGrupo && !precisaVinculo && (
+            <fieldset className="grid gap-1.5 sm:col-span-2">
+              <legend className="mb-1.5 text-sm font-medium">Empresas</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {minhas.map((m) => {
+                  const id = `empresa-${m.id}`;
+                  return (
+                    <label
+                      key={m.id}
+                      htmlFor={id}
+                      className="flex cursor-pointer items-center gap-2 text-sm"
+                    >
+                      <Checkbox
+                        id={id}
+                        checked={selecionadas.includes(m.id)}
+                        onCheckedChange={(v) => alternarEmpresa(m.id, v === true)}
+                      />
+                      <span>{m.nome}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+          {consultor && (
+            <Campo rotulo="Vale até">
+              <Input
+                type="date"
+                aria-label="Vale até"
+                min={hoje}
+                required
+                value={valeAte}
+                onChange={(e) => setValeAte(e.target.value)}
               />
             </Campo>
           )}
@@ -192,11 +290,13 @@ function Tela() {
               q.data.contatos.find((c) => c.id === a.contato_id)?.nome;
             const possoMudar =
               a.email !== eu &&
-              (souSuper || (!DO_GRUPO.includes(a.perfil) && a.perfil !== "admin"));
+              (souSuper || (!DO_GRUPO.includes(a.perfil) && a.perfil !== "admin")) &&
+              (souSuper || pode(a.empresa_id ?? "", "admin"));
+            const vencido = a.vale_ate !== null && new Date(a.vale_ate).getTime() < agora;
             return (
               <li
                 key={a.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border bg-card p-4"
+                className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{a.email}</p>
@@ -207,21 +307,60 @@ function Tela() {
                         ? (empresas.find((m) => m.id === a.empresa_id)?.nome ?? a.empresa_id)
                         : "todas as empresas",
                       ligado,
+                      a.perfil === "consultor" && a.vale_ate ? `até ${fmtData(a.vale_ate)}` : null,
                     ]
                       .filter(Boolean)
                       .join(", ")}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Badge variant={a.ativo ? "secondary" : "outline"}>
-                    {a.ativo ? "Ativo" : "Desativado"}
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <Badge variant={!a.ativo ? "outline" : vencido ? "destructive" : "secondary"}>
+                    {!a.ativo ? "Desativado" : vencido ? "Vencido" : "Ativo"}
                   </Badge>
+                  {possoMudar && a.perfil === "consultor" && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => abrirData(a)}>
+                      Mudar data
+                    </Button>
+                  )}
                   {possoMudar && (
-                    <Button variant="outline" size="sm" onClick={() => void alternar(a)}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void alternar(a)}
+                    >
                       {a.ativo ? "Desativar" : "Reativar"}
                     </Button>
                   )}
                 </div>
+                {possoMudar && editandoData === a.id && (
+                  <div className="col-span-full flex flex-wrap items-center gap-2 border-t pt-3">
+                    <Input
+                      type="date"
+                      aria-label={`Nova data para ${a.email}`}
+                      min={hoje}
+                      value={novaData}
+                      onChange={(e) => setNovaData(e.target.value)}
+                      className="w-auto"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={!novaData || novaData < hoje}
+                      onClick={() => void salvarData(a)}
+                    >
+                      Salvar data
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditandoData(null)}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
+                )}
               </li>
             );
           })}

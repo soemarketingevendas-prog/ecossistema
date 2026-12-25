@@ -203,7 +203,7 @@ function Quadro({
     else void mover(n.id, destino);
   });
   function impede(n: Negocio, destino: Etapa) {
-    const meu = pode(VIA, "admin", "suporte") || n.responsavel === email;
+    const meu = pode(VIA, "admin", "gestor_comercial", "suporte") || n.responsavel === email;
     return impedimento(n.etapa, destino, funil.etapas, meu);
   }
 

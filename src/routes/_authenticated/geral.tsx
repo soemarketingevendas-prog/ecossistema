@@ -1,8 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-import { Capa } from "@/modulos/base/telas/capa";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/geral")({
-  head: () => ({ meta: [{ title: "Painel geral — Ecossistema" }] }),
-  component: Capa,
+  beforeLoad: () => {
+    throw redirect({ to: "/inicio" });
+  },
 });

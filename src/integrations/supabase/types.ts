@@ -18,6 +18,7 @@ export type Database = {
           id: string;
           instrutor_id: string | null;
           perfil: Database["public"]["Enums"]["perfil"];
+          vale_ate: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -29,6 +30,7 @@ export type Database = {
           id?: string;
           instrutor_id?: string | null;
           perfil: Database["public"]["Enums"]["perfil"];
+          vale_ate?: string | null;
         };
         Update: {
           ativo?: boolean;
@@ -39,6 +41,7 @@ export type Database = {
           id?: string;
           instrutor_id?: string | null;
           perfil?: Database["public"]["Enums"]["perfil"];
+          vale_ate?: string | null;
         };
         Relationships: [
           {
@@ -2648,7 +2651,11 @@ export type Database = {
         | "suporte"
         | "financeiro"
         | "instrutor"
-        | "aluno";
+        | "aluno"
+        | "gestor_comercial"
+        | "trafego"
+        | "estrategista"
+        | "consultor";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2779,6 +2786,10 @@ export const Constants = {
         "financeiro",
         "instrutor",
         "aluno",
+        "gestor_comercial",
+        "trafego",
+        "estrategista",
+        "consultor",
       ],
     },
   },

@@ -7,10 +7,10 @@ import { montarAgenda, type ItemDaAgenda, type Reuniao } from "@/modulos/crm/reg
 const REUNIAO =
   "id,titulo,contato_id,inicio,fim,responsavel,local,observacao,realizada_em,contato:contatos(nome)";
 
-/** Reuniões, tarefas e próximos contatos. O vendedor recebe só os dele; o administrador, os de todos. */
+/** Reuniões, tarefas e próximos contatos. O vendedor recebe só os dele; o administrador e o gestor comercial, os de todos. */
 export function useAgendaDa(empresa: string) {
   const { email, pode } = useAcesso();
-  const veTodos = pode(empresa, "admin");
+  const veTodos = pode(empresa, "admin", "gestor_comercial");
   const reunioes = useQuery({
     queryKey: ["crm", empresa, "reunioes"],
     queryFn: async () => {

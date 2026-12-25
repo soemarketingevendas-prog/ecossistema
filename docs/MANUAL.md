@@ -32,6 +32,20 @@ isso e também confere o contraste. As colunas de cor que existem no banco não 
 Os módulos ligados vêm do banco (`minhas_empresas()`), e o menu segue `temModulo()` e `pode()`.
 Isso só esconde menus: quem protege os dados é o banco.
 
+## Página inicial (0.8.0)
+
+Toda a equipe do grupo entra em **Início**. Os números aparecem por departamento, conforme o cargo, e
+clicar num número abre a lista que o forma. A conta de cada um está no
+[desenho](superpowers/specs/2026-12-25-pagina-inicial-design.md).
+
+| Para mudar | Onde |
+| --- | --- |
+| Quem vê qual departamento, dias para "lead parado" | `src/modulos/base/regras/inicio.ts` |
+| De onde vem cada número | `src/modulos/base/dados/inicio.ts` |
+| O que tráfego e estrategista recebem | `banco/10-totais.sql`: só contagens, sem nome nem telefone |
+
+"Ainda não ligado" quer dizer que falta a fonte do número. Nunca ponha um valor inventado no lugar.
+
 ## Versão e como voltar atrás
 
 A versão fica no `package.json` e aparece no rodapé do menu e na tela de entrada.
@@ -77,7 +91,7 @@ conversa nova para o agente aparecer.
 
 O passo a passo, os arquivos e a prova das regras estão em [banco/README.md](../banco/README.md).
 O prazo e a cobrança por cancelamento ficam em **Aulas e validação > Regras de cancelamento**, só para
-o administrador.
+o diretor da empresa.
 
 ## O que ainda é simulado
 
@@ -87,14 +101,29 @@ o administrador.
 - Pagamentos: registrados à mão, sem Asaas.
 - No modo demonstração, todos os dados são fictícios.
 
-## Ver como outro perfil (só na demonstração)
+## Ver como outro cargo (só na demonstração)
 
 Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, `financeiro`,
-`instrutor` ou `aluno`. Exemplo: `/inicio?perfil=instrutor`. Vale até fechar a aba.
+`instrutor`, `aluno`, `gestor_comercial`, `trafego`, `estrategista`, `consultor` ou
+`gestor_crm`. Exemplo: `/inicio?perfil=instrutor`. Vale até fechar a aba.
 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.8.0 (25/12/2026)
+
+- Página inicial com números por cargo, para toda a equipe do grupo. O "Painel geral" saiu.
+- Tráfego e estrategista ganham a parte deles, só com totais. O Implantador vê o andamento de cada
+  empresa cliente em cinco passos.
+
+## 0.7.0 (25/12/2026)
+
+- Cargos no lugar de perfis, com quatro novos: gestor comercial, gestor de tráfego, estrategista e
+  consultor externo, este com data para acabar.
+- Em Acessos, uma pessoa entra em várias empresas de uma vez, e o diretor de cada empresa cuida da
+  própria equipe.
+- Tráfego, estrategista e consultor já entram, mas as telas deles ainda estão em preparação.
 
 ## 0.6.0 (25/12/2026)
 

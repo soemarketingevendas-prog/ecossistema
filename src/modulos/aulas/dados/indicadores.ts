@@ -2,22 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import { dataSP, instanteSP, somarDias } from "@/lib/formato";
+import { lerTudo } from "@/lib/ler-tudo";
 import { VIA } from "@/lib/rotulos";
-
-const PAGINA = 1000;
-
-/** O banco entrega no máximo 1000 linhas por vez. Indicador com linha faltando engana. */
-async function lerTudo<T>(
-  pagina: (de: number, ate: number) => PromiseLike<{ data: T[] | null; error: Error | null }>,
-): Promise<T[]> {
-  const tudo: T[] = [];
-  for (;;) {
-    const { data, error } = await pagina(tudo.length, tudo.length + PAGINA - 1);
-    if (error) throw error;
-    tudo.push(...(data ?? []));
-    if (!data || data.length < PAGINA) return tudo;
-  }
-}
 
 async function ler(dias: number) {
   const agora = new Date();

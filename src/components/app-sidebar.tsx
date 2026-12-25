@@ -16,22 +16,26 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useSair } from "@/hooks/use-sair";
-import { useAcesso, type Perfil } from "@/lib/acesso";
+import { useAcesso, type Empresa, type Perfil } from "@/lib/acesso";
 import { ROTULO_PERFIL, VIA, rotulo } from "@/lib/rotulos";
 import { VERSAO } from "@/lib/versao";
 import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
+import { usaInicio } from "@/modulos/base/regras/inicio";
 import { telasDa } from "@/modulos/crm/regras/menu";
 
-/** Início e painel geral não são de nenhuma empresa: mostram o grupo todo, só para o super. */
+/** Início não é de nenhuma empresa: mostra o grupo todo para a equipe. */
 export const GRUPO = "ecossistema";
-const DO_GRUPO = [
-  { to: "/inicio", rotulo: "Início" },
-  { to: "/geral", rotulo: "Painel geral" },
-] as const;
+const DO_GRUPO = [{ to: "/inicio", rotulo: "Início" }] as const;
 
-export function empresaDoCaminho(path: string): string {
-  if (DO_GRUPO.some((i) => i.to === path)) return GRUPO;
-  return path.startsWith("/marca/") ? decodeURIComponent(path.split("/")[2] ?? "") : VIA;
+const emAcessos = (path: string) => path === "/acessos" || path.startsWith("/acessos/");
+
+export function empresaDoCaminho(path: string, empresas: Empresa[] = []): string {
+  if (path === "/geral" || DO_GRUPO.some((i) => i.to === path)) return GRUPO;
+  if (path.startsWith("/marca/")) return decodeURIComponent(path.split("/")[2] ?? "");
+  if (emAcessos(path) && !empresas.some((e) => e.id === VIA)) {
+    return [...empresas].sort(porOrdemDoGrupo)[0]?.id ?? VIA;
+  }
+  return VIA;
 }
 
 const EQUIPE: Perfil[] = ["admin", "comercial", "suporte", "financeiro"];
@@ -79,14 +83,16 @@ const ITEM =
 
 export function AppSidebar() {
   const acesso = useAcesso();
-  const { email, empresas, pode, perfis, souSuper, temModulo } = acesso;
+  const { email, empresas, pode, perfis, temModulo } = acesso;
   const { setOpenMobile } = useSidebar();
   const navigate = useNavigate();
   const sair = useSair();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const atual = empresaDoCaminho(path);
-  const nome = empresas.find((e) => e.id === atual)?.nome ?? "Ecossistema";
+  const atual = empresaDoCaminho(path, empresas);
+  const empresaAtual = empresas.find((e) => e.id === atual);
+  const nome = empresaAtual?.nome ?? "Ecossistema";
   const meus = perfis(VIA);
+  const temInicio = usaInicio(acesso);
 
   const itens = MENU.filter(
     (i) =>
@@ -97,6 +103,12 @@ export function AppSidebar() {
         : pode(VIA, ...i.perfis)),
   );
   const ordenadas = [...empresas].sort(porOrdemDoGrupo);
+  const opcoesTroca = [
+    ...(temInicio ? [{ v: GRUPO, l: "Ecossistema" }] : []),
+    ...ordenadas.map((e) => ({ v: e.id, l: e.nome })),
+  ];
+  const cargosRodape =
+    atual === GRUPO ? [...new Set(empresas.flatMap((e) => perfis(e.id)))] : perfis(atual);
 
   function trocar(id: string) {
     setOpenMobile(false);
@@ -111,21 +123,18 @@ export function AppSidebar() {
         <span className="text-lg font-semibold tracking-tight text-sidebar-accent-foreground">
           <Logo id={atual} nome={nome} tamanho="barra" />
         </span>
-        {ordenadas.length > 1 && (
+        {opcoesTroca.length > 1 && (
           <Escolha
             rotulo="Trocar de empresa"
             value={atual}
             onChange={trocar}
-            opcoes={[
-              ...(souSuper ? [{ v: GRUPO, l: "Ecossistema" }] : []),
-              ...ordenadas.map((e) => ({ v: e.id, l: e.nome })),
-            ]}
+            opcoes={opcoesTroca}
             className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground"
           />
         )}
       </SidebarHeader>
       <SidebarContent>
-        {atual === GRUPO && souSuper && (
+        {atual === GRUPO && temInicio && (
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
@@ -163,6 +172,15 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
+                {empresaAtual?.tipo === "propria" && pode(atual, "admin") && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={emAcessos(path)} className={ITEM}>
+                      <Link to="/acessos" onClick={() => setOpenMobile(false)}>
+                        Acessos
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -193,9 +211,8 @@ export function AppSidebar() {
         <div className="min-w-0 text-sm">
           <p className="truncate font-medium text-sidebar-accent-foreground">{email}</p>
           <p className="truncate text-xs text-sidebar-foreground/70">
-            {(atual === GRUPO && souSuper ? ["super"] : perfis(atual))
-              .map((p) => rotulo(ROTULO_PERFIL, p))
-              .join(", ") || "Sem perfil nesta empresa"}
+            {cargosRodape.map((p) => rotulo(ROTULO_PERFIL, p)).join(", ") ||
+              "Sem perfil nesta empresa"}
           </p>
         </div>
         <button

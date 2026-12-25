@@ -27,7 +27,7 @@ export function Indicadores() {
           <h2 id="indicadores" className="text-base font-semibold">
             Indicadores
           </h2>
-          {!pode(VIA, "admin", "suporte", "financeiro") && (
+          {!pode(VIA, "admin", "gestor_comercial", "suporte", "financeiro") && (
             <p className="text-sm text-muted-foreground">
               Só os seus atendimentos e os que ainda estão sem responsável.
             </p>

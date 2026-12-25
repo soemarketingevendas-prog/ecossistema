@@ -10,6 +10,11 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `04-dados-ficticios.sql` | Pessoas, aulas e repasses inventados. Nunca rodar em banco real |
 | `05-whatsapp.sql` | O que o serviço do WhatsApp usa: conta técnica, envio sem repetição e espaço de arquivos |
 | `06-reunioes.sql` | Reuniões da agenda comercial: cada um vê as suas, o administrador vê todas |
+| `07-cargos.sql` | Os quatro cargos novos. Rode **sozinho**, antes do `08`: juntos, o banco recusa |
+| `08-regras-dos-cargos.sql` | O que cada cargo novo vê e muda. Precisa do `06-reunioes.sql`, que cria a tabela da agenda |
+| `09-cargos-ficticios.sql` | Uma pessoa inventada por cargo novo. Nunca rodar em banco real |
+| `10-totais.sql` | Contagens para tráfego e estrategista, sem nome nem telefone |
+| `11-implantacao-ficticia.sql` | O Implantador e duas empresas clientes inventadas. Nunca rodar em banco real |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
