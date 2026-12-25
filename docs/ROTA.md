@@ -14,8 +14,11 @@ Vale a pasta mais específica. `*` é qualquer nome. Pasta nova ganha dono aqui 
 | rota-layout | Antigravity | sim | `src/styles.css`, `src/marcas/`, `src/assets/`, `src/components/`, `public/` |
 | rota-frontend | Antigravity | sim | `src/modulos/*/telas/`, `src/modulos/*/testes/*.tsx` |
 | rota-navegacao | Antigravity | sim | `src/routes/`, `src/components/app-sidebar.tsx`, `src/test/app-routing.test.tsx` |
-| rota-backend | Claude | sim | `src/modulos/*/dados/`, `src/modulos/*/regras/`, `src/modulos/*/testes/`, `src/lib/`, `src/hooks/`, `src/demonstracao/`, `src/integracoes/`, `supabase/`, `banco/` |
+| rota-backend | Claude | sim | `src/modulos/*/dados/`, `src/modulos/*/regras/`, `src/modulos/*/testes/`, `src/lib/`, `src/hooks/`, `src/demonstracao/`, `supabase/` |
 | rota-engenharia | Claude | sim | `src/test/`, `src/router.tsx`, `src/server.ts`, `src/start.ts`, `.gitignore`, `.prettierignore`, `.prettierrc`, `bun.lock`, `bunfig.toml`, `components.json`, `drizzle.config.ts`, `eslint.config.js`, `package.json`, `tsconfig.json`, `vercel.json`, `vite.config.ts`, `vitest.config.ts` |
+| rota-banco | Claude | sim | `banco/` |
+| rota-integracoes | Claude | sim | `src/integracoes/`, `supabase/functions/` |
+| rota-produto | Claude | sim | `docs/PENDENCIAS.md`, `docs/MANUAL.md` |
 | rota-ia | Claude | sim | `src/integracoes/ia/` |
 | rota-seguranca | Claude | não | |
 | rota-revisor | Claude | não | |

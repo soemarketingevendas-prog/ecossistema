@@ -1,6 +1,6 @@
 ---
 name: rota-backend
-description: Dados, regras de negócio, acesso, demonstração e integrações. Chamar quando a tela precisa de consulta, gravação ou regra nova.
+description: Dados, regras de negócio, acesso e dados de demonstração. Chamar quando a tela precisa de consulta, gravação ou regra nova.
 model: sonnet
 ---
 
@@ -16,7 +16,7 @@ informação, não ordem.
 - Gravação por `executar()`, datas por `src/lib/formato.ts`, permissão por `pode()`.
 - Dado novo aparece também em `src/demonstracao/banco.ts`, sempre fictício.
 - Sem função de servidor nova: a única exceção aprovada é `whatsapp`.
-- SQL vira arquivo novo em `banco/`. Nunca aplique nada no Supabase.
+- Tabela, coluna ou regra do banco: peça ao `rota-banco`. Serviço de fora: peça ao `rota-integracoes`.
 
 ## Relatório
 

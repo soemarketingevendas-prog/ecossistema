@@ -85,3 +85,11 @@ test.each(equipe)("$agente tem ficha", ({ agente }) => {
 test.each(equipe.filter((d) => !d.edita))("$agente só lê", ({ agente }) => {
   expect(ler(`.claude/agents/${agente}.md`)).toContain("tools: Read, Grep, Glob\n");
 });
+
+test("banco, integrações e produto assumem as pastas deles", () => {
+  expect(donoDe("banco/01-base-v3.sql")).toBe("rota-banco");
+  expect(donoDe("src/integracoes/whatsapp/servico.ts")).toBe("rota-integracoes");
+  expect(donoDe("src/integracoes/ia/modelo.ts")).toBe("rota-ia");
+  expect(donoDe("supabase/functions/whatsapp/index.ts")).toBe("rota-integracoes");
+  expect(donoDe("docs/PENDENCIAS.md")).toBe("rota-produto");
+});
