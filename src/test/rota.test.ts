@@ -75,3 +75,13 @@ test("todo caminho do menu está no mapa", () => {
   expect(caminhos().length).toBeGreaterThan(10);
   expect(caminhos().filter((c) => !mapa.includes(`\`${c}\``))).toEqual([]);
 });
+
+const equipe = donos().filter((d) => d.agente.startsWith("rota-"));
+
+test.each(equipe)("$agente tem ficha", ({ agente }) => {
+  expect(ler(`.claude/agents/${agente}.md`)).toContain(`name: ${agente}\n`);
+});
+
+test.each(equipe.filter((d) => !d.edita))("$agente só lê", ({ agente }) => {
+  expect(ler(`.claude/agents/${agente}.md`)).toContain("tools: Read, Grep, Glob\n");
+});
