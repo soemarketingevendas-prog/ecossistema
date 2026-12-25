@@ -1,7 +1,8 @@
-import { PhoneIncoming, PhoneMissed, PhoneOutgoing } from "lucide-react";
+import { PhoneIncoming, PhoneMissed, PhoneOutgoing, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { Cabecalho, Carregando, Escolha, Falha, Vazio } from "@/components/base";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DEMONSTRACAO } from "@/lib/demonstracao";
 import { fmtDataHora } from "@/lib/formato";
@@ -59,6 +60,12 @@ export function ListaDeLigacoes({ empresa }: { empresa: string }) {
           </Button>
         )}
       </Cabecalho>
+      <Alert className="mb-6 border-amber-300 bg-amber-50 text-amber-950 [&>svg]:text-amber-700">
+        <TriangleAlert className="size-4" />
+        <AlertDescription>
+          Simulado: as ligações ainda não estão ligadas ao serviço.
+        </AlertDescription>
+      </Alert>
       <div className="mb-6 flex gap-2 sm:max-w-md">
         <Escolha
           rotulo="Para quem ligar"
