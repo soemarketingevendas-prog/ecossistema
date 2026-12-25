@@ -10,8 +10,3 @@ export function porOrdemDoGrupo(
   const lugar = (id: string) => (ORDEM.includes(id) ? ORDEM.indexOf(id) : ORDEM.length);
   return lugar(a.id) - lugar(b.id) || a.nome.localeCompare(b.nome);
 }
-
-/** Primeiro dia do mês de uma data (aaaa-mm-dd). */
-export function primeiroDiaDoMes(data: string): string {
-  return `${data.slice(0, 8)}01`;
-}

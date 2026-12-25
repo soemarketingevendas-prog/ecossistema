@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
+import { fireEvent } from "@testing-library/react";
 import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AppSidebar, empresaDoCaminho } from "@/components/app-sidebar";
+import { AppSidebar, GRUPO, empresaDoCaminho } from "@/components/app-sidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AcessoProvider, montarAcesso, type LinhaAcesso, type Perfil } from "@/lib/acesso";
 import { routeTree } from "@/routeTree.gen";
@@ -12,7 +13,7 @@ import { routeTree } from "@/routeTree.gen";
 type EstadoRota = { location: { pathname: string } };
 type LinkProps = ComponentProps<"a"> & { to: string; params?: Record<string, string> };
 
-const rota = vi.hoisted(() => ({ caminho: "/" }));
+const rota = vi.hoisted(() => ({ caminho: "/", navegar: vi.fn() }));
 
 vi.mock("@tanstack/react-router", async (importOriginal) => {
   const atual = await importOriginal<typeof import("@tanstack/react-router")>();
@@ -28,9 +29,44 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
         </a>
       );
     },
-    useNavigate: () => vi.fn(),
+    useNavigate: () => rota.navegar,
     useRouterState: ({ select }: { select: (s: EstadoRota) => unknown }) =>
       select({ location: { pathname: rota.caminho } }),
+  };
+});
+
+vi.mock("@/components/base", async (importOriginal) => {
+  const atual = await importOriginal<typeof import("@/components/base")>();
+  return {
+    ...atual,
+    Escolha: ({
+      value,
+      onChange,
+      opcoes,
+      rotulo,
+      placeholder,
+      disabled,
+    }: {
+      value: string;
+      onChange: (v: string) => void;
+      opcoes: { v: string; l: string }[];
+      rotulo?: string;
+      placeholder?: string;
+      disabled?: boolean;
+    }) => (
+      <select
+        aria-label={rotulo ?? placeholder ?? ""}
+        value={value}
+        disabled={Boolean(disabled)}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {opcoes.map((o) => (
+          <option key={o.v} value={o.v}>
+            {o.l}
+          </option>
+        ))}
+      </select>
+    ),
   };
 });
 
@@ -95,6 +131,7 @@ describe("App routing", () => {
 
 describe("Menu lateral", () => {
   afterEach(async () => {
+    rota.navegar.mockReset();
     if (raiz) {
       const antiga = raiz;
       raiz = null;
@@ -163,5 +200,40 @@ describe("Menu lateral", () => {
     expect(itens).toContain("Pipeline");
     expect(itens).toContain("Conexões");
     expect(itens).not.toContain("Acessos");
+  });
+
+  it("quem tem uma empresa só consegue voltar ao Início", async () => {
+    const linhas = [linha("soe", "SOE", "admin", ["crm", "conversas"])];
+    await abrirMenu("/marca/soe/pipeline", linhas);
+
+    const seletor = document.querySelector<HTMLSelectElement>(
+      'select[aria-label="Trocar de empresa"]',
+    );
+    expect(seletor).not.toBeNull();
+    expect([...seletor!.options].map((o) => o.textContent)).toEqual(["Ecossistema", "SOE"]);
+
+    await act(async () => {
+      fireEvent.change(seletor!, { target: { value: GRUPO } });
+    });
+    expect(rota.navegar).toHaveBeenCalledWith({ to: "/inicio" });
+
+    await abrirMenu("/inicio", linhas);
+    expect(itensMenu()).toEqual([{ rotulo: "Início", href: "/inicio", ativo: true }]);
+    const rodape = document.querySelector('[data-sidebar="footer"]')?.textContent ?? "";
+    expect(rodape).toContain("Diretor da empresa");
+  });
+
+  it("painel geral não aparece mais no menu", async () => {
+    await abrirMenu("/inicio", [
+      linha("via-direta", "Via Direta", "super", ["crm", "aulas"]),
+      linha("soe", "SOE", "super", ["crm", "conversas"]),
+    ]);
+
+    const itens = itensMenu();
+    expect(itens).toEqual([{ rotulo: "Início", href: "/inicio", ativo: true }]);
+    expect(itens.map((i) => i.rotulo)).not.toContain("Painel geral");
+    const rodape = document.querySelector('[data-sidebar="footer"]')?.textContent ?? "";
+    expect(rodape).toContain("Diretor do grupo");
+    expect(rodape).not.toContain("Diretor do grupo, Diretor do grupo");
   });
 });
