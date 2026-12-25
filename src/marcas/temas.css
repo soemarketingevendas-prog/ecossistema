@@ -34,29 +34,29 @@
 }
 
 [data-marca="soe"] {
-  --marca: #c1e700;
-  --marca-texto: #111111;
-  --marca-barra: #111111;
-  --marca-ativo: #c1e700;
-  --marca-ativo-texto: #111111;
+  --marca: #b9e903;
+  --marca-texto: #041a33;
+  --marca-barra: #041a33;
+  --marca-ativo: #b9e903;
+  --marca-ativo-texto: #041a33;
   --marca-logo: #111111;
 }
 
 [data-marca="soe-sales"] {
-  --marca: #1a32f0;
+  --marca: #0832fe;
   --marca-texto: #ffffff;
-  --marca-barra: #0d1440;
-  --marca-ativo: #1a32f0;
+  --marca-barra: #07101d;
+  --marca-ativo: #0832fe;
   --marca-ativo-texto: #ffffff;
   --marca-logo: #ffffff;
 }
 
 [data-marca="studio-ufo"] {
-  --marca: #111111;
+  --marca: #1c2cff;
   --marca-texto: #ffffff;
-  --marca-barra: #111111;
-  --marca-ativo: #ffffff;
-  --marca-ativo-texto: #111111;
+  --marca-barra: #02113a;
+  --marca-ativo: #1c2cff;
+  --marca-ativo-texto: #ffffff;
   --marca-logo: #111111;
 }
 

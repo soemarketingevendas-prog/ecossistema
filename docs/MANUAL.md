@@ -101,6 +101,7 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 - Agenda comercial no CRM: reuniões, tarefas e próximos contatos na mesma semana, com atrasados no
   topo. O vendedor vê a própria; o administrador vê todas e filtra por vendedor.
 - As reuniões ficam na tabela `reunioes` (`banco/06-reunioes.sql`), já no banco de teste.
+- Cores do Studio UFO, da SOE e da SOE Sales ajustadas pelo Instagram oficial de cada uma.
 
 ## 0.5.0 (25/12/2026)
 
