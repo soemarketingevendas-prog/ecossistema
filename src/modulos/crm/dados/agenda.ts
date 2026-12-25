@@ -4,7 +4,6 @@ import { useAcesso } from "@/lib/acesso";
 import { banco, useGravar, useNegociosDa, useTarefasDa } from "@/modulos/crm/dados/empresa";
 import { montarAgenda, type ItemDaAgenda, type Reuniao } from "@/modulos/crm/regras/agenda";
 
-// shortcut: a tabela `reunioes` só existe na demonstração; criar no banco antes de ligar.
 const REUNIAO =
   "id,titulo,contato_id,inicio,fim,responsavel,local,observacao,realizada_em,contato:contatos(nome)";
 

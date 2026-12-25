@@ -85,6 +85,17 @@ await recusa(p.admin.from("integracao_chaves").select("*"), "permission denied")
 await recusa(p.admin.rpc("ler_chave", { p_integracao: crypto.randomUUID() }), "permission denied");
 ok("contato, Pix e documentos só para quem precisa; chaves não saem nem para o administrador");
 
+// WhatsApp: só a conta técnica passa
+for (const perfil of Object.keys(p)) {
+  await recusa(
+    p[perfil].rpc("servidor_whatsapp", { p_acao: "ler_chaves", p: { p_canal: crypto.randomUUID() } }),
+    "Sem permissão",
+  );
+  await recusa(p[perfil].from("contas_servidor").select("*"), "permission denied");
+}
+await recusa(fora.rpc("servidor_whatsapp", { p_acao: "ler_chaves", p: {} }), "permission denied");
+ok("nenhum perfil usa a porta do WhatsApp");
+
 // Remarcação
 const HORA = 3_600_000;
 const futuras = (await certo(p.aluno.rpc("minhas_aulas"))).filter(

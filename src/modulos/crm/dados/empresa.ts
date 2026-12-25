@@ -307,7 +307,16 @@ export async function whatsapp(corpo: AcaoWhatsapp) {
   return { data: data as EstadoWhatsapp | null, error: falha };
 }
 
-const TABELAS = ["negocios", "contatos", "conversas", "mensagens", "ligacoes", "canais", "tarefas"];
+const TABELAS = [
+  "negocios",
+  "contatos",
+  "conversas",
+  "mensagens",
+  "ligacoes",
+  "canais",
+  "tarefas",
+  "reunioes",
+];
 
 /** Atualiza as telas quando algo muda no banco, sem recarregar a página. */
 export function useTempoReal(empresa: string, ligado: boolean) {

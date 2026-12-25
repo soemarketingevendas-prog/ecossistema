@@ -13,8 +13,8 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Repositório único no GitHub | Pronto | |
 | Site de teste na Vercel | Pronto | |
 | Lovable fora do caminho por enquanto | Parcial | Desligar o GitHub no Lovable; até lá, nada entra no `main` |
-| Banco de teste gratuito (Supabase) | Pronto | Falta o complemento do WhatsApp (banco 3.2) |
-| WhatsApp (Orkesio) | Parcial | Serviço pronto; falta o banco 3.2, os segredos, publicar e testar com número real |
+| Banco de teste gratuito (Supabase) | Pronto | Criar a conta técnica do WhatsApp (passos em `banco/README.md`) |
+| WhatsApp (Orkesio) | Parcial | Serviço pronto e banco preparado; falta a chave nova nos segredos do servidor, publicar e testar com número real |
 | E-mail (Resend) | Falta | Conta e domínio |
 | Google Agenda | Falta | Projeto no Google e autorização de cada pessoa |
 | Asaas | Falta | Conta de teste e decidir como o instrutor recebe (ver Decisões) |
@@ -33,7 +33,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Transcrição de áudio | Falta | Entrega 3 cria o botão; o serviço vem depois |
 | Follow-up por WhatsApp e e-mail | Falta | Entrega 3 cria a tela, sem enviar |
 | Entrada automática de leads | Falta | Formulário e anúncios, depois do banco |
-| Agenda da equipe comercial | Parcial | Tela pronta na demonstração; falta criar a tabela `reunioes` no banco e ligar o Google Agenda |
+| Agenda da equipe comercial | Parcial | Funciona com o banco de teste; falta provar a tela com login de vendedor da SOE Sales e ligar o Google Agenda |
 
 ## Etapa 2: Via Direta
 

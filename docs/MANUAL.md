@@ -85,8 +85,6 @@ o diretor da empresa.
   com número real. Na demonstração, tudo é fictício.
 - Ligações: sem ligação com o serviço.
 - Pagamentos: registrados à mão, sem Asaas.
-- Reuniões da agenda comercial: a tabela `reunioes` ainda não existe no banco. A `agendamentos` do
-  banco 3 é de atendimento com profissional e não serve para isso.
 - No modo demonstração, todos os dados são fictícios.
 
 ## Ver como outro cargo (só na demonstração)
@@ -110,6 +108,7 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 - Agenda comercial no CRM: reuniões, tarefas e próximos contatos na mesma semana, com atrasados no
   topo. O vendedor vê a própria; o administrador vê todas e filtra por vendedor.
+- As reuniões ficam na tabela `reunioes` (`banco/06-reunioes.sql`), já no banco de teste.
 
 ## 0.5.0 (25/12/2026)
 

@@ -32,7 +32,7 @@ Google Agenda, lembretes, Meet, apagar reunião, repetição e arrastar.
 
 ## Limites
 
-- As reuniões usam a tabela `reunioes`, que ainda precisa ser criada. A `agendamentos` do banco 3 é de
+- As reuniões usam a tabela `reunioes` (`banco/06-reunioes.sql`). A `agendamentos` do banco 3 é de
   atendimento com profissional: exige contato, só aceita horário futuro dentro do expediente e não
   tem título, responsável nem link.
 - "Só a própria" vale na tela. Quem protege de verdade é a regra do banco.

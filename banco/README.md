@@ -8,6 +8,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `02-regras-do-aluno.sql` | Prazo e taxa configuráveis, pedido de remarcação e trava do repasse |
 | `03-crm-telas.sql` | Ligações e tipo de uso do canal, que as telas do CRM já leem |
 | `04-dados-ficticios.sql` | Pessoas, aulas e repasses inventados. Nunca rodar em banco real |
+| `05-whatsapp.sql` | O que o serviço do WhatsApp usa: conta técnica, envio sem repetição e espaço de arquivos |
+| `06-reunioes.sql` | Reuniões da agenda comercial: cada um vê as suas, o administrador vê todas |
 | `07-cargos.sql` | Os quatro cargos novos. Rode **sozinho**, antes do `08`: juntos, o banco recusa |
 | `08-regras-dos-cargos.sql` | O que cada cargo novo vê e muda. Precisa do `06-reunioes.sql`, que cria a tabela da agenda |
 | `09-cargos-ficticios.sql` | Uma pessoa inventada por cargo novo. Nunca rodar em banco real |
@@ -21,6 +23,18 @@ Crie `.env.local` na raiz (o Git ignora) com `VITE_SUPABASE_URL`, `VITE_SUPABASE
 existem no site publicado.
 
 `node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.
+
+## Conta técnica do WhatsApp
+
+Depois do `05`, crie em **Authentication > Users** um usuário só para o serviço, com senha própria e e-mail
+confirmado. Não dê a ele nenhum acesso de equipe. Depois rode, trocando o e-mail:
+
+```sql
+insert into public.contas_servidor(usuario_id, uso)
+select id, 'whatsapp' from auth.users where email = 'EMAIL_DA_CONTA_TECNICA';
+```
+
+Para desligar na hora: `update public.contas_servidor set ativa = false;`
 
 ## Chaves
 
