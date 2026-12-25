@@ -25,7 +25,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Item | Situação | O que falta |
 | --- | --- | --- |
 | Cinco empresas, cada uma com cor e logo | Pronto | Logos e cores finais |
-| Cargos e permissões | Parcial | Provado em aulas, repasses e dados do instrutor. Falta o CRM e rodar `banco/07`, `08` e `09`, um por vez, no banco de teste |
+| Cargos e permissões | Parcial | Provado no banco de teste (`banco/07` a `09`): cargos novos, prazo do consultor, leads, aulas, repasses e dados do instrutor. Falta provar ali reuniões e tarefas do gestor comercial, e abrir as telas de tráfego, estrategista e consultor |
 | Pipeline com motivo de perda | Pronto | |
 | Alerta de lead parado | Falta | Entrega 3 |
 | Contatos, etiquetas, tarefas e relatórios | Pronto | Só a SOE Sales está ligada |
