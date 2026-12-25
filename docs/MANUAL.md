@@ -79,8 +79,8 @@ conversa nova para o agente aparecer.
   com número real. Na demonstração, tudo é fictício.
 - Ligações: sem ligação com o serviço.
 - Pagamentos: registrados à mão, sem Asaas.
-- Reuniões da agenda comercial: a tabela `reunioes` ainda não existe no banco. A `agendamentos` do
-  banco 3 é de atendimento com profissional e não serve para isso.
+- Agenda comercial: a tabela `reunioes` já está no banco de teste, mas a tela ainda não foi usada com
+  ele. A `agendamentos` do banco 3 é de atendimento com profissional e não serve para isso.
 - No modo demonstração, todos os dados são fictícios.
 
 ## Ver como outro perfil (só na demonstração)

@@ -33,7 +33,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Transcrição de áudio | Falta | Entrega 3 cria o botão; o serviço vem depois |
 | Follow-up por WhatsApp e e-mail | Falta | Entrega 3 cria a tela, sem enviar |
 | Entrada automática de leads | Falta | Formulário e anúncios, depois do banco |
-| Agenda da equipe comercial | Parcial | Tela pronta na demonstração; falta criar a tabela `reunioes` no banco e ligar o Google Agenda |
+| Agenda da equipe comercial | Parcial | Tela pronta na demonstração; tabela já no banco de teste (`banco/06-reunioes.sql`); falta usar a tela com esse banco e ligar o Google Agenda |
 
 ## Etapa 2: Via Direta
 
