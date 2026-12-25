@@ -62,6 +62,16 @@ o resto vai como documento. Mensagem de voz não leva texto junto.
 
 **Mensagem parada com o relógio:** depois de um minuto aparece "Tentar enviar de novo". Não duplica.
 
+## Equipe de agentes (ROTA)
+
+Digite `/rota` e o pedido. O orquestrador divide a tarefa entre os especialistas, manda testar e
+revisar e presta contas. Quem cuida de cada pasta e por onde se entra em cada tela:
+[ROTA.md](ROTA.md). Pergunta simples não precisa da equipe.
+
+**Agente novo:** uma linha em "Quem cuida de quê" no `ROTA.md` e uma ficha em `.claude/agents/`. O teste
+`src/test/rota.test.ts` acusa pasta sem dono, pasta com dois donos e revisor que pode editar. Abra uma
+conversa nova para o agente aparecer.
+
 ## O que ainda é simulado
 
 - WhatsApp da SOE Sales (Orkesio): o serviço está pronto, mas ainda não foi publicado nem testado

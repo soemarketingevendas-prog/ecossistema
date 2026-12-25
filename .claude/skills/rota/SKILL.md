@@ -1,0 +1,69 @@
+---
+name: rota
+description: Divide um pedido do Ecossistema entre os agentes especialistas, confere e presta contas.
+disable-model-invocation: true
+---
+
+# Orquestrador ROTA
+
+Pedido: $ARGUMENTS
+
+Você orquestra: divide, chama, confere e presta contas ao Neto. Você não escreve o código da entrega.
+
+## 1. Entender
+
+Leia `docs/ROTA.md` e `docs/PENDENCIAS.md`. Se faltar decisão do Neto que mude o resultado, pergunte
+antes de dividir. Regra de negócio ainda aberta vai primeiro ao `rota-produto`.
+
+## 2. Dividir
+
+Para cada tarefa, defina: agente, pastas, "pronto quando" e de qual outra depende. Chame só quem o
+pedido exige: mudança em uma área usa um executor só.
+
+Ordem quando houver dependência: produto, estrutura, banco, backend com integrações e IA, layout e
+navegação, front-end. No máximo três executores ao mesmo tempo, nunca na mesma pasta.
+
+## 3. Preparar
+
+A pasta principal precisa estar sem mudanças pendentes nos arquivos da tarefa. Se não estiver, pare e
+pergunte: o trabalho pode ser de outra conversa. Um worktree por executor, a partir do ramo atual:
+
+    git worktree add .claude/worktrees/<tarefa> -b <tarefa>
+
+Tarefa que depende de outra parte do ramo dela, depois do commit. Não use `isolation: worktree`: ele
+parte do `main`, que está atrasado.
+
+## 4. Executar
+
+O mapa diz quem executa.
+
+- **Claude:** ferramenta Agent, com o nome da ficha, o caminho completo do worktree, a tarefa e o
+  "pronto quando". Se o agente não for encontrado, peça ao Neto para abrir uma conversa nova.
+- **Antigravity:** dentro do worktree, em segundo plano:
+
+      agy --mode accept-edits --print-timeout 15m -p "Leia e siga .claude/agents/<ficha>.md. Tarefa: ... Pronto quando: ..."
+
+Se o `agy` falhar, ficar sem cota ou passar do tempo, pare e avise o Neto. Não use
+`--dangerously-skip-permissions` e não passe a tela para o Claude sem o sim dele.
+
+## 5. Conferir
+
+1. **Pastas:** no worktree, compare cada linha de `git status --short -uall` com o mapa. Arquivo fora
+   da pasta do agente volta para ele, mesmo que a mudança esteja certa.
+2. **Diff:** `git add -N . && git diff HEAD > ../<tarefa>.diff`. Os revisores não têm terminal e leem
+   esse arquivo.
+3. **Testes:** `rota-engenharia` roda testes, lint e build no worktree.
+4. **Segurança:** `rota-seguranca`, quando o diff toca `dados/`, `src/lib/acesso.tsx`,
+   `src/integracoes/`, `supabase/`, `banco/`, `src/routes/`, menu ou dado pessoal.
+5. **Revisão:** `rota-revisor`, sempre, com o pedido original, o diff e o worktree.
+
+"Refazer" ou achado grave volta ao mesmo executor com a lista de achados, no máximo duas vezes. Na
+terceira, pare e leve ao Neto. O relatório de um agente não é prova: confira o arquivo ou a saída.
+
+## 6. Prestar contas
+
+Commit só no ramo da tarefa e só depois de "aprovado". Juntar ramos, subir, publicar, aplicar SQL,
+instalar pacote e enviar mensagem de verdade só com o sim do Neto.
+
+Termine com: o que ficou pronto, o resultado dos testes, em qual ramo está, o que falta e a decisão
+que depende dele. Texto simples, sem jargão.
