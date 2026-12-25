@@ -82,6 +82,11 @@ function Conteudo() {
           <span className="truncate text-sm font-semibold">{nome}</span>
         </header>
       )}
+      {import.meta.env["VITE_DEMONSTRACAO"] === "1" && (
+        <p className="bg-accent px-4 py-2 text-center text-sm text-accent-foreground">
+          Demonstração com dados fictícios. Ao recarregar a página, tudo volta ao começo.
+        </p>
+      )}
       <main className="min-w-0 flex-1 p-4 md:p-8">
         <Outlet />
       </main>
