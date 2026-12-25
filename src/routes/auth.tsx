@@ -53,7 +53,7 @@ function Entrar() {
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: "/geral", replace: true });
+      if (data.session) void navigate({ to: "/inicio", replace: true });
     });
   }, [navigate]);
 
@@ -72,7 +72,7 @@ function Entrar() {
       if (modo === "entrar") {
         const { error } = await supabase.auth.signInWithPassword({ email: mail, password: senha });
         if (error) toast.error(traduzir(error.message));
-        else await navigate({ to: "/geral", replace: true });
+        else await navigate({ to: "/inicio", replace: true });
       } else if (modo === "criar") {
         if (senha.length < 8) {
           toast.error("Use pelo menos 8 caracteres na senha.");

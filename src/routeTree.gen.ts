@@ -19,6 +19,7 @@ import { Route as AuthenticatedAulasRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedEncontrarInstrutorRouteImport } from './routes/_authenticated/encontrar-instrutor'
 import { Route as AuthenticatedFunilRouteImport } from './routes/_authenticated/funil'
 import { Route as AuthenticatedGeralRouteImport } from './routes/_authenticated/geral'
+import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedMinhasAulasRouteImport } from './routes/_authenticated/minhas-aulas'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedRepassesRouteImport } from './routes/_authenticated/repasses'
@@ -77,6 +78,11 @@ const AuthenticatedFunilRoute = AuthenticatedFunilRouteImport.update({
 const AuthenticatedGeralRoute = AuthenticatedGeralRouteImport.update({
   id: '/geral',
   path: '/geral',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedInicioRoute = AuthenticatedInicioRouteImport.update({
+  id: '/inicio',
+  path: '/inicio',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMinhasAulasRoute =
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
   '/funil': typeof AuthenticatedFunilRoute
   '/geral': typeof AuthenticatedGeralRoute
+  '/inicio': typeof AuthenticatedInicioRoute
   '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/repasses': typeof AuthenticatedRepassesRoute
@@ -161,6 +168,7 @@ export interface FileRoutesByTo {
   '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
   '/funil': typeof AuthenticatedFunilRoute
   '/geral': typeof AuthenticatedGeralRoute
+  '/inicio': typeof AuthenticatedInicioRoute
   '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/repasses': typeof AuthenticatedRepassesRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/_authenticated/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
   '/_authenticated/funil': typeof AuthenticatedFunilRoute
   '/_authenticated/geral': typeof AuthenticatedGeralRoute
+  '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/repasses': typeof AuthenticatedRepassesRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/encontrar-instrutor'
     | '/funil'
     | '/geral'
+    | '/inicio'
     | '/minhas-aulas'
     | '/painel'
     | '/repasses'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | '/encontrar-instrutor'
     | '/funil'
     | '/geral'
+    | '/inicio'
     | '/minhas-aulas'
     | '/painel'
     | '/repasses'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/_authenticated/encontrar-instrutor'
     | '/_authenticated/funil'
     | '/_authenticated/geral'
+    | '/_authenticated/inicio'
     | '/_authenticated/minhas-aulas'
     | '/_authenticated/painel'
     | '/_authenticated/repasses'
@@ -332,6 +344,13 @@ declare module '@tanstack/react-router' {
       path: '/geral'
       fullPath: '/geral'
       preLoaderRoute: typeof AuthenticatedGeralRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/inicio': {
+      id: '/_authenticated/inicio'
+      path: '/inicio'
+      fullPath: '/inicio'
+      preLoaderRoute: typeof AuthenticatedInicioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/minhas-aulas': {
@@ -423,6 +442,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEncontrarInstrutorRoute: typeof AuthenticatedEncontrarInstrutorRoute
   AuthenticatedFunilRoute: typeof AuthenticatedFunilRoute
   AuthenticatedGeralRoute: typeof AuthenticatedGeralRoute
+  AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedMinhasAulasRoute: typeof AuthenticatedMinhasAulasRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedRepassesRoute: typeof AuthenticatedRepassesRoute
@@ -439,6 +459,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEncontrarInstrutorRoute: AuthenticatedEncontrarInstrutorRoute,
   AuthenticatedFunilRoute: AuthenticatedFunilRoute,
   AuthenticatedGeralRoute: AuthenticatedGeralRoute,
+  AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedMinhasAulasRoute: AuthenticatedMinhasAulasRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedRepassesRoute: AuthenticatedRepassesRoute,

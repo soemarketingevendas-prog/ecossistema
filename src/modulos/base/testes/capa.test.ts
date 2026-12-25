@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { coresDaFaixa, porOrdemDoGrupo, primeiroDiaDoMes } from "@/modulos/base/regras/capa";
+import {
+  corDaMarca,
+  coresDaFaixa,
+  porOrdemDoGrupo,
+  primeiroDiaDoMes,
+} from "@/modulos/base/regras/capa";
 
 describe("capa do Ecossistema", () => {
   it("usa as cores que o banco guarda para a marca", () => {
@@ -17,6 +22,10 @@ describe("capa do Ecossistema", () => {
       destaque: "#ffffff",
       texto: "#111111",
     });
+  });
+  it("mantém a marca preta no fundo claro e não quebra sem cor", () => {
+    expect(corDaMarca({ cor_destaque: "#111111" })).toBe("#111111");
+    expect(corDaMarca(null)).toBe(corDaMarca({ cor_destaque: "verde" }));
   });
   it("não quebra com cor faltando ou errada", () => {
     const padrao = coresDaFaixa(null);

@@ -40,7 +40,7 @@ function NovaSenha() {
       return;
     }
     toast.success("Senha alterada.");
-    await navigate({ to: "/geral", replace: true });
+    await navigate({ to: "/inicio", replace: true });
   }
 
   return (
