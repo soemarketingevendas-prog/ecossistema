@@ -1,0 +1,53 @@
+# ROTA: quem cuida de quê e por onde se entra
+
+Plano base da equipe de agentes do Ecossistema. Para usar: `/rota` e o pedido.
+`src/test/rota.test.ts` confere este mapa: pasta sem dono, pasta com dois donos ou tela do menu fora
+daqui fazem o teste falhar.
+
+## Quem cuida de quê
+
+Vale a pasta mais específica. `*` é qualquer nome. Pasta nova ganha dono aqui antes de ser criada.
+
+| Agente | Executa | Edita | Pastas |
+| --- | --- | --- | --- |
+| rota-estrutura | Claude | sim | `AGENTS.md`, `README.md`, `docs/`, `.claude/` |
+| rota-layout | Antigravity | sim | `src/styles.css`, `src/marcas/`, `src/assets/`, `src/components/`, `public/` |
+| rota-frontend | Antigravity | sim | `src/modulos/*/telas/`, `src/modulos/*/testes/*.tsx` |
+| rota-navegacao | Antigravity | sim | `src/routes/`, `src/components/app-sidebar.tsx`, `src/test/app-routing.test.tsx` |
+| rota-backend | Claude | sim | `src/modulos/*/dados/`, `src/modulos/*/regras/`, `src/modulos/*/testes/`, `src/lib/`, `src/hooks/`, `src/demonstracao/`, `src/integracoes/`, `supabase/`, `banco/` |
+| rota-engenharia | Claude | sim | `src/test/`, `src/router.tsx`, `src/server.ts`, `src/start.ts`, `.gitignore`, `.prettierignore`, `.prettierrc`, `bun.lock`, `bunfig.toml`, `components.json`, `drizzle.config.ts`, `eslint.config.js`, `package.json`, `tsconfig.json`, `vercel.json`, `vite.config.ts`, `vitest.config.ts` |
+| rota-ia | Claude | sim | `src/integracoes/ia/` |
+| rota-seguranca | Claude | não | |
+| rota-revisor | Claude | não | |
+| ninguém | | não | `.env`, `drizzle/`, `supabase/migrations/`, `src/integrations/`, `src/routeTree.gen.ts` |
+
+## Acessos e caminhos
+
+Isto só mostra ou esconde menus. Quem protege os dados é o banco.
+O perfil `super` vê as telas das empresas do grupo, menos "Minhas aulas". Sem linha na tabela
+`acessos`, a pessoa entra e vê só o aviso de acesso não liberado.
+
+| Tela | Endereço | Perfis | Módulo |
+| --- | --- | --- | --- |
+| **Grupo** | | | |
+| Início | `/inicio` | super | |
+| Painel geral | `/geral` | super | |
+| **Via Direta** | | | |
+| Painel da central | `/painel` | admin, comercial, suporte, financeiro | |
+| Funil comercial | `/funil` | admin, comercial, suporte | crm |
+| Encontrar instrutor | `/encontrar-instrutor` | admin, comercial, suporte | aulas |
+| Vendas | `/vendas` | admin, comercial, suporte, financeiro | aulas |
+| Agenda do instrutor | `/agenda` | admin, comercial, suporte, instrutor | aulas |
+| Aulas e validação | `/aulas` | admin, comercial, suporte, financeiro | aulas |
+| Minhas aulas | `/minhas-aulas` | instrutor, aluno | aulas |
+| Repasses | `/repasses` | admin, financeiro, instrutor | aulas |
+| Cadastro de instrutor | `/instrutores` | admin, comercial, suporte, financeiro | aulas |
+| Acessos | `/acessos` | admin | |
+| **Demais empresas** | | | |
+| Pipeline | `/marca/<empresa>/pipeline` | admin, comercial, suporte | crm |
+| Inbox | `/marca/<empresa>/inbox` | admin, comercial, suporte, financeiro | conversas |
+| Ligações | `/marca/<empresa>/ligacoes` | admin, comercial, suporte, financeiro | conversas |
+| Contatos | `/marca/<empresa>/contatos` | admin, comercial, suporte, financeiro | crm |
+| Tarefas | `/marca/<empresa>/tarefas` | admin, comercial, suporte, financeiro | crm |
+| Relatórios | `/marca/<empresa>/relatorios` | admin | crm |
+| Conexões | `/marca/<empresa>/conexoes` | admin | conversas |

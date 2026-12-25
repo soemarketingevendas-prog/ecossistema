@@ -45,3 +45,4 @@ use the editor.
 - A screen that needs new data or a new rule: Antigravity describes what it needs and stops; it does not write the query or rule itself.
 - Each agent works on its own branch in its own git worktree, never in a folder where the other has uncommitted changes. Why: two agents editing one folder overwrite each other.
 - No commit to `main`, push or publish unless the user asks. Never read or print `.env`.
+- Folder-by-folder ownership and the specialist agents are in `docs/ROTA.md`. A new folder gets an owner there first.
