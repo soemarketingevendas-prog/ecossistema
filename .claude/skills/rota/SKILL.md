@@ -41,9 +41,10 @@ O mapa diz quem executa.
   "pronto quando". Se o agente não for encontrado, peça ao Neto para abrir uma conversa nova.
 - **Antigravity:** dentro do worktree, em segundo plano:
 
-      agy --mode accept-edits --print-timeout 15m -p "Leia e siga .claude/agents/<ficha>.md. Tarefa: ... Pronto quando: ..."
+      agy --mode accept-edits --print-timeout 15m -p "Leia e siga .claude/agents/<ficha>.md. Trabalhe só nesta pasta. Não use o terminal: só leia, busque e edite arquivos. Tarefa: ... Pronto quando: ..."
 
-Se o `agy` falhar, ficar sem cota ou passar do tempo, pare e avise o Neto. Não use
+Sem o aviso do terminal, ele é barrado e sai sem fazer nada. Se o `agy` falhar, ficar sem cota ou passar
+do tempo (termina com erro e pode deixar edição pela metade), pare e avise o Neto. Não use
 `--dangerously-skip-permissions` e não passe a tela para o Claude sem o sim dele.
 
 ## 5. Conferir
@@ -52,7 +53,8 @@ Se o `agy` falhar, ficar sem cota ou passar do tempo, pare e avise o Neto. Não 
    da pasta do agente volta para ele, mesmo que a mudança esteja certa.
 2. **Diff:** `git add -N . && git diff HEAD > ../<tarefa>.diff`. Os revisores não têm terminal e leem
    esse arquivo.
-3. **Testes:** `rota-engenharia` roda testes, lint e build no worktree.
+3. **Testes:** `rota-engenharia` roda testes, lint e build no worktree, e prova que o teste novo falha sem a
+   mudança: o Antigravity não roda testes.
 4. **Segurança:** `rota-seguranca`, quando o diff toca `dados/`, `src/lib/acesso.tsx`,
    `src/integracoes/`, `supabase/`, `banco/`, `src/routes/`, menu ou dado pessoal.
 5. **Revisão:** `rota-revisor`, sempre, com o pedido original, o diff e o worktree.
