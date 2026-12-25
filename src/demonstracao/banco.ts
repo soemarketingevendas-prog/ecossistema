@@ -503,6 +503,29 @@ const tarefas: Linha[] = (
   criado_em: iso(-3),
 }));
 
+// título, cliente, dia a partir da segunda, hora, responsável, local
+const agendamentos: Linha[] = (
+  [
+    ["Diagnóstico", 5, 0, 9, EU, "https://meet.google.com/demonstracao"],
+    ["Apresentação da proposta", 6, 2, 11, VENDEDORES[0]!, "https://meet.google.com/demonstracao"],
+    ["Visita ao cliente", 10, 3, 14, EU, "Rua Fictícia, 100"],
+    ["Fechamento", 8, 4, 15, VENDEDORES[1]!, null],
+  ] as [string, number, number, number, string, string | null][]
+).map(([titulo, c, dia, hora, responsavel, local], n) => ({
+  id: `ag${n}`,
+  empresa_id: S_,
+  titulo,
+  contato_id: `sc${c}`,
+  contato: contatoDa(c),
+  inicio: iso(segundaAtual + dia, hora),
+  fim: maisHora(iso(segundaAtual + dia, hora)),
+  responsavel,
+  local,
+  observacao: null,
+  realizada_em: null,
+  criado_em: iso(-3),
+}));
+
 /** Faz o papel do "tempo real" do banco: avisa a tela quando algo muda. */
 const ouvintes = new Map<Linha, () => void>();
 const avisar = () => ouvintes.forEach((f) => f());
@@ -578,6 +601,7 @@ const tabelas: Record<string, Linha[]> = {
   mensagens,
   ligacoes,
   tarefas,
+  agendamentos,
   funis: [
     {
       id: "f1",
@@ -676,14 +700,19 @@ const empresas = [
 ];
 const funcoes: Record<string, (p: Linha) => unknown> = {
   minhas_empresas: () =>
-    (PERFIL === "super" ? empresas : empresas.slice(0, 1)).map(([empresa_id, nome]) => ({
-      empresa_id,
-      nome,
-      tipo: "propria",
-      perfil: PERFIL,
-      marca: null,
-      modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? [],
-    })),
+    empresas
+      .filter(
+        ([id]) =>
+          PERFIL === "super" || id === V || (id === S_ && ["admin", "comercial"].includes(PERFIL)),
+      )
+      .map(([empresa_id, nome]) => ({
+        empresa_id,
+        nome,
+        tipo: "propria",
+        perfil: PERFIL,
+        marca: null,
+        modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? [],
+      })),
   instrutores_com_pendencia: () => instrutores.slice(3).map((i) => ({ instrutor_id: i["id"] })),
   pendencias_instrutor: (p) =>
     Number(String(p["p"]).slice(1)) < 3
@@ -849,6 +878,7 @@ function consulta(tabela: string) {
     "etiquetas",
     "contato_etiquetas",
     "tarefas",
+    "agendamentos",
     "canais",
     "mensagens",
     "negocio_historico",
@@ -875,6 +905,8 @@ function consulta(tabela: string) {
       for (const l of linhas) {
         const antes = l["etapa"];
         Object.assign(l, corpo);
+        if ("contato_id" in corpo)
+          l["contato"] = contatos.find((c) => c["id"] === corpo.contato_id) ?? null;
         if (tabela === "negocios" && corpo.etapa_id) {
           const e = etapas.find((x) => x["id"] === corpo.etapa_id)!;
           l["etapa"] = e;

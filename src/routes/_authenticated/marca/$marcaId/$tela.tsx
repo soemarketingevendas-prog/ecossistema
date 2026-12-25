@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SemPermissao } from "@/components/base";
 import { useAcesso } from "@/lib/acesso";
 import { telasDa } from "@/modulos/crm/regras/menu";
+import { Agenda } from "@/modulos/crm/telas/empresa/agenda";
 import { Conexoes } from "@/modulos/crm/telas/empresa/conexoes";
 import { Contatos } from "@/modulos/crm/telas/empresa/contatos";
 import { Inbox } from "@/modulos/crm/telas/empresa/inbox";
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/_authenticated/marca/$marcaId/$tela")({
 const TELAS: Record<string, (p: { empresa: string }) => React.ReactNode> = {
   pipeline: Pipeline,
   contatos: Contatos,
+  agenda: Agenda,
   tarefas: Tarefas,
   relatorios: Relatorios,
   ligacoes: ListaDeLigacoes,

@@ -9,6 +9,7 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
   { tela: "inbox", rotulo: "Inbox", modulo: "conversas", perfis: EQUIPE },
   { tela: "ligacoes", rotulo: "Ligações", modulo: "conversas", perfis: EQUIPE },
   { tela: "contatos", rotulo: "Contatos", modulo: "crm", perfis: EQUIPE },
+  { tela: "agenda", rotulo: "Agenda", modulo: "crm", perfis: VENDAS },
   { tela: "tarefas", rotulo: "Tarefas", modulo: "crm", perfis: EQUIPE },
   { tela: "relatorios", rotulo: "Relatórios", modulo: "crm", perfis: ["admin"] },
   { tela: "conexoes", rotulo: "Conexões", modulo: "conversas", perfis: ["admin"] },
