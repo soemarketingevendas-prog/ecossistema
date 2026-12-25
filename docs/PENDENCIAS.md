@@ -4,7 +4,7 @@ Base: páginas 1 a 15 do dossiê "ROTA - Ecossistema Matias" (22/12/2026) e a es
 25/12/2026. Atualizado a cada entrega; o resumo diário em PDF sai daqui e do histórico do Git.
 
 Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parcial** tem parte feita.
-**Falta** não começou. Nada foi testado ainda com banco de verdade.
+**Falta** não começou. Só a parte de aulas da Via Direta foi provada com banco de verdade.
 
 ## Etapa 0: contas e conexões
 
@@ -13,11 +13,11 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Repositório único no GitHub | Pronto | |
 | Site de teste na Vercel | Pronto | |
 | Lovable fora do caminho por enquanto | Parcial | Desligar o GitHub no Lovable; até lá, nada entra no `main` |
-| Banco de teste gratuito (Supabase) | Falta | Criar o projeto e enviar o arquivo do banco 3.2 |
-| WhatsApp (Orkesio) | Parcial | Serviço pronto; falta o banco 3.2, os segredos, publicar e testar com número real |
+| Banco de teste gratuito (Supabase) | Pronto | Criar a conta técnica do WhatsApp (passos em `banco/README.md`) |
+| WhatsApp (Orkesio) | Parcial | Serviço pronto e banco preparado; falta a chave nova nos segredos do servidor, publicar e testar com número real |
 | E-mail (Resend) | Falta | Conta e domínio |
 | Google Agenda | Falta | Projeto no Google e autorização de cada pessoa |
-| Asaas | Falta | Conta e ambiente de teste |
+| Asaas | Falta | Conta de teste e decidir como o instrutor recebe (ver Decisões) |
 | Domínio de cada empresa | Falta | Definir os endereços |
 
 ## Etapa 1: base e CRM
@@ -25,7 +25,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Item | Situação | O que falta |
 | --- | --- | --- |
 | Cinco empresas, cada uma com cor e logo | Pronto | Logos e cores finais |
-| Perfis e permissões | Parcial | Provar com logins reais no banco de teste |
+| Perfis e permissões | Parcial | Provado em aulas, repasses e dados do instrutor; falta o CRM |
 | Pipeline com motivo de perda | Pronto | |
 | Alerta de lead parado | Falta | Entrega 3 |
 | Contatos, etiquetas, tarefas e relatórios | Pronto | Só a SOE Sales está ligada |
@@ -33,7 +33,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Transcrição de áudio | Falta | Entrega 3 cria o botão; o serviço vem depois |
 | Follow-up por WhatsApp e e-mail | Falta | Entrega 3 cria a tela, sem enviar |
 | Entrada automática de leads | Falta | Formulário e anúncios, depois do banco |
-| Agenda da equipe comercial | Parcial | Tela pronta na demonstração; tabela já no banco de teste (`banco/06-reunioes.sql`); falta usar a tela com esse banco e ligar o Google Agenda |
+| Agenda da equipe comercial | Parcial | Funciona com o banco de teste; falta provar a tela com login de vendedor da SOE Sales e ligar o Google Agenda |
 
 ## Etapa 2: Via Direta
 
@@ -44,9 +44,11 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Cadastro de autoescolas parceiras | Falta | Definir as regras com o Matias |
 | Venda de pacotes 2, 5 e 10 | Pronto | |
 | Agenda do instrutor, que ele mesmo edita | Pronto | |
-| Aluno vê, valida e cancela as próprias aulas | Pronto | Remarcar sozinho não existe: a central propõe |
+| Aluno vê, valida e cancela as próprias aulas | Pronto | |
+| Aluno pede outro horário; instrutor ou central responde | Pronto | Avisar por WhatsApp ou e-mail |
+| Prazo de cancelamento e cobrança da aula, configuráveis | Pronto | Advogado validar o texto |
 | Validação pelos dois lados | Pronto | |
-| Repasse bloqueado sem as duas validações | Parcial | A trava está só na tela; falta no banco |
+| Repasse bloqueado sem as duas validações | Pronto | |
 | Documentos, termos e convite do instrutor | Falta | Textos do advogado |
 | Código de início e fim da aula | Falta | Decisão pendente |
 | Entrada do aluno por código no e-mail | Falta | Depende do banco e do e-mail |
@@ -75,7 +77,12 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 ## Decisões que dependem do Matias, do Daniel ou do advogado
 
 - Quem recebe quando a aula é cancelada em cima da hora.
-- Regra de reembolso.
+- Regra de reembolso e taxa de cancelamento. Pontos para o advogado: compra a distância pode ser desfeita
+  em 7 dias com devolução total (CDC, art. 49); cláusula que tira o reembolso ou pesa demais no
+  consumidor pode ser nula (CDC, art. 51); a regra tem de aparecer com destaque antes da compra
+  (Decreto 7.962/2013). O sistema não cobra taxa em dinheiro: só tira a aula do saldo.
+- Asaas: dividir o valor na venda (split) ou receber tudo e pagar o instrutor por Pix depois da
+  validação. O split acontece quando o pagamento é confirmado, antes das aulas.
 - Como entram as autoescolas parceiras.
 - Se haverá código para iniciar a aula.
 - Aprovação na Senatran.

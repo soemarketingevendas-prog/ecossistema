@@ -8,6 +8,7 @@ import {
   consomeAoCancelar,
   estadoNaAgenda,
   grupoDaAula,
+  podeRemarcar,
   saldo,
   situacaoDaAula,
   validadaPelosDois,
@@ -74,16 +75,19 @@ describe("aulas para resolver", () => {
     expect(situacaoDaAula(a, ["instrutor"], agora)).toBe("Falta o aluno validar.");
     expect(situacaoDaAula(a, [], agora)).toBe("Falta o aluno e o instrutor validar.");
   });
-  it("regra de 24 horas vale só para aula confirmada", () => {
-    expect(consomeAoCancelar({ status: "confirmada", inicio: "2026-12-29T12:59:00Z" }, agora)).toBe(
-      true,
-    );
-    expect(consomeAoCancelar({ status: "confirmada", inicio: "2026-12-29T13:00:00Z" }, agora)).toBe(
-      false,
-    );
-    expect(consomeAoCancelar({ status: "agendada", inicio: "2026-12-28T14:00:00Z" }, agora)).toBe(
-      false,
-    );
+  it("cancelar e remarcar seguem o prazo configurado", () => {
+    const regras = { prazo_cancelar_horas: 24, prazo_remarcar_horas: 48, tardia_consome: true };
+    const a = (status: string, inicio: string) => ({ status, inicio });
+    const dentro = a("confirmada", "2026-12-29T13:00:00Z");
+    const tarde = a("confirmada", "2026-12-29T12:59:00Z");
+    expect(consomeAoCancelar(dentro, regras, agora)).toBe(false);
+    expect(consomeAoCancelar(tarde, regras, agora)).toBe(true);
+    expect(consomeAoCancelar(tarde, { ...regras, tardia_consome: false }, agora)).toBe(false);
+    expect(consomeAoCancelar(a("agendada", "2026-12-28T14:00:00Z"), regras, agora)).toBe(false);
+    expect(podeRemarcar(a("confirmada", "2026-12-30T13:00:00Z"), regras, agora)).toBe(true);
+    expect(podeRemarcar(dentro, regras, agora)).toBe(false);
+    expect(podeRemarcar(a("agendada", "2026-12-28T14:00:00Z"), regras, agora)).toBe(true);
+    expect(podeRemarcar(a("agendada", "2026-12-28T12:00:00Z"), regras, agora)).toBe(false);
   });
 });
 

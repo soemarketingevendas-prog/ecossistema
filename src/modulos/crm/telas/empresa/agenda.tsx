@@ -105,7 +105,7 @@ export function Agenda({ empresa }: { empresa: string }) {
             </section>
           )}
 
-          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-7">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             {dias.map(({ dia, itens: doDia }) => {
               const ehHoje = dia === hoje;
               return (
@@ -191,11 +191,9 @@ function CartaoItem({
         <span>{ROTULO_TIPO[item.tipo]}</span>
         {atraso && <span>{atraso}</span>}
       </span>
-      <span className="block break-words [overflow-wrap:anywhere] font-medium">{item.titulo}</span>
+      <span className="block [overflow-wrap:anywhere] font-medium">{item.titulo}</span>
       {item.contato && item.contato.trim() !== item.titulo.trim() && (
-        <span className="block break-words [overflow-wrap:anywhere] opacity-80">
-          {item.contato}
-        </span>
+        <span className="block [overflow-wrap:anywhere] opacity-80">{item.contato}</span>
       )}
     </button>
   );

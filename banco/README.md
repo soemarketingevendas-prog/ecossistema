@@ -1,0 +1,39 @@
+# Banco de teste (Supabase)
+
+Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é o banco do Lovable.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `01-base-v3.sql` | A base v3 do Neto, para um banco vazio |
+| `02-regras-do-aluno.sql` | Prazo e taxa configuráveis, pedido de remarcação e trava do repasse |
+| `03-crm-telas.sql` | Ligações e tipo de uso do canal, que as telas do CRM já leem |
+| `04-dados-ficticios.sql` | Pessoas, aulas e repasses inventados. Nunca rodar em banco real |
+| `05-whatsapp.sql` | O que o serviço do WhatsApp usa: conta técnica, envio sem repetição e espaço de arquivos |
+| `06-reunioes.sql` | Reuniões da agenda comercial: cada um vê as suas, o administrador vê todas |
+
+Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
+
+## Testar no computador
+
+Crie `.env.local` na raiz (o Git ignora) com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e
+`VITE_TESTE_SENHA`. Rode `npm run dev` e abra `/auth`: aparece um botão por perfil. Esses botões não
+existem no site publicado.
+
+`node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.
+
+## Conta técnica do WhatsApp
+
+Depois do `05`, crie em **Authentication > Users** um usuário só para o serviço, com senha própria e e-mail
+confirmado. Não dê a ele nenhum acesso de equipe. Depois rode, trocando o e-mail:
+
+```sql
+insert into public.contas_servidor(usuario_id, uso)
+select id, 'whatsapp' from auth.users where email = 'EMAIL_DA_CONTA_TECNICA';
+```
+
+Para desligar na hora: `update public.contas_servidor set ativa = false;`
+
+## Chaves
+
+A chave `publishable` pode ficar no navegador: quem protege são as regras de acesso. Chave do Asaas, do
+Orkesio e a `secret` do Supabase ficam só em **Edge Functions > Secrets**, no painel do Supabase.
