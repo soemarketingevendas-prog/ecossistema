@@ -7,13 +7,16 @@ declare tudo boolean := public.pode_mod(p_empresa,'crm','estrategista'); begin
   if p_de is null or p_ate is null or p_ate<=p_de then raise exception 'Informe o período'; end if;
   -- Janela curta ou hora quebrada isolaria uma pessoa. Origem é texto livre: a que só um contato tem vira 'Outras'.
   if p_ate-p_de<interval '7 days' or p_de<>date_trunc('day',p_de,'America/Sao_Paulo') or p_ate<>date_trunc('day',p_ate,'America/Sao_Paulo') then raise exception 'Use dias inteiros, no mínimo 7'; end if;
-  return query with l as (
+  -- Prospecção fica fora: lá "Qualificado" fecha como ganho, mas não é venda.
+  return query with n as (
+    select g.* from public.negocios g join public.funis f on f.id=g.funil_id where g.empresa_id=p_empresa and f.modelo is distinct from 'prospeccao'
+  ), l as (
     select n.id, n.situacao, n.criado_em, n.proximo_contato, case when coalesce(trim(c.origem),'')='' then 'Sem origem' when (select count(*) from public.contatos o where o.empresa_id=p_empresa and trim(o.origem)=trim(c.origem))>1 then trim(c.origem) else 'Outras' end origem, e.nome etapa, e.ordem,
       greatest(n.criado_em, n.etapa_desde, (select max(h.criado_em) from public.negocio_historico h where h.negocio_id=n.id)) ultimo
-    from public.negocios n join public.contatos c on c.id=n.contato_id join public.funil_etapas e on e.id=n.etapa_id where n.empresa_id=p_empresa
+    from n join public.contatos c on c.id=n.contato_id join public.funil_etapas e on e.id=n.etapa_id
   ), v as (
     select p.negocio_id, p.preco_total preco, p.pago_em em from public.pacotes p where p.empresa_id=p_empresa and p.status='pago' and public.modulo_ligado(p_empresa,'aulas')
-    union all select n.id, n.valor, n.fechado_em from public.negocios n where n.empresa_id=p_empresa and n.situacao='ganho' and not public.modulo_ligado(p_empresa,'aulas')
+    union all select n.id, n.valor, n.fechado_em from n where n.situacao='ganho' and not public.modulo_ligado(p_empresa,'aulas')
   ), novos as (select * from l where l.criado_em>=p_de and l.criado_em<p_ate), r as (
     select 'leads' g, '' n, count(*) t, null::numeric s from novos
     union all select 'origem', novos.origem, count(*), null from novos group by novos.origem

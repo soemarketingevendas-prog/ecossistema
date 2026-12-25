@@ -770,7 +770,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
   totais_da_empresa: (p) => {
     const da = (l: Linha) => l["empresa_id"] === p["p_empresa"];
     const no = (em: string | null) => em !== null && em >= p["p_de"] && em < p["p_ate"];
-    const todos = negocios.filter(da);
+    const todos = negocios.filter((n) => da(n) && n["funil_id"] !== "sp");
     const novos = todos.filter((n) => no(n["criado_em"]));
     const vendas =
       p["p_empresa"] === V
@@ -1138,6 +1138,9 @@ function consulta(tabela: string) {
         T.push(nova);
         return nova;
       });
+    if (tabela === "negocios")
+      for (const l of linhas)
+        l["funil"] = tabelas["funis"]!.find((f) => f["id"] === l["funil_id"]) ?? null;
     if (tabela === "funis")
       for (const l of linhas) l["funil_etapas"] = etapas.filter((e) => e["funil_id"] === l["id"]);
     if (tabela === "contatos" || tabela === "negocios" || tabela === "conversas")
@@ -1157,7 +1160,7 @@ function consulta(tabela: string) {
           l[lado] = mensagens
             .filter((m) => m["conversa_id"] === l["id"] && m["direcao"] === lado)
             .sort((a, b) => (a["criado_em"] < b["criado_em"] ? -1 : 1))
-            .slice(0, 1);
+            .slice(0, 20);
     if (acao) avisar();
     for (const [c, asc] of [...ordens].reverse())
       linhas.sort((a, b) => (a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (asc ? 1 : -1));

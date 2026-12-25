@@ -306,12 +306,13 @@ await certo(
     .eq("entrada.direcao", "entrada")
     .eq("saida.direcao", "saida")
     .order("criado_em", { referencedTable: "entrada" })
-    .limit(1, { referencedTable: "entrada" }),
+    .limit(1, { referencedTable: "entrada" })
+    .limit(20, { referencedTable: "saida" }),
 );
 await certo(
   p.admin
     .from("negocios")
-    .select("id,negocio_historico(criado_em)")
+    .select("id,funil:funis(modelo),negocio_historico(criado_em)")
     .or(`situacao.eq.aberto,criado_em.gte."${de}"`)
     .order("criado_em", { referencedTable: "negocio_historico", ascending: false })
     .limit(1, { referencedTable: "negocio_historico" }),

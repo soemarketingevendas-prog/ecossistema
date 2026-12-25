@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAcesso, type Acesso, type Empresa } from "@/lib/acesso";
 import { fmtData, fmtDataHora } from "@/lib/formato";
 import { lerTudo } from "@/lib/ler-tudo";
+import { ROTULO_REPASSE, rotulo } from "@/lib/rotulos";
 import { fmtReais } from "@/lib/semana";
 import { grupoDaAula } from "@/modulos/aulas/regras/aulas";
 import { fmtDuracao } from "@/modulos/aulas/regras/indicadores";
@@ -102,9 +103,14 @@ async function lerTotais(empresa: string, de: Date, ate: Date): Promise<Totais> 
   };
 }
 
+/** Na prospecção, "Qualificado" não é venda: quem avança vira lead no funil de vendas. */
+type Funil = { modelo: string | null } | null;
+const deVenda = (l: { funil?: Funil }) => l.funil?.modelo !== "prospeccao";
+
 interface LinhaLead extends Omit<Lead, "nome" | "origem" | "etapa" | "ordem" | "ultimo_registro"> {
   contato: { nome: string; origem: string | null } | null;
   etapa: { nome: string; ordem: number } | null;
+  funil?: Funil;
   negocio_historico: { criado_em: string }[];
 }
 
@@ -143,17 +149,18 @@ async function lerLinhas(e: Empresa, a: Acesso, p: Periodo): Promise<Leitura> {
       valor: number;
       fechado_em: string;
       contato: Nome | null;
+      funil?: Funil;
     }>((de, ate) => {
       const q = banco
         .from("negocios")
-        .select("id,valor,fechado_em,contato:contatos(nome)")
+        .select("id,valor,fechado_em,contato:contatos(nome),funil:funis(modelo)")
         .eq("empresa_id", e.id)
         .eq("situacao", "ganho")
         .gte("fechado_em", desde)
         .order("id");
       return (meu ? q.eq("responsavel", meu) : q).range(de, ate) as never;
     });
-    return l.map((v) => venda(v.id, v.valor, v.fechado_em, v.contato));
+    return l.filter(deVenda).map((v) => venda(v.id, v.valor, v.fechado_em, v.contato));
   };
   const [leads, vendas, reunioes] = await Promise.all([
     lerTudo<LinhaLead>((de, ate) => {
@@ -161,7 +168,8 @@ async function lerLinhas(e: Empresa, a: Acesso, p: Periodo): Promise<Leitura> {
         .from("negocios")
         .select(
           `id,criado_em,situacao,responsavel,etapa_desde,proximo_contato,
-           contato:contatos(nome,origem),etapa:funil_etapas(nome,ordem),negocio_historico(criado_em)`,
+           contato:contatos(nome,origem),etapa:funil_etapas(nome,ordem),
+           funil:funis(modelo),negocio_historico(criado_em)`,
         )
         .eq("empresa_id", e.id)
         .or(`situacao.eq.aberto,criado_em.gte."${desde}"`)
@@ -186,7 +194,7 @@ async function lerLinhas(e: Empresa, a: Acesso, p: Periodo): Promise<Leitura> {
   return {
     vendas,
     reunioes: reunioes.filter((r) => noPeriodo(r.inicio, p.de, p.ate)),
-    leads: leads.map(({ contato, etapa, negocio_historico, ...l }) => ({
+    leads: leads.filter(deVenda).map(({ contato, etapa, funil: _, negocio_historico, ...l }) => ({
       ...l,
       nome: contato?.nome ?? "Sem nome",
       origem: contato?.origem ?? null,
@@ -271,7 +279,7 @@ function comercial(partes: DaEmpresa[], p: Periodo): Conteudo {
         "parados",
         "Leads parados",
         t.parados,
-        "sem contato há 5 dias ou mais",
+        "sem anotação nem mudança de etapa há 5 dias",
         itens(leads.filter((l) => parado(l, p.ate)).map(doLead)),
       ),
       numero(
@@ -289,7 +297,7 @@ function comercial(partes: DaEmpresa[], p: Periodo): Conteudo {
       ),
     ],
     barras: [
-      { titulo: "Onde os leads estão", linhas: t.etapas },
+      { titulo: "Onde estão os leads que chegaram no período", linhas: t.etapas },
       ...(varias
         ? [
             {
@@ -397,10 +405,7 @@ async function financeiro(empresas: Empresa[], p: Periodo): Promise<Conteudo> {
         "agora, aos instrutores",
         repasses.map((r) => ({
           titulo: r.instrutor?.nome ?? "Instrutor",
-          detalhe: juntos(
-            fmtReais(Number(r.valor)),
-            r.status === "aprovado" ? "Aprovado" : "Aberto",
-          ),
+          detalhe: juntos(fmtReais(Number(r.valor)), rotulo(ROTULO_REPASSE, r.status)),
           quando: `Semana de ${fmtData(r.segunda)}`,
         })),
       ),
@@ -515,7 +520,8 @@ async function atendimento(empresas: Empresa[], p: Periodo): Promise<Conteudo> {
         .order("criado_em", { referencedTable: "entrada" })
         .order("criado_em", { referencedTable: "saida" })
         .limit(1, { referencedTable: "entrada" })
-        .limit(1, { referencedTable: "saida" })
+        // shortcut: olha as 20 primeiras mensagens nossas. Se todas vierem antes do contato, não conta.
+        .limit(20, { referencedTable: "saida" })
         .range(de, ate) as never,
   );
   const abertas = conversas.filter((c) => c.situacao !== "encerrada");
@@ -523,11 +529,12 @@ async function atendimento(empresas: Empresa[], p: Periodo): Promise<Conteudo> {
   const respostas = conversas
     .filter((c) => noPeriodo(c.criado_em, p.de, p.ate))
     .flatMap((c) => {
-      const [de, ate] = [c.entrada[0]?.criado_em, c.saida[0]?.criado_em];
+      const de = c.entrada[0]?.criado_em;
+      // Mensagem nossa antes da primeira do contato não é resposta.
+      const ate = de && c.saida.find((m) => new Date(m.criado_em) >= new Date(de))?.criado_em;
       if (!de || !ate) return [];
       const min = (new Date(ate).getTime() - new Date(de).getTime()) / 60_000;
-      // Mensagem nossa antes da primeira do contato não é resposta.
-      return min >= 0 ? [{ c, min }] : [];
+      return [{ c, min }];
     })
     .sort((a, b) => b.min - a.min);
   const daConversa = (c: Conversa): Item => ({

@@ -10,6 +10,7 @@ import {
   NOME_DEPTO,
   empresasDo,
   soMeu,
+  soTotais,
   type Depto,
   type Numero,
 } from "@/modulos/base/regras/inicio";
@@ -34,9 +35,13 @@ export function QuadroDepto({
   const aberto = selecao?.chave === chave ? selecao : null;
 
   const tituloId = `depto-${depto}`;
-  const empresas = depto === "implantacao" ? [] : empresasDo(depto, acesso, escolhida);
-  const apenasMeu =
-    depto === "comercial" && empresas.length > 0 && empresas.every((e) => soMeu(e.id, acesso));
+  // Marketing também: a origem sai dos mesmos leads.
+  const soMinhas =
+    depto === "comercial" || depto === "marketing"
+      ? empresasDo(depto, acesso, escolhida).filter(
+          (e) => soMeu(e.id, acesso) && !soTotais(depto, e.id, acesso),
+        )
+      : [];
   const fora = q.data?.fora ?? [];
   const apenasTotais = Boolean(q.data?.numeros.some((n) => n.valor !== null && n.itens === null));
 
@@ -63,7 +68,11 @@ export function QuadroDepto({
         <h2 id={tituloId} className="text-lg font-semibold">
           {NOME_DEPTO[depto]}
         </h2>
-        {apenasMeu && <p className="text-sm text-muted-foreground">Só os seus leads e vendas.</p>}
+        {soMinhas.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Só os seus leads e vendas em {soMinhas.map((e) => e.nome).join(", ")}.
+          </p>
+        )}
         {fora.length > 0 && (
           <p className="text-sm text-muted-foreground">
             Ainda não ligadas, fora da soma: {fora.join(", ")}.
@@ -80,7 +89,7 @@ export function QuadroDepto({
         <Falha erro={q.error} />
       ) : (
         <div className="grid gap-3">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
             {q.data.numeros.map((n) => {
               const clicavel = n.valor !== null && n.itens !== null;
               const estaAberto = aberto?.id === n.id;
@@ -124,7 +133,7 @@ export function QuadroDepto({
                 </button>
               </div>
               {itensAbertos.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nada por aqui no período.</p>
+                <p className="text-sm text-muted-foreground">Nada por aqui.</p>
               ) : (
                 <>
                   <ul className="divide-y">

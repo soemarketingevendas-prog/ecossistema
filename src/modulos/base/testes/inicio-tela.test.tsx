@@ -180,7 +180,7 @@ describe("tela inicial por cargo", () => {
       await abrir([linha("via-direta", "Via Direta", perfil)]);
       expect(titulosDepto(), perfil).toEqual(esperado);
       if (perfil === "comercial") {
-        expect(texto()).toContain("Só os seus leads e vendas.");
+        expect(texto()).toContain("Só os seus leads e vendas em Via Direta.");
       }
       if (perfil === "gestor_crm") {
         expect(document.querySelectorAll("ul a")).toHaveLength(0);
@@ -229,6 +229,11 @@ describe("tela inicial por cargo", () => {
     });
     expect(botao?.getAttribute("aria-expanded")).toBe("false");
     expect(texto()).not.toContain("Maria Silva");
+  });
+
+  it("avisa em qual empresa o número é só da pessoa", async () => {
+    await abrir([linha("soe", "SOE", "comercial"), linha("soe-sales", "SOE Sales", "admin")]);
+    expect(texto()).toContain("Só os seus leads e vendas em SOE.");
   });
 
   it("número não ligado não é botão", async () => {

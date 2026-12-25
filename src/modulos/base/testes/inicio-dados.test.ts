@@ -22,11 +22,18 @@ vi.mock("@/integrations/supabase/client", () => ({
       let linhas = banco.tabelas[tabela] ?? [];
       let faixa: [number, number] = [0, 999];
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "or", "gte", "lt", "lte", "neq", "is", "order", "limit"])
-        q[m] = () => q;
+      for (const m of ["select", "or", "lte", "neq", "is", "order", "limit"]) q[m] = () => q;
       q["eq"] = (c: string, v: unknown) => {
         banco.filtros.push([tabela, c, v]);
         if (!c.includes(".")) linhas = linhas.filter((l) => l[c] === v);
+        return q;
+      };
+      q["gte"] = (c: string, v: string) => {
+        linhas = linhas.filter((l) => String(l[c]) >= v);
+        return q;
+      };
+      q["lt"] = (c: string, v: string) => {
+        linhas = linhas.filter((l) => String(l[c]) < v);
         return q;
       };
       q["in"] = (c: string, v: unknown[]) => {
@@ -172,6 +179,55 @@ describe("leitura dos números", () => {
     expect(numero(q, "vendas").valor).toBe("1");
   });
 
+  it("vendedor só conta as reuniões dele", async () => {
+    const reuniao = (responsavel: string) => ({
+      empresa_id: "via-direta",
+      titulo: "Visita",
+      inicio: dias(2),
+      responsavel,
+    });
+    banco.tabelas = { reunioes: [reuniao(EU), reuniao("outra@exemplo.com")] };
+    const q = await ler("comercial", acesso("comercial", "via-direta"));
+    expect(numero(q, "reunioes").valor).toBe("1");
+  });
+
+  it("contato qualificado na prospecção não é lead nem venda", async () => {
+    const ganho = { empresa_id: "soe-sales", situacao: "ganho", fechado_em: dias(1) };
+    banco.tabelas = {
+      negocios: [
+        negocio("n0", { ...ganho, funil: { modelo: "venda" } }),
+        negocio("n1", { ...ganho, funil: { modelo: "prospeccao" } }),
+        negocio("n2", { ...ganho, funil: { modelo: null } }),
+      ],
+    };
+    const q = await ler("comercial", acesso("admin", "soe-sales"));
+    expect(numero(q, "leads").valor).toBe("2");
+    expect(numero(q, "vendas").valor).toBe("2");
+    expect(numero(q, "conversao").valor).toBe("100%");
+  });
+
+  it("compara com o período anterior lido do banco", async () => {
+    banco.tabelas = {
+      negocios: [negocio("n0"), negocio("n1"), negocio("n2", { criado_em: dias(45) })],
+      pacotes: [pacote("p0"), pacote("p1", { pago_em: dias(45) })],
+    };
+    const q = await ler("comercial", acesso("admin", "via-direta"));
+    expect(numero(q, "leads").nota).toBe("+100% que no período anterior");
+    expect(numero(q, "vendas").nota).toBe("igual ao período anterior");
+  });
+
+  it("tráfego recebe só totais no Marketing", async () => {
+    banco.totais = [
+      { grupo: "leads", nome: "", total: 3, valor: null },
+      { grupo: "origem", nome: "Outras", total: 1, valor: null },
+      { grupo: "origem", nome: "Google", total: 2, valor: null },
+    ];
+    const q = await ler("marketing", acesso("trafego", "via-direta"));
+    expect(banco.lidas).toEqual([]);
+    expect(numero(q, "origens").itens?.map((i) => i.titulo)).toEqual(["Google", "Outras"]);
+    expect(numero(q, "gasto").valor).toBeNull();
+  });
+
   it("estrategista só chama a função de totais", async () => {
     banco.totais = [
       { grupo: "leads", nome: "", total: 4, valor: null },
@@ -231,8 +287,8 @@ describe("leitura dos números", () => {
     expect(q.fora).toEqual(["soe-sales"]);
   });
 
-  it("primeira resposta ignora mensagem enviada antes da pergunta", async () => {
-    const conversa = (id: string, entrada: string, saida: string) => ({
+  it("primeira resposta conta a partir da primeira mensagem do contato", async () => {
+    const conversa = (id: string, entrada: string, ...saida: string[]) => ({
       id,
       empresa_id: "soe-sales",
       situacao: "encerrada",
@@ -240,17 +296,18 @@ describe("leitura dos números", () => {
       criado_em: dias(1),
       contato: { nome: "Pessoa" },
       entrada: [{ criado_em: entrada }],
-      saida: [{ criado_em: saida }],
+      saida: saida.map((criado_em) => ({ criado_em })),
     });
     banco.tabelas = {
       conversas: [
         conversa("c0", "2026-12-24T12:00:00Z", "2026-12-24T12:10:00Z"),
         conversa("c1", "2026-12-24T12:00:00Z", "2026-12-24T11:00:00Z"),
+        conversa("c2", "2026-12-24T12:00:00Z", "2026-12-24T11:00:00Z", "2026-12-24T12:30:00Z"),
       ],
     };
     const q = await ler("atendimento", acesso("suporte", "soe-sales"));
-    expect(numero(q, "resposta").valor).toBe("10 min");
-    expect(numero(q, "resposta").itens).toHaveLength(1);
+    expect(numero(q, "resposta").valor).toBe("20 min");
+    expect(numero(q, "resposta").itens).toHaveLength(2);
   });
 
   it("implantação separa quem está pronto de quem falta", async () => {

@@ -62,7 +62,7 @@ onde existe o módulo de aulas (Via Direta) e negócio ganho nas outras empresas
 Os cinco passos: algum módulo ligado, funil ativo, diretor com acesso ativo, setor com alguém da equipe,
 WhatsApp ligado.
 
-Abaixo do Comercial: "Onde os leads estão" e, com mais de uma empresa, "Faturamento por empresa".
+Abaixo do Comercial: "Onde estão os leads que chegaram no período" e, com mais de uma empresa, "Faturamento por empresa".
 
 ## O que mudou do desenho para cá
 
@@ -73,6 +73,8 @@ Abaixo do Comercial: "Onde os leads estão" e, com mais de uma empresa, "Faturam
 - **Conversão:** segue a conta que já existe em Vendas e Relatórios. Vendas divididas por leads passaria
   de 100% num mês com muitas vendas de leads antigos.
 
+- **Funil de Prospecção:** fica fora do Comercial e do Marketing. Nele, "Qualificado" fecha como ganho, mas não
+  é venda. Quem avança conta quando vira negócio no funil de vendas. Relatórios continua separado por funil.
 - **Só totais:** a função do banco aceita apenas dias inteiros, no mínimo 7, e junta em "Outras" a origem
   que só um contato tem. Origem é texto livre e pode trazer um nome ou telefone. Comparar dois períodos
   deslocados em um dia ainda mostra as contagens daquele dia.
