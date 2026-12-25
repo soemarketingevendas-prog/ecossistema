@@ -643,17 +643,6 @@ const empresas = [
   ["studio-ufo", "Studio UFO"],
   ["viagemads", "ViagemAds"],
 ];
-const cor = (cor_destaque: string, cor_texto_destaque: string) => ({
-  cor_destaque,
-  cor_texto_destaque,
-});
-const CORES: Record<string, unknown> = {
-  [V]: cor("#59e1ce", "#101c32"),
-  soe: cor("#c1e700", "#111111"),
-  "soe-sales": cor("#1a32f0", "#ffffff"),
-  "studio-ufo": cor("#111111", "#ffffff"),
-  viagemads: cor("#ff6f00", "#031f41"),
-};
 const funcoes: Record<string, (p: Linha) => unknown> = {
   minhas_empresas: () =>
     empresas.map(([empresa_id, nome]) => ({
@@ -661,7 +650,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       nome,
       tipo: "propria",
       perfil: "super",
-      marca: CORES[empresa_id!],
+      marca: null,
       modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? [],
     })),
   instrutores_com_pendencia: () => instrutores.slice(3).map((i) => ({ instrutor_id: i["id"] })),

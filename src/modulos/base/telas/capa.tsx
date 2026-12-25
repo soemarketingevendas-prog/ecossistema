@@ -11,7 +11,7 @@ import { dataSP, instanteSP } from "@/lib/formato";
 import { VIA } from "@/lib/rotulos";
 import { fmtReais } from "@/lib/semana";
 import { grupoDaAula } from "@/modulos/aulas/regras/aulas";
-import { coresDaFaixa, porOrdemDoGrupo, primeiroDiaDoMes } from "@/modulos/base/regras/capa";
+import { porOrdemDoGrupo, primeiroDiaDoMes } from "@/modulos/base/regras/capa";
 
 interface Resumo {
   recebido: number;
@@ -102,16 +102,14 @@ function Tela({ empresas }: { empresas: Empresa[] }) {
             </div>
             <div className="flex flex-col lg:h-44 lg:flex-row">
               {empresas.map((e) => {
-                const cor = coresDaFaixa(e.marca);
                 const r = resumo(e.id);
                 return (
                   <Entrar
                     key={e.id}
                     id={e.id}
-                    className="flex min-h-14 items-center justify-between gap-3 px-5 py-3 outline-offset-[-4px] hover:brightness-95 lg:min-w-32 lg:flex-col lg:items-start lg:justify-end lg:gap-0 lg:p-4"
+                    data-marca={e.id}
+                    className="flex min-h-14 items-center justify-between gap-3 bg-sidebar-primary px-5 py-3 text-sidebar-primary-foreground outline-offset-[-4px] hover:brightness-95 lg:min-w-32 lg:flex-col lg:items-start lg:justify-end lg:gap-0 lg:p-4"
                     style={{
-                      background: cor.destaque,
-                      color: cor.texto,
                       // A largura acompanha o recebido. Sem recebimento, todas ficam iguais.
                       flexGrow: q.data && q.data.recebido > 0 ? (r?.recebido ?? 0) : 1,
                     }}
@@ -170,6 +168,7 @@ interface PropsEntrar {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  "data-marca"?: string;
   "aria-label"?: string;
 }
 

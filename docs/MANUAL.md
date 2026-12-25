@@ -1,0 +1,60 @@
+# Manual técnico do Ecossistema
+
+Atualizado a cada entrega. O mapa das pastas está no [README](../README.md).
+
+## Marcas: logo e cores
+
+Logo e paleta atuais são **provisórias**. Tudo o que é de marca fica em `src/marcas/`:
+
+| Arquivo | O que guarda |
+| --- | --- |
+| `temas.css` | As seis cores de cada empresa e do grupo |
+| `index.ts` | Logo, selo, frase e ordem das empresas |
+| `paleta.ts` | Cores de etapas e etiquetas, iguais em todas as empresas |
+
+**Trocar uma cor:** mude o bloco da empresa em `temas.css`.
+
+**Trocar uma logo:** substitua o arquivo em `src/assets/marcas/`. Se a nova logo não for toda
+branca e sem fundo, tire o `branca: true` dela em `index.ts` e confira `--marca-logo`.
+
+**Empresa nova:** um bloco em `temas.css` e uma linha em `index.ts`. Sem isso, ela aparece com o
+nome escrito e as cores do grupo.
+
+**Como funciona:** a página recebe o atributo `data-marca` com a empresa aberta, e as cores
+padrão das telas (`bg-primary`, `bg-sidebar` etc.) acompanham. Um cartão também pode receber
+`data-marca` para usar as cores de outra empresa.
+
+As telas não podem ter hexadecimal nem importar logo direto: `src/marcas/marcas.test.ts` barra
+isso e também confere o contraste. As colunas de cor que existem no banco não são usadas.
+
+## O que cada empresa mostra
+
+Os módulos ligados vêm do banco (`minhas_empresas()`), e o menu segue `temModulo()` e `pode()`.
+Isso só esconde menus: quem protege os dados é o banco.
+
+## Versão e como voltar atrás
+
+A versão fica no `package.json` e aparece no rodapé do menu e na tela de entrada.
+
+- **Desfazer uma entrega:** reverta no GitHub a junção daquela entrega. Nunca apague histórico.
+- **Só o visual da 0.2.0:** defina `VITE_TEMA_UNICO=1` na Vercel e publique de novo. Todas as
+  empresas voltam às cores da Via Direta.
+
+## O que ainda é simulado
+
+- WhatsApp, QR Code e ligações da SOE Sales (Orkesio): sem ligação com o serviço.
+- Pagamentos: registrados à mão, sem Asaas.
+- No modo demonstração, todos os dados são fictícios.
+
+# Histórico
+
+## 0.2.0 (25/12/2026)
+
+- Cada empresa passa a ter as próprias cores e logo; antes todas usavam as da Via Direta.
+- Cores e logos num lugar só, com teste que impede de espalhar de novo.
+- Versão na tela e este manual.
+
+## 0.1.0
+
+- Via Direta (funil, instrutores, agenda, vendas, aulas e repasses), CRM da SOE Sales e página
+  inicial.

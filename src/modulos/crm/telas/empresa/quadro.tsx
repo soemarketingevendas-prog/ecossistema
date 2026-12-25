@@ -17,15 +17,15 @@ import {
   type Negocio,
 } from "@/modulos/crm/dados/empresa";
 import { useArrastar } from "@/modulos/crm/telas/arrastar";
+import { ETAPAS, GANHO, PERDIDO } from "@/marcas/paleta";
 
 import { Foto, Selos } from "./comum";
 import { useMudarEtapa } from "./mudar-etapa";
 import { NovaOportunidade } from "./nova-oportunidade";
 import { FichaDaOportunidade, usePodeMudar } from "./oportunidade";
 
-const CORES = ["#64748b", "#d4a017", "#2f6fde", "#7c4dbc", "#0f766e", "#c2570c"];
 const corDaColuna = (tipo: string, i: number) =>
-  tipo === "ganho" ? "#15803d" : tipo === "perdido" ? "#b3261e" : CORES[i % CORES.length];
+  tipo === "ganho" ? GANHO : tipo === "perdido" ? PERDIDO : ETAPAS[i % ETAPAS.length];
 
 export function combina(busca: string, ...campos: (string | null)[]): boolean {
   const b = simplificar(busca);

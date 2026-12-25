@@ -1,47 +1,41 @@
-import logoSoeSales from "@/assets/marcas/soe-sales.webp";
-import logoSoe from "@/assets/marcas/soe.webp";
-import logoUfo from "@/assets/marcas/studio-ufo.webp";
-import logoVia from "@/assets/marcas/via-direta.webp";
-import logoViagem from "@/assets/marcas/viagemads.webp";
-import { VIA } from "@/lib/rotulos";
+import { MARCAS } from "@/marcas";
 
-const LOGOS: Record<string, { src: string; fundo: string }> = {
-  [VIA]: { src: logoVia, fundo: "#101c32" },
-  soe: { src: logoSoe, fundo: "#111111" },
-  "soe-sales": { src: logoSoeSales, fundo: "#ffffff" },
-  "studio-ufo": { src: logoUfo, fundo: "#111111" },
-  viagemads: { src: logoViagem, fundo: "#ffffff" },
-};
+interface Props {
+  id: string;
+  nome: string;
+  /** pequena: em listas. grande: cartão da página inicial. barra: topo do menu. */
+  tamanho?: "pequena" | "grande" | "barra";
+}
 
-export function Logo({ id, nome, grande }: { id: string; nome: string; grande?: boolean }) {
-  const logo = LOGOS[id];
-  if (!logo) return <span className="font-semibold">{nome}</span>;
-  if (grande) {
+export function Logo({ id, nome, tamanho = "pequena" }: Props) {
+  const marca = MARCAS[id];
+  if (!marca) return <span className="font-semibold">{nome}</span>;
+  if (marca.branca && tamanho === "barra") {
+    return <img src={marca.logo} alt={nome} className="h-9 w-auto self-start" />;
+  }
+  if (marca.branca && tamanho === "grande") {
     return (
-      <span
-        className="block h-16 w-full rounded-lg px-3 py-2"
-        style={{ background: id === VIA ? "#7fdccd" : logo.fundo }}
-      >
-        {id === VIA ? (
-          // O arquivo é branco: a máscara pinta a logo de azul-marinho sobre o turquesa.
-          <span
-            role="img"
-            aria-label={nome}
-            className="block h-full w-full bg-sidebar"
-            style={{ mask: `url("${logo.src}") center / contain no-repeat` }}
-          />
-        ) : (
-          <img src={logo.src} alt={nome} className="h-full w-full object-contain" />
-        )}
+      <span data-marca={id} className="block h-16 w-full rounded-lg bg-primary px-3 py-2">
+        {/* A máscara pinta a logo branca com a cor escura da marca. */}
+        <span
+          role="img"
+          aria-label={nome}
+          className="block h-full w-full bg-primary-foreground"
+          style={{ mask: `url("${marca.logo}") center / contain no-repeat` }}
+        />
       </span>
     );
   }
   return (
     <span
-      className="mb-1 block h-10 w-28 rounded-md border px-2 py-1 lg:mb-0"
-      style={{ background: logo.fundo }}
+      data-marca={id}
+      className={`block bg-(--marca-logo) ${
+        tamanho === "grande"
+          ? "h-16 w-full rounded-lg px-3 py-2"
+          : "mb-1 h-10 w-28 rounded-md border px-2 py-1 lg:mb-0"
+      }`}
     >
-      <img src={logo.src} alt={nome} className="h-full w-full object-contain" />
+      <img src={marca.logo} alt={nome} className="h-full w-full object-contain" />
     </span>
   );
 }
