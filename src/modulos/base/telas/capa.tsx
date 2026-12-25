@@ -173,7 +173,7 @@ interface PropsEntrar {
   "aria-label"?: string;
 }
 
-function Entrar({ id, ...resto }: PropsEntrar) {
+export function Entrar({ id, ...resto }: PropsEntrar) {
   return id === VIA ? (
     <Link to="/painel" {...resto} />
   ) : (

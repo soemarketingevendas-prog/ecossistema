@@ -22,11 +22,15 @@ import { ROTULO_PERFIL, VIA, rotulo } from "@/lib/rotulos";
 import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
 import { telasDa } from "@/modulos/crm/regras/menu";
 
-/** A capa não é de nenhuma empresa: mostra o grupo todo, só para o super. */
+/** Início e painel geral não são de nenhuma empresa: mostram o grupo todo, só para o super. */
 export const GRUPO = "ecossistema";
+const DO_GRUPO = [
+  { to: "/inicio", rotulo: "Início" },
+  { to: "/geral", rotulo: "Painel geral" },
+] as const;
 
 export function empresaDoCaminho(path: string): string {
-  if (path === "/geral") return GRUPO;
+  if (DO_GRUPO.some((i) => i.to === path)) return GRUPO;
   return path.startsWith("/marca/") ? decodeURIComponent(path.split("/")[2] ?? "") : VIA;
 }
 
@@ -96,7 +100,7 @@ export function AppSidebar() {
 
   function trocar(id: string) {
     setOpenMobile(false);
-    if (id === GRUPO) void navigate({ to: "/geral" });
+    if (id === GRUPO) void navigate({ to: "/inicio" });
     else if (id === VIA) void navigate({ to: "/painel" });
     else void navigate({ to: "/marca/$marcaId", params: { marcaId: id } });
   }
@@ -135,17 +139,19 @@ export function AppSidebar() {
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    asChild
-                    isActive
-                    className="h-9 px-3 font-medium data-[active=true]:bg-white data-[active=true]:text-sidebar"
-                  >
-                    <Link to="/geral" onClick={() => setOpenMobile(false)}>
-                      Painel geral
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+                {DO_GRUPO.map((i) => (
+                  <SidebarMenuItem key={i.to}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={path === i.to}
+                      className="h-9 px-3 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-white data-[active=true]:text-sidebar"
+                    >
+                      <Link to={i.to} onClick={() => setOpenMobile(false)}>
+                        {i.rotulo}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

@@ -11,6 +11,12 @@ function luminosidade(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** Cor da marca como está no banco, para detalhes sobre fundo claro. */
+export function corDaMarca(marca: unknown): string {
+  const cor = ((marca ?? {}) as Record<string, unknown>)["cor_destaque"];
+  return typeof cor === "string" && HEX.test(cor) ? cor : PADRAO.destaque;
+}
+
 /**
  * Cores da faixa da marca na capa. Uma marca quase preta (Studio UFO) sumiria
  * no fundo azul-marinho, então nela o fundo e o texto trocam de lugar.
