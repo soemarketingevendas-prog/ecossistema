@@ -290,7 +290,8 @@ function Tela() {
               q.data.contatos.find((c) => c.id === a.contato_id)?.nome;
             const possoMudar =
               a.email !== eu &&
-              (souSuper || (!DO_GRUPO.includes(a.perfil) && a.perfil !== "admin"));
+              (souSuper || (!DO_GRUPO.includes(a.perfil) && a.perfil !== "admin")) &&
+              (souSuper || pode(a.empresa_id ?? "", "admin"));
             const vencido = a.vale_ate !== null && new Date(a.vale_ate).getTime() < agora;
             return (
               <li

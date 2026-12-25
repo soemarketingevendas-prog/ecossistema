@@ -153,7 +153,15 @@ for (const t of ["contatos", "negocios", "aulas", "pacotes"]) {
   for (const c of ["trafego", "estrategista", "consultor", "vencido", "comercial2"])
     assert.equal(await conta(p[c], t), 0, `${c} em ${t}`);
 }
-for (const t of ["repasses", "pacote_repasse", "instrutor_pagamento"])
+for (const t of [
+  "repasses",
+  "pacote_repasse",
+  "instrutor_pagamento",
+  "instrutor_contato",
+  "instrutor_documentos",
+  "integracoes",
+  "auditoria",
+])
   assert.equal(await conta(p.gestor_comercial, t), 0, t);
 for (const c of ["gestor_comercial", "trafego", "estrategista", "consultor"])
   assert.equal(await empresasDe(p[c]), 1, c);
@@ -164,6 +172,22 @@ const acesso = (perfil) => ({ email: "ninguem@teste.example", perfil, empresa_id
 for (const c of ["gestor_comercial", "comercial", "trafego", "consultor"])
   await recusa(p[c].from("acessos").insert(acesso("comercial")), "row-level security");
 await recusa(p.admin.from("acessos").insert(acesso("consultor")), "consultor_tem_prazo");
+// O gestor comercial lê quem vende, e só isso
+const vistos = await certo(p.gestor_comercial.from("acessos").select("id,perfil"));
+assert.deepEqual([...new Set(vistos.map((a) => a.perfil))].sort(), [
+  "comercial",
+  "gestor_comercial",
+]);
+assert.deepEqual(
+  await certo(
+    p.gestor_comercial.from("acessos").update({ ativo: false }).eq("id", vistos[0].id).select("id"),
+  ),
+  [],
+);
+await recusa(
+  p.admin.from("acessos").insert({ ...acesso("comercial"), empresa_id: "soe-sales" }),
+  "row-level security",
+);
 const renovar = { vale_ate: new Date(Date.now() + 365 * 24 * HORA).toISOString() };
 for (const c of ["consultor", "vencido"])
   assert.deepEqual(

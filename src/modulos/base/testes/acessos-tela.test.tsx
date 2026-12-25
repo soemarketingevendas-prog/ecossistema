@@ -12,7 +12,15 @@ const banco = vi.hoisted(() => ({
   respostas: {} as Record<string, { data: unknown; error: unknown }>,
   inserts: [] as { tabela: string; dados: unknown }[],
   updates: [] as { tabela: string; dados: unknown; eq: Record<string, unknown> }[],
+  erroInsert: null as { message: string; code?: string } | null,
 }));
+
+const toast = vi.hoisted(() => ({
+  error: vi.fn(),
+  success: vi.fn(),
+}));
+
+vi.mock("sonner", () => ({ toast }));
 
 vi.mock("@tanstack/react-router", () => ({
   Navigate: ({ to }: { to: string }) => <p>foi para {to}</p>,
@@ -82,7 +90,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         then: (ok: (v: unknown) => void) => {
           if (modo === "insert") {
             banco.inserts.push({ tabela, dados: payload });
-            ok({ data: null, error: null });
+            ok({ data: null, error: banco.erroInsert });
           } else if (modo === "update") {
             banco.updates.push({ tabela, dados: payload, eq: { ...eq } });
             ok({ data: [{ id: eq["id"] ?? "1" }], error: null });
@@ -184,6 +192,9 @@ describe("tela de acessos", () => {
     };
     banco.inserts = [];
     banco.updates = [];
+    banco.erroInsert = null;
+    toast.error.mockReset();
+    toast.success.mockReset();
   });
 
   afterEach(async () => {
@@ -384,5 +395,73 @@ describe("tela de acessos", () => {
       "Seu acesso está liberado. As telas do seu cargo ainda estão em preparação.",
     );
     expect(texto()).not.toContain("Seu perfil não tem acesso a esta tela.");
+  });
+
+  it("se uma das empresas já tem o acesso, mostra o erro e mantém o formulário", async () => {
+    banco.erroInsert = {
+      code: "23505",
+      message: 'duplicate key value violates unique constraint "acessos_email_empresa_id_perfil"',
+    };
+    await montar(<Acessos />, empresasSuper);
+
+    await definirValor(campo<HTMLInputElement>("E-mail"), "ana@exemplo.com");
+    await definirValor(campo<HTMLSelectElement>("Cargo"), "comercial");
+    await clicar(caixaEmpresa("Via Direta"));
+    await clicar(caixaEmpresa("SOE"));
+    await clicar(botao("Liberar"));
+
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Este e-mail já tem esse cargo em uma das empresas escolhidas. Nada foi liberado.",
+      ),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(campo<HTMLInputElement>("E-mail").value).toBe("ana@exemplo.com");
+    expect(campo<HTMLSelectElement>("Cargo").value).toBe("comercial");
+  });
+
+  it("não mostra botões em acesso de empresa que a pessoa não administra", async () => {
+    banco.respostas["acessos"] = {
+      data: [
+        {
+          id: "acc-via",
+          email: "vendas@exemplo.com",
+          perfil: "comercial",
+          empresa_id: "via-direta",
+          instrutor_id: null,
+          contato_id: null,
+          ativo: true,
+          criado_em: "2025-01-01T00:00:00Z",
+          vale_ate: null,
+        },
+        {
+          id: "acc-soe",
+          email: "vendedor-soe@exemplo.com",
+          perfil: "comercial",
+          empresa_id: "soe",
+          instrutor_id: null,
+          contato_id: null,
+          ativo: true,
+          criado_em: "2025-01-01T00:00:00Z",
+          vale_ate: null,
+        },
+      ],
+      error: null,
+    };
+
+    await montar(<Acessos />, [
+      linha("soe", "SOE", "admin"),
+      linha("via-direta", "Via Direta", "gestor_comercial"),
+    ]);
+    await vi.waitFor(() => expect(texto()).toContain("vendas@exemplo.com"));
+
+    const itens = [...document.querySelectorAll("li")];
+    const itemVia = itens.find((li) => li.textContent?.includes("vendas@exemplo.com"));
+    const itemSoe = itens.find((li) => li.textContent?.includes("vendedor-soe@exemplo.com"));
+
+    expect(itemVia).toBeDefined();
+    expect(itemVia?.textContent).not.toContain("Desativar");
+    expect(itemVia?.querySelector("button")).toBeNull();
+    expect(itemSoe?.textContent).toContain("Desativar");
   });
 });

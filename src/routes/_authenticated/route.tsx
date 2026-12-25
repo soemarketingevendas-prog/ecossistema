@@ -56,7 +56,9 @@ function Layout() {
   }
   if (q.isError) return <Aviso texto="Não foi possível carregar seu acesso. Tente de novo." />;
   if (q.data.length === 0) {
-    return <Aviso texto="Seu acesso ainda não foi liberado. Fale com o administrador." />;
+    return (
+      <Aviso texto="Seu acesso ainda não foi liberado ou já terminou. Fale com o diretor da empresa." />
+    );
   }
 
   return (

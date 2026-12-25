@@ -77,7 +77,7 @@ conversa nova para o agente aparecer.
 
 O passo a passo, os arquivos e a prova das regras estão em [banco/README.md](../banco/README.md).
 O prazo e a cobrança por cancelamento ficam em **Aulas e validação > Regras de cancelamento**, só para
-o administrador.
+o diretor da empresa.
 
 ## O que ainda é simulado
 

@@ -140,7 +140,8 @@ export function DetalheNegocio({
           n.situacao === "aberto" &&
           !n.etapa.automatica &&
           temModulo(VIA, "aulas") &&
-          pode(VIA, "admin", "comercial") && (
+          pode(VIA, "admin", "comercial") &&
+          (pode(VIA, "admin") || meu) && (
             <Button asChild>
               <Link to="/vendas" search={{ negocio: n.id, nova: true }}>
                 Vender pacote
@@ -241,11 +242,11 @@ function TrocarResponsavel({
         .from("acessos")
         .select("email")
         .eq("empresa_id", VIA)
-        .eq("perfil", "comercial")
+        .in("perfil", ["comercial", "gestor_comercial"])
         .eq("ativo", true)
         .order("email");
       if (error) throw error;
-      return data.map((a) => a.email);
+      return [...new Set(data.map((a) => a.email))];
     },
   });
   if (!q.data || q.data.length === 0) return null;

@@ -10,7 +10,8 @@ interface Resposta {
 export function traduzirErro(e: { message: string; code?: string }): string {
   if (e.code === "23505") {
     if (e.message.includes("telefone_chave")) return "Este telefone já está em outro cadastro.";
-    if (e.message.includes("acessos_email")) return "Este e-mail já tem esse perfil nesta empresa.";
+    if (e.message.includes("acessos_email"))
+      return "Este e-mail já tem esse cargo em uma das empresas escolhidas. Nada foi liberado.";
     return "Já existe um cadastro igual a este.";
   }
   if (e.code === "42501") return "Seu perfil não permite esta mudança.";

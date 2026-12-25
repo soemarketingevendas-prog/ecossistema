@@ -91,7 +91,8 @@ export function AppSidebar() {
   const sair = useSair();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const atual = empresaDoCaminho(path, empresas);
-  const nome = empresas.find((e) => e.id === atual)?.nome ?? "Ecossistema";
+  const empresaAtual = empresas.find((e) => e.id === atual);
+  const nome = empresaAtual?.nome ?? "Ecossistema";
   const meus = perfis(VIA);
 
   const itens = MENU.filter(
@@ -169,7 +170,7 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
-                {pode(atual, "admin") && (
+                {empresaAtual?.tipo === "propria" && pode(atual, "admin") && (
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={emAcessos(path)} className={ITEM}>
                       <Link to="/acessos" onClick={() => setOpenMobile(false)}>

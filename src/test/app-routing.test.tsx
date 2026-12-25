@@ -38,8 +38,14 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 
 let raiz: Root | null = null;
 
-function linha(empresa_id: string, nome: string, perfil: Perfil, modulos: string[]): LinhaAcesso {
-  return { empresa_id, nome, tipo: "propria", perfil, modulos, marca: null };
+function linha(
+  empresa_id: string,
+  nome: string,
+  perfil: Perfil,
+  modulos: string[],
+  tipo = "propria",
+): LinhaAcesso {
+  return { empresa_id, nome, tipo, perfil, modulos, marca: null };
 }
 
 async function abrirMenu(caminho: string, linhas: LinhaAcesso[]) {
@@ -146,5 +152,16 @@ describe("Menu lateral", () => {
       href: "/acessos",
       ativo: true,
     });
+  });
+
+  it("diretor de empresa cliente não vê Acessos", async () => {
+    await abrirMenu("/marca/clinica/pipeline", [
+      linha("clinica", "Clínica", "admin", ["crm", "conversas"], "cliente"),
+    ]);
+
+    const itens = itensMenu().map((i) => i.rotulo);
+    expect(itens).toContain("Pipeline");
+    expect(itens).toContain("Conexões");
+    expect(itens).not.toContain("Acessos");
   });
 });
