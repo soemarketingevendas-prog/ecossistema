@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 
 import logo from "@/assets/logo-via-direta-branco.png";
 import { Escolha } from "@/components/base";
+import { Logo } from "@/components/logo";
 import {
   Sidebar,
   SidebarContent,
@@ -19,6 +20,7 @@ import { useSair } from "@/hooks/use-sair";
 import { useAcesso, type Perfil } from "@/lib/acesso";
 import { ROTULO_PERFIL, VIA, rotulo } from "@/lib/rotulos";
 import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
+import { telasDa } from "@/modulos/crm/regras/menu";
 
 /** A capa não é de nenhuma empresa: mostra o grupo todo, só para o super. */
 export const GRUPO = "ecossistema";
@@ -68,8 +70,12 @@ const MENU = [
   { to: "/acessos", rotulo: "Acessos", perfis: ["admin"] },
 ] satisfies { to: string; rotulo: string; modulo?: string; perfis: Perfil[]; pessoal?: boolean }[];
 
+const ITEM =
+  "h-9 px-3 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground";
+
 export function AppSidebar() {
-  const { email, empresas, pode, perfis, souSuper, temModulo } = useAcesso();
+  const acesso = useAcesso();
+  const { email, empresas, pode, perfis, souSuper, temModulo } = acesso;
   const { setOpenMobile } = useSidebar();
   const navigate = useNavigate();
   const sair = useSair();
@@ -108,7 +114,7 @@ export function AppSidebar() {
           />
         ) : (
           <span className="text-lg font-semibold tracking-tight text-sidebar-accent-foreground">
-            {nome}
+            {atual === GRUPO ? nome : <Logo id={atual} nome={nome} />}
           </span>
         )}
         {ordenadas.length > 1 && (
@@ -144,6 +150,31 @@ export function AppSidebar() {
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+        {atual !== VIA && atual !== GRUPO && (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {telasDa(atual, acesso).map((t) => (
+                  <SidebarMenuItem key={t.tela}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={path.endsWith(`/${t.tela}`)}
+                      className={ITEM}
+                    >
+                      <Link
+                        to="/marca/$marcaId/$tela"
+                        params={{ marcaId: atual, tela: t.tela }}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        {t.rotulo}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
         {atual === VIA && (
           <SidebarGroup>
             <SidebarGroupContent>
@@ -153,7 +184,7 @@ export function AppSidebar() {
                     <SidebarMenuButton
                       asChild
                       isActive={path === i.to || path.startsWith(`${i.to}/`)}
-                      className="h-9 px-3 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground"
+                      className={ITEM}
                     >
                       <Link to={i.to} onClick={() => setOpenMobile(false)}>
                         {i.rotulo}
