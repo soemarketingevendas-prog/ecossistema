@@ -5,6 +5,9 @@ export type Perfil = Enums<"perfil">;
 /** Uma linha por empresa e perfil, como o banco devolve em minhas_empresas(). */
 export type LinhaAcesso = Database["public"]["Functions"]["minhas_empresas"]["Returns"][number];
 
+/** Já entram, mas ainda não têm telas. Cada entrega tira daqui o cargo que ganhou a parte dele. */
+export const CARGOS_EM_PREPARACAO: Perfil[] = ["trafego", "estrategista", "consultor"];
+
 export interface Empresa {
   id: string;
   nome: string;
@@ -37,9 +40,13 @@ export function montarAcesso(email: string, linhas: LinhaAcesso[]): Acesso {
     empresas,
     souSuper: linhas.some((l) => l.perfil === "super"),
     // O super entra em tudo das marcas do grupo, mas não nos dados de cliente final.
+    // O gestor comercial pode tudo o que o vendedor pode.
     pode: (empresa, ...perfis) =>
       da(empresa).some(
-        (l) => (l.perfil === "super" && l.tipo === "propria") || perfis.includes(l.perfil),
+        (l) =>
+          (l.perfil === "super" && l.tipo === "propria") ||
+          perfis.includes(l.perfil) ||
+          (l.perfil === "gestor_comercial" && perfis.includes("comercial")),
       ),
     temModulo: (empresa, modulo) =>
       empresas.some((e) => e.id === empresa && e.modulos.includes(modulo)),

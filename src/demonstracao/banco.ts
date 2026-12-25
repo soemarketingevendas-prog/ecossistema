@@ -22,7 +22,19 @@ const segundaAtual = -((diaDaSemana + 6) % 7);
 const EU = "previa@exemplo.com";
 
 /** ?perfil=aluno no endereço mostra o sistema como aquele perfil o vê. Vale até fechar a aba. */
-const PERFIS = ["super", "admin", "comercial", "suporte", "financeiro", "instrutor", "aluno"];
+const PERFIS = [
+  "super",
+  "admin",
+  "comercial",
+  "suporte",
+  "financeiro",
+  "instrutor",
+  "aluno",
+  "gestor_comercial",
+  "trafego",
+  "estrategista",
+  "consultor",
+];
 function lerPerfil(): string {
   if (typeof window === "undefined") return "super";
   const pedido = new URLSearchParams(window.location.search).get("perfil") ?? "";
@@ -705,7 +717,12 @@ const tabelas: Record<string, Linha[]> = {
     [VENDEDORES[1], "comercial", V],
     ["suporte@exemplo.com", "suporte", V],
     ["financeiro@exemplo.com", "financeiro", V],
-  ].map(([email, perfil, empresa_id], n) => ({
+    ["gestor@exemplo.com", "gestor_comercial", V],
+    ["trafego@exemplo.com", "trafego", V],
+    ["estrategista@exemplo.com", "estrategista", V],
+    ["consultor@exemplo.com", "consultor", V, iso(20)],
+    ["consultor.antigo@exemplo.com", "consultor", V, iso(-2)],
+  ].map(([email, perfil, empresa_id, vale_ate = null], n) => ({
     id: `ac${n}`,
     email,
     perfil,
@@ -713,6 +730,7 @@ const tabelas: Record<string, Linha[]> = {
     instrutor_id: null,
     contato_id: null,
     ativo: true,
+    vale_ate,
     criado_em: iso(-30),
   })),
 };
@@ -729,7 +747,9 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     empresas
       .filter(
         ([id]) =>
-          PERFIL === "super" || id === V || (id === S_ && ["admin", "comercial"].includes(PERFIL)),
+          PERFIL === "super" ||
+          id === V ||
+          (id === S_ && ["admin", "gestor_comercial", "comercial"].includes(PERFIL)),
       )
       .map(([empresa_id, nome]) => ({
         empresa_id,
