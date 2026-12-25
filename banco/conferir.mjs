@@ -29,6 +29,7 @@ for (const perfil of [
   "consultor",
   "vencido",
   "comercial2",
+  "gestor_crm",
 ]) {
   p[perfil] = novo();
   const { error } = await p[perfil].auth.signInWithPassword({
@@ -233,4 +234,46 @@ await recusa(
   "Sem permissão",
 );
 ok("gestor comercial passa o lead adiante e não confirma pagamento");
+
+// Totais sem dados de cliente
+const de = new Date(Date.now() - 90 * 24 * HORA).toISOString();
+const ate = new Date().toISOString();
+const totais = (c, extra = {}) =>
+  c.rpc("totais_da_empresa", { p_empresa: "via-direta", p_de: de, p_ate: ate, ...extra });
+const grupos = (linhas) => [...new Set(linhas.map((l) => l.grupo))].sort();
+const doEstrategista = await certo(totais(p.estrategista));
+assert.deepEqual(grupos(await certo(totais(p.trafego))), ["leads", "origem"]);
+assert.ok(grupos(doEstrategista).includes("vendas"));
+const total = (grupo) => doEstrategista.find((l) => l.grupo === grupo);
+const noPeriodo = (tabela, coluna) =>
+  certo(
+    p.admin.from(tabela).select("*").eq("empresa_id", "via-direta").gte(coluna, de).lt(coluna, ate),
+  );
+const pagos = (await noPeriodo("pacotes", "pago_em")).filter((v) => v.status === "pago");
+assert.equal(total("leads").total, (await noPeriodo("negocios", "criado_em")).length);
+assert.equal(total("vendas").total, pagos.length);
+assert.equal(
+  Number(total("vendas").valor),
+  pagos.reduce((t, v) => t + v.preco_total, 0),
+);
+for (const c of Object.keys(p))
+  if (!["super", "trafego", "estrategista"].includes(c))
+    await recusa(totais(p[c]), "Sem permissão");
+await recusa(totais(p.estrategista, { p_empresa: "soe-sales" }), "Sem permissão");
+await recusa(totais(p.estrategista, { p_de: ate, p_ate: de }), "Informe o período");
+await recusa(totais(fora), "permission denied");
+ok("tráfego e estrategista recebem só totais, iguais aos do diretor, e só da empresa deles");
+
+// Implantador
+const clientes = await certo(p.gestor_crm.from("empresas").select("nome").eq("tipo", "cliente"));
+for (const nome of ["Auto Escola Exemplo", "CFC Modelo"])
+  assert.ok(
+    clientes.some((c) => c.nome === nome),
+    nome,
+  );
+assert.ok((await conta(p.gestor_crm, "canais")) > 0);
+assert.ok((await conta(p.gestor_crm, "acessos_suporte")) > 0);
+for (const t of ["contatos", "negocios", "conversas", "mensagens", "pacotes"])
+  assert.equal(await conta(p.gestor_crm, t), 0, `implantador em ${t}`);
+ok("implantador vê a configuração dos clientes, sem leads, conversas nem vendas");
 console.log("Tudo certo.");
