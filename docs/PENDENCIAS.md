@@ -27,7 +27,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Cinco empresas, cada uma com cor e logo | Pronto | Logos e cores finais |
 | Cargos e permissões | Parcial | Provado no banco de teste (`banco/07` a `09`): cargos novos, prazo do consultor, leads, aulas, repasses e dados do instrutor. Falta provar ali reuniões e tarefas do gestor comercial, e abrir as telas de tráfego, estrategista e consultor |
 | Pipeline com motivo de perda | Pronto | |
-| Página inicial com números por cargo | Parcial | Rodar `banco/10` e `11` no banco de teste e provar ali. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas; as 16 etapas, da ficha de implantação |
+| Página inicial com números por cargo | Parcial | No banco de teste desde 25/12/2026 (`banco/10` e `11`), com a conferência passando. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas; as 16 etapas, da ficha de implantação |
 | Alerta de lead parado | Parcial | O número está na página inicial (5 dias); falta o aviso no cartão do pipeline |
 | Contatos, etiquetas, tarefas e relatórios | Pronto | Só a SOE Sales está ligada |
 | Inbox no estilo do WhatsApp Web | Parcial | Testar com número real; reagir, editar e apagar; transferência |
