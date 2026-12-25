@@ -275,5 +275,37 @@ assert.ok((await conta(p.gestor_crm, "canais")) > 0);
 assert.ok((await conta(p.gestor_crm, "acessos_suporte")) > 0);
 for (const t of ["contatos", "negocios", "conversas", "mensagens", "pacotes"])
   assert.equal(await conta(p.gestor_crm, t), 0, `implantador em ${t}`);
+// As mesmas consultas da página inicial: provam que o banco entende as ligações entre as tabelas
+const implantacao = await certo(
+  p.gestor_crm
+    .from("empresas")
+    .select(
+      "id,nome,empresa_modulos(ativo),funis(ativo),acessos(perfil,ativo),setores(ativo,setor_membros(email)),canais(tipo,situacao),acessos_suporte(motivo,pedido_em,liberado_em)",
+    )
+    .eq("tipo", "cliente"),
+);
+const cliente = (nome) => implantacao.find((c) => c.nome === nome);
+assert.equal(cliente("Auto Escola Exemplo").canais[0].situacao, "ligado");
+assert.ok(cliente("Auto Escola Exemplo").setores.some((s) => s.setor_membros.length === 1));
+assert.equal(cliente("CFC Modelo").canais.length, 0);
+assert.equal(cliente("CFC Modelo").acessos_suporte.length, 1);
+await certo(
+  p.super
+    .from("conversas")
+    .select("situacao,entrada:mensagens(criado_em),saida:mensagens(criado_em)")
+    .or(`situacao.neq.encerrada,criado_em.gte."${de}"`)
+    .eq("entrada.direcao", "entrada")
+    .eq("saida.direcao", "saida")
+    .order("criado_em", { referencedTable: "entrada" })
+    .limit(1, { referencedTable: "entrada" }),
+);
+await certo(
+  p.admin
+    .from("negocios")
+    .select("id,negocio_historico(criado_em)")
+    .or(`situacao.eq.aberto,criado_em.gte."${de}"`)
+    .order("criado_em", { referencedTable: "negocio_historico", ascending: false })
+    .limit(1, { referencedTable: "negocio_historico" }),
+);
 ok("implantador vê a configuração dos clientes, sem leads, conversas nem vendas");
 console.log("Tudo certo.");

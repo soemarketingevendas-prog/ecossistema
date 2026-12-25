@@ -105,9 +105,22 @@ export function deptosNa(empresa: string, a: Acesso): Depto[] {
   return DEPTOS.filter((d) => meus.includes(d));
 }
 
+/** O que precisa estar ligado na empresa para o número existir. */
+const PRECISA: Partial<Record<Depto, string>> = {
+  comercial: "crm",
+  marketing: "crm",
+  financeiro: "aulas",
+  operacao: "aulas",
+  atendimento: "conversas",
+};
+export const ligada = (depto: Depto, e: Empresa) =>
+  !PRECISA[depto] || e.modulos.includes(PRECISA[depto]);
+
+/** Operação só existe onde há aulas: nas outras empresas o departamento nem aparece. */
 export function empresasDo(depto: Depto, a: Acesso, escolhida: string | null): Empresa[] {
   return a.empresas
     .filter((e) => (!escolhida || e.id === escolhida) && deptosNa(e.id, a).includes(depto))
+    .filter((e) => depto !== "operacao" || ligada(depto, e))
     .sort(porOrdemDoGrupo);
 }
 
