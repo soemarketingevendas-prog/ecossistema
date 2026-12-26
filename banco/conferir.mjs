@@ -175,12 +175,12 @@ const futuras = (await certo(p.aluno.rpc("minhas_aulas"))).filter(
 const longe = futuras.find((a) => new Date(a.inicio) - Date.now() > 48 * HORA);
 const perto = futuras.find((a) => new Date(a.inicio) - Date.now() < 24 * HORA);
 // As aulas do 04 vencem em poucas horas. Sem elas, o resto da prova continua e o fim avisa.
-const temAulas = Boolean(longe && perto);
+const temAulas = Boolean(longe);
 const mais = (a, h) => new Date(new Date(a.inicio).getTime() + h * HORA).toISOString();
 const pedir = (c, a, h, motivo = "Teste") =>
   c.rpc("pedir_remarcacao", { p_aula: a.id, p_inicio: mais(a, h), p_motivo: motivo });
 if (temAulas) {
-  await recusa(pedir(p.aluno, perto, 96), "O prazo para remarcar é de 24 horas");
+  if (perto) await recusa(pedir(p.aluno, perto, 96), "O prazo para remarcar é de 24 horas");
   await recusa(pedir(p.aluno, longe, 2, " "), "Informe o motivo");
   await recusa(pedir(p.aluno, longe, 16), "Fora dos horários do instrutor");
   await recusa(pedir(p.instrutor, longe, 2), "Sem permissão");
@@ -456,7 +456,7 @@ assert.equal(doParceiro.find((l) => l.grupo === "vendas").valor, null);
 assert.deepEqual(grupos(await certo(totais(p.social_media))), ["leads", "origem"]);
 ok("consultor recebe só totais do que foi escolhido, sem faturamento");
 console.log(
-  temAulas
+  temAulas && perto
     ? "Tudo certo."
-    : "Certo, menos a remarcação, que não foi provada: as aulas do 04 venceram. Rode o 04 em um banco limpo.",
+    : `Certo, menos ${temAulas ? "o prazo de 24 horas para remarcar" : "a remarcação"}, que não foi provado: as aulas do 04 venceram. Rode o 04 em um banco limpo.`,
 );

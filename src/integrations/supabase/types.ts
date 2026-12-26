@@ -1,4 +1,10 @@
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -479,6 +485,8 @@ export type Database = {
           numero: string | null;
           situacao: string;
           tipo: string;
+          usa_ligacoes: boolean;
+          usa_mensagens: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -489,6 +497,8 @@ export type Database = {
           numero?: string | null;
           situacao?: string;
           tipo: string;
+          usa_ligacoes?: boolean;
+          usa_mensagens?: boolean;
         };
         Update: {
           criado_em?: string;
@@ -498,6 +508,8 @@ export type Database = {
           numero?: string | null;
           situacao?: string;
           tipo?: string;
+          usa_ligacoes?: boolean;
+          usa_mensagens?: boolean;
         };
         Relationships: [
           {
@@ -508,6 +520,28 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      contas_servidor: {
+        Row: {
+          ativa: boolean;
+          criado_em: string;
+          uso: string;
+          usuario_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativa?: boolean;
+          criado_em?: string;
+          uso: string;
+          usuario_id: string;
+        };
+        Update: {
+          ativa?: boolean;
+          criado_em?: string;
+          uso?: string;
+          usuario_id?: string;
+        };
+        Relationships: [];
       };
       contato_etiquetas: {
         Row: {
@@ -654,6 +688,7 @@ export type Database = {
           empresa_id: string;
           encerrada_em: string | null;
           id: string;
+          id_externo: string | null;
           nao_lidas: number;
           setor_id: string | null;
           situacao: string;
@@ -668,6 +703,7 @@ export type Database = {
           empresa_id: string;
           encerrada_em?: string | null;
           id?: string;
+          id_externo?: string | null;
           nao_lidas?: number;
           setor_id?: string | null;
           situacao?: string;
@@ -681,6 +717,7 @@ export type Database = {
           empresa_id?: string;
           encerrada_em?: string | null;
           id?: string;
+          id_externo?: string | null;
           nao_lidas?: number;
           setor_id?: string | null;
           situacao?: string;
@@ -1162,6 +1199,7 @@ export type Database = {
           canal_id: string | null;
           empresa_id: string;
           id: string;
+          id_externo: string | null;
           nome: string;
           situacao: string;
           tem_chave: boolean;
@@ -1174,6 +1212,7 @@ export type Database = {
           canal_id?: string | null;
           empresa_id: string;
           id?: string;
+          id_externo?: string | null;
           nome: string;
           situacao?: string;
           tem_chave?: boolean;
@@ -1185,6 +1224,7 @@ export type Database = {
           canal_id?: string | null;
           empresa_id?: string;
           id?: string;
+          id_externo?: string | null;
           nome?: string;
           situacao?: string;
           tem_chave?: boolean;
@@ -1201,6 +1241,68 @@ export type Database = {
           },
           {
             foreignKeyName: "integracoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ligacoes: {
+        Row: {
+          atendida_em: string | null;
+          autor: string | null;
+          canal_id: string;
+          contato_id: string;
+          direcao: string;
+          empresa_id: string;
+          fim: string | null;
+          id: string;
+          inicio: string;
+          situacao: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atendida_em?: string | null;
+          autor?: string | null;
+          canal_id: string;
+          contato_id: string;
+          direcao: string;
+          empresa_id: string;
+          fim?: string | null;
+          id?: string;
+          inicio?: string;
+          situacao?: string;
+        };
+        Update: {
+          atendida_em?: string | null;
+          autor?: string | null;
+          canal_id?: string;
+          contato_id?: string;
+          direcao?: string;
+          empresa_id?: string;
+          fim?: string | null;
+          id?: string;
+          inicio?: string;
+          situacao?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ligacoes_canal_id_empresa_id_fkey";
+            columns: ["canal_id", "empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "canais";
+            referencedColumns: ["id", "empresa_id"];
+          },
+          {
+            foreignKeyName: "ligacoes_contato_id_empresa_id_fkey";
+            columns: ["contato_id", "empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "contatos";
+            referencedColumns: ["id", "empresa_id"];
+          },
+          {
+            foreignKeyName: "ligacoes_empresa_id_fkey";
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
@@ -1251,12 +1353,17 @@ export type Database = {
       mensagens: {
         Row: {
           arquivo: string | null;
+          arquivo_nome: string | null;
+          arquivo_tipo: string | null;
           autor: string | null;
+          canal_id: string;
           conversa_id: string;
           criado_em: string;
           direcao: string;
+          erro: string | null;
           id: string;
           id_externo: string | null;
+          reservada_em: string | null;
           situacao: string;
           texto: string | null;
           tipo: string;
@@ -1264,29 +1371,46 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           arquivo?: string | null;
+          arquivo_nome?: string | null;
+          arquivo_tipo?: string | null;
           autor?: string | null;
+          canal_id: string;
           conversa_id: string;
           criado_em?: string;
           direcao: string;
+          erro?: string | null;
           id?: string;
           id_externo?: string | null;
+          reservada_em?: string | null;
           situacao?: string;
           texto?: string | null;
           tipo?: string;
         };
         Update: {
           arquivo?: string | null;
+          arquivo_nome?: string | null;
+          arquivo_tipo?: string | null;
           autor?: string | null;
+          canal_id?: string;
           conversa_id?: string;
           criado_em?: string;
           direcao?: string;
+          erro?: string | null;
           id?: string;
           id_externo?: string | null;
+          reservada_em?: string | null;
           situacao?: string;
           texto?: string | null;
           tipo?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "mensagens_canal_id_fkey";
+            columns: ["canal_id"];
+            isOneToOne: false;
+            referencedRelation: "canais";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "mensagens_conversa_id_fkey";
             columns: ["conversa_id"];
@@ -2067,6 +2191,64 @@ export type Database = {
           },
         ];
       };
+      reunioes: {
+        Row: {
+          contato_id: string | null;
+          criado_em: string;
+          empresa_id: string;
+          fim: string;
+          id: string;
+          inicio: string;
+          local: string | null;
+          observacao: string | null;
+          realizada_em: string | null;
+          responsavel: string;
+          titulo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contato_id?: string | null;
+          criado_em?: string;
+          empresa_id: string;
+          fim: string;
+          id?: string;
+          inicio: string;
+          local?: string | null;
+          observacao?: string | null;
+          realizada_em?: string | null;
+          responsavel: string;
+          titulo: string;
+        };
+        Update: {
+          contato_id?: string | null;
+          criado_em?: string;
+          empresa_id?: string;
+          fim?: string;
+          id?: string;
+          inicio?: string;
+          local?: string | null;
+          observacao?: string | null;
+          realizada_em?: string | null;
+          responsavel?: string;
+          titulo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reunioes_contato_id_empresa_id_fkey";
+            columns: ["contato_id", "empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "contatos";
+            referencedColumns: ["id", "empresa_id"];
+          },
+          {
+            foreignKeyName: "reunioes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       servicos: {
         Row: {
           ativo: boolean;
@@ -2438,7 +2620,30 @@ export type Database = {
         Args: { p_motivo: string; p_pacote: string };
         Returns: undefined;
       };
+      cargos_dos: {
+        Args: { p_setores: string[] };
+        Returns: Database["public"]["Enums"]["perfil"][];
+      };
       chave_telefone: { Args: { t: string }; Returns: string };
+      clientes_da_empresa: {
+        Args: { p_empresa: string };
+        Returns: {
+          cidade: string;
+          email: string;
+          id: string;
+          nome: string;
+          primeira_compra: string;
+          telefone: string;
+          ultimo_contato: string;
+        }[];
+      };
+      compras_da: {
+        Args: { p_empresa: string };
+        Returns: {
+          contato_id: string;
+          em: string;
+        }[];
+      };
       conferir_novo_horario: {
         Args: { p_aula: string; p_fim: string; p_inicio: string };
         Returns: undefined;
@@ -2462,6 +2667,14 @@ export type Database = {
         Args: { p_empresa: string; p_modelo: string; p_nome?: string };
         Returns: string;
       };
+      cuida_do_setor: {
+        Args: { p_contato: string; p_empresa: string; p_responsavel: string };
+        Returns: boolean;
+      };
+      e_cliente: {
+        Args: { p_contato: string; p_empresa: string };
+        Returns: boolean;
+      };
       em_suporte: { Args: { p_empresa: string }; Returns: boolean };
       empresa_do_funil: { Args: { p: string }; Returns: string };
       empresa_do_instrutor: { Args: { p: string }; Returns: string };
@@ -2472,6 +2685,13 @@ export type Database = {
       equipe_ativa: {
         Args: { p_email: string; p_empresa: string };
         Returns: boolean;
+      };
+      equipe_do_setor: {
+        Args: { p_empresa: string };
+        Returns: {
+          email: string;
+          setor: string;
+        }[];
       };
       fechar_semana: { Args: { p_segunda: string }; Returns: number };
       guardar_chave: {
@@ -2487,6 +2707,14 @@ export type Database = {
         }[];
       };
       ler_chave: { Args: { p_integracao: string }; Returns: string };
+      libera_acesso: {
+        Args: {
+          p_email: string;
+          p_empresa: string;
+          p_perfil: Database["public"]["Enums"]["perfil"];
+        };
+        Returns: boolean;
+      };
       liberar_suporte: {
         Args: { p_horas?: number; p_pedido: string };
         Returns: string;
@@ -2611,10 +2839,25 @@ export type Database = {
         };
         Returns: string;
       };
+      servidor_whatsapp: { Args: { p: Json; p_acao: string }; Returns: Json };
       sou_da_empresa: { Args: { p_empresa: string }; Returns: boolean };
       sou_equipe: { Args: { p_empresa: string }; Returns: boolean };
       sou_gestor: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sou_servidor: { Args: { p_uso: string }; Returns: boolean };
       sou_super: { Args: Record<PropertyKey, never>; Returns: boolean };
+      supervisiona: {
+        Args: { p_email: string; p_empresa: string };
+        Returns: boolean;
+      };
+      totais_da_empresa: {
+        Args: { p_ate: string; p_de: string; p_empresa: string };
+        Returns: {
+          grupo: string;
+          nome: string;
+          total: number;
+          valor: number;
+        }[];
+      };
       transferir_conversa: {
         Args: {
           p_atendente: string;
@@ -2645,6 +2888,84 @@ export type Database = {
         };
         Returns: string;
       };
+      whatsapp_anexar: {
+        Args: { p_canal: string; p_mensagem: string; p_tipo: string };
+        Returns: string;
+      };
+      whatsapp_avanca: {
+        Args: { p_de: string; p_para: string };
+        Returns: boolean;
+      };
+      whatsapp_concluir: {
+        Args: {
+          p_erro?: string;
+          p_id_externo?: string;
+          p_liberar?: boolean;
+          p_mensagem: string;
+          p_situacao: string;
+        };
+        Returns: undefined;
+      };
+      whatsapp_conexao: {
+        Args: {
+          p_canal: string;
+          p_motivo?: string;
+          p_numero?: string;
+          p_situacao: string;
+        };
+        Returns: undefined;
+      };
+      whatsapp_guardar_chaves: {
+        Args: {
+          p_canal: string;
+          p_chaves: string;
+          p_id_externo: string;
+          p_provedor: string;
+        };
+        Returns: undefined;
+      };
+      whatsapp_ler_chaves: { Args: { p_canal: string }; Returns: string };
+      whatsapp_receber: {
+        Args: {
+          p_arquivo_nome?: string;
+          p_canal: string;
+          p_conversa_externa: string;
+          p_direcao: string;
+          p_enviada_em: string;
+          p_id_externo: string;
+          p_nome: string;
+          p_origem?: string;
+          p_rastreio?: string;
+          p_telefone: string;
+          p_texto: string;
+          p_tipo: string;
+        };
+        Returns: {
+          id: string;
+          nova: boolean;
+        }[];
+      };
+      whatsapp_reservar: {
+        Args: { p_mensagem: string };
+        Returns: {
+          arquivo: string;
+          arquivo_nome: string;
+          canal_id: string;
+          destino: string;
+          texto: string;
+          tipo: string;
+        }[];
+      };
+      whatsapp_situacao: {
+        Args: {
+          p_canal: string;
+          p_erro?: string;
+          p_ids: string[];
+          p_rastreio?: string;
+          p_situacao: string;
+        };
+        Returns: number;
+      };
     };
     Enums: {
       perfil:
@@ -2674,7 +2995,10 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
@@ -2695,8 +3019,10 @@ export type Tables<
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R
@@ -2769,7 +3095,8 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
