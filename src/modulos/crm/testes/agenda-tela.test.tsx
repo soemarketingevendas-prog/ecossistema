@@ -15,6 +15,10 @@ const estadoAgenda = vi.hoisted(() => ({
   erro: null as unknown,
 }));
 
+const escolha = vi.hoisted(() => ({
+  contatos: [{ id: "c1", nome: "Escola Demo" }] as { id: string; nome: string }[] | null,
+}));
+
 const acoes = vi.hoisted(() => ({
   salvarReuniao: vi.fn<() => Promise<boolean>>(),
   salvarTarefa: vi.fn<() => Promise<boolean>>(),
@@ -28,12 +32,7 @@ vi.mock("@/modulos/crm/dados/agenda", () => ({
 }));
 
 vi.mock("@/modulos/crm/dados/empresa", () => ({
-  useContatosDa: () => ({
-    data: [{ id: "c1", nome: "Escola Demo" }],
-    isPending: false,
-    isError: false,
-    error: null,
-  }),
+  useEscolhaDeContato: () => escolha.contatos,
 }));
 
 beforeAll(() => {

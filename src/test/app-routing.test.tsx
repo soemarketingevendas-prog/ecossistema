@@ -191,6 +191,32 @@ describe("Menu lateral", () => {
     });
   });
 
+  it("sócio e financeiro veem Acessos no menu", async () => {
+    for (const p of ["socio", "financeiro"] as const) {
+      await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", p, ["crm"])]);
+      expect(
+        itensMenu().map((i) => i.rotulo),
+        p,
+      ).toContain("Acessos");
+    }
+  });
+
+  it("na Via Direta, o CS vê só as telas dele e o vendedor não ganha nenhuma", async () => {
+    const via = (p: Perfil) => [linha("via-direta", "Via Direta", p, ["crm", "aulas"])];
+    await abrirMenu("/marca/via-direta/clientes", via("cs"));
+    expect(itensMenu().map((i) => [i.rotulo, i.href, i.ativo])).toEqual([
+      ["Clientes", "/marca/via-direta/clientes", true],
+      ["Agenda da equipe", "/marca/via-direta/agenda", false],
+      ["Tarefas", "/marca/via-direta/tarefas", false],
+    ]);
+    await abrirMenu("/painel", via("comercial"));
+    expect(itensMenu().map((i) => i.rotulo)).not.toContain("Tarefas");
+    await abrirMenu("/painel", via("admin"));
+    const doDiretor = itensMenu().map((i) => i.rotulo);
+    expect(doDiretor).toContain("Clientes");
+    expect(doDiretor.at(-1)).toBe("Acessos");
+  });
+
   it("diretor de empresa cliente não vê Acessos", async () => {
     await abrirMenu("/marca/clinica/pipeline", [
       linha("clinica", "Clínica", "admin", ["crm", "conversas"], "cliente"),

@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -77,6 +79,18 @@ export function Campo({
 export interface Opcao {
   v: string;
   l: string;
+  grupo?: string;
+}
+
+function agruparOpcoes(opcoes: Opcao[]): [string, Opcao[]][] {
+  const grupos = new Map<string, Opcao[]>();
+  for (const o of opcoes) {
+    const k = o.grupo ?? "";
+    const lista = grupos.get(k);
+    if (lista) lista.push(o);
+    else grupos.set(k, [o]);
+  }
+  return [...grupos];
 }
 
 export function Escolha({
@@ -102,11 +116,32 @@ export function Escolha({
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {opcoes.map((o) => (
-          <SelectItem key={o.v} value={o.v}>
-            {o.l}
-          </SelectItem>
-        ))}
+        {opcoes.some((o) => o.grupo)
+          ? agruparOpcoes(opcoes).map(([grupo, itens]) =>
+              grupo ? (
+                <SelectGroup key={grupo}>
+                  <SelectLabel>{grupo}</SelectLabel>
+                  {itens.map((o) => (
+                    <SelectItem key={o.v} value={o.v}>
+                      {o.l}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ) : (
+                <Fragment key="">
+                  {itens.map((o) => (
+                    <SelectItem key={o.v} value={o.v}>
+                      {o.l}
+                    </SelectItem>
+                  ))}
+                </Fragment>
+              ),
+            )
+          : opcoes.map((o) => (
+              <SelectItem key={o.v} value={o.v}>
+                {o.l}
+              </SelectItem>
+            ))}
       </SelectContent>
     </Select>
   );

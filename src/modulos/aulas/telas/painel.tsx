@@ -9,9 +9,11 @@ import { VIA } from "@/lib/rotulos";
 import { fmtReais } from "@/lib/semana";
 import { grupoDaAula } from "@/modulos/aulas/regras/aulas";
 import { useEtapas, useNegocios } from "@/modulos/crm/dados/negocios";
+import { telasDaVia } from "@/modulos/crm/regras/menu";
 
 export function Painel() {
-  const { empresas, pode, perfis } = useAcesso();
+  const acesso = useAcesso();
+  const { empresas, pode, perfis } = acesso;
   if (!empresas.some((e) => e.id === VIA)) {
     const primeira = empresas[0];
     if (!primeira) return <SemPermissao />;
@@ -20,6 +22,16 @@ export function Painel() {
   if (pode(VIA, "admin", "comercial", "suporte", "financeiro")) return <DaEquipe />;
   if (perfis(VIA).some((p) => p === "instrutor" || p === "aluno")) {
     return <Navigate to="/minhas-aulas" replace />;
+  }
+  const primeiraDaVia = telasDaVia(acesso)[0];
+  if (primeiraDaVia) {
+    return (
+      <Navigate
+        to="/marca/$marcaId/$tela"
+        params={{ marcaId: VIA, tela: primeiraDaVia.tela }}
+        replace
+      />
+    );
   }
   if (perfis(VIA).some((p) => CARGOS_EM_PREPARACAO.includes(p))) {
     return (

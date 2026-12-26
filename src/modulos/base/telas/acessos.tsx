@@ -17,25 +17,28 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { useAcesso, type Perfil } from "@/lib/acesso";
+import {
+  GRUPOS_DE_CARGO,
+  SETORES_DE,
+  podeLiberar,
+  useAcesso,
+  type Perfil,
+  type Setor,
+} from "@/lib/acesso";
 import { executar } from "@/lib/executar";
 import { dataSP, fmtData, instanteSP } from "@/lib/formato";
-import { ROTULO_PERFIL, VIA, rotulo } from "@/lib/rotulos";
+import { ROTULO_PERFIL, ROTULO_SETOR, VIA, rotulo } from "@/lib/rotulos";
 
 const DO_GRUPO: Perfil[] = ["super", "gestor_crm"];
-const PERFIS: Perfil[] = [
-  ...DO_GRUPO,
-  "admin",
-  "gestor_comercial",
-  "comercial",
-  "suporte",
-  "financeiro",
-  "trafego",
-  "estrategista",
-  "consultor",
-  "instrutor",
-  "aluno",
-];
+
+function alternarSetor(lista: Setor[], s: Setor, marcada: boolean): Setor[] {
+  return marcada ? (lista.includes(s) ? lista : [...lista, s]) : lista.filter((x) => x !== s);
+}
+
+function juntarE(itens: string[]): string {
+  if (itens.length <= 1) return itens[0] ?? "";
+  return `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
+}
 
 export function Acessos() {
   const { empresas, pode } = useAcesso();
@@ -46,7 +49,8 @@ export function Acessos() {
 }
 
 function Tela() {
-  const { email: eu, empresas, souSuper, pode } = useAcesso();
+  const acesso = useAcesso();
+  const { email: eu, empresas, pode } = acesso;
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["acessos"],
@@ -84,15 +88,30 @@ function Tela() {
   const [perfil, setPerfil] = useState("");
   const [empresa, setEmpresa] = useState(empresaUnica);
   const [selecionadas, setSelecionadas] = useState<string[]>(empresasIniciais);
+  const [setores, setSetores] = useState<Setor[]>([]);
   const [vinculo, setVinculo] = useState("");
   const [valeAte, setValeAte] = useState("");
   const [editandoData, setEditandoData] = useState<string | null>(null);
   const [novaData, setNovaData] = useState("");
+  const [editandoSetores, setEditandoSetores] = useState<string | null>(null);
+  const [novosSetores, setNovosSetores] = useState<Setor[]>([]);
 
   const doGrupo = DO_GRUPO.includes(perfil as Perfil);
   const precisaVinculo = perfil === "instrutor" || perfil === "aluno";
   const consultor = perfil === "consultor";
-  const perfis = souSuper ? PERFIS : PERFIS.filter((p) => !DO_GRUPO.includes(p) && p !== "admin");
+  const setoresDoCargo = SETORES_DE[perfil as Perfil];
+  const precisaSetor = perfil === "supervisor";
+  const podeCargo = (p: Perfil) =>
+    DO_GRUPO.includes(p)
+      ? podeLiberar(acesso, null, p, "")
+      : minhas.some((m) => podeLiberar(acesso, m.id, p, ""));
+  const opcoesCargo = GRUPOS_DE_CARGO.flatMap((g) =>
+    g.perfis.filter(podeCargo).map((p) => ({
+      v: p,
+      l: rotulo(ROTULO_PERFIL, p),
+      grupo: g.nome,
+    })),
+  );
   const cadastros = (
     (perfil === "instrutor" ? q.data?.instrutores : q.data?.contatos) ?? []
   ).filter((x) => x.empresa_id === empresa);
@@ -101,6 +120,7 @@ function Tela() {
     email.trim() !== "" &&
     perfil !== "" &&
     (doGrupo || (precisaVinculo ? empresa !== "" && vinculo !== "" : selecionadas.length > 0)) &&
+    (!precisaSetor || setores.length > 0) &&
     (!consultor || dataValida);
 
   function alternarEmpresa(id: string, marcada: boolean) {
@@ -118,6 +138,7 @@ function Tela() {
         ? [empresa]
         : selecionadas;
     const fim = consultor ? instanteSP(valeAte, "23:59").toISOString() : null;
+    const setoresOrdenados = (setoresDoCargo ?? []).filter((s) => setores.includes(s));
     const linhas = destinos.map((empresa_id) => ({
       email: email.trim().toLowerCase(),
       perfil: perfil as Perfil,
@@ -125,6 +146,7 @@ function Tela() {
       instrutor_id: perfil === "instrutor" ? vinculo : null,
       contato_id: perfil === "aluno" ? vinculo : null,
       vale_ate: fim,
+      setores: setoresOrdenados,
     }));
     const ok = await executar(() => supabase.from("acessos").insert(linhas), "Acesso liberado.");
     if (ok) {
@@ -132,6 +154,7 @@ function Tela() {
       setPerfil("");
       setEmpresa(empresaUnica);
       setSelecionadas(empresasIniciais);
+      setSetores([]);
       setVinculo("");
       setValeAte("");
       await qc.invalidateQueries({ queryKey: ["acessos"] });
@@ -147,6 +170,7 @@ function Tela() {
   }
 
   function abrirData(a: Tables<"acessos">) {
+    setEditandoSetores(null);
     setEditandoData(a.id);
     const atual = a.vale_ate ? dataSP(new Date(a.vale_ate)) : "";
     setNovaData(atual >= hoje ? atual : "");
@@ -166,6 +190,28 @@ function Tela() {
     if (ok) {
       setEditandoData(null);
       setNovaData("");
+      await qc.invalidateQueries({ queryKey: ["acessos"] });
+    }
+  }
+
+  function abrirSetores(a: Tables<"acessos">) {
+    setEditandoData(null);
+    setEditandoSetores(a.id);
+    setNovosSetores([...((a.setores ?? []) as Setor[])]);
+  }
+
+  async function salvarSetores(a: Tables<"acessos">) {
+    const opcoes = SETORES_DE[a.perfil];
+    if (!opcoes) return;
+    if (a.perfil === "supervisor" && novosSetores.length === 0) return;
+    const ordenados = opcoes.filter((s) => novosSetores.includes(s));
+    const ok = await executar(
+      () => supabase.from("acessos").update({ setores: ordenados }).eq("id", a.id).select("id"),
+      "Setores atualizados.",
+    );
+    if (ok) {
+      setEditandoSetores(null);
+      setNovosSetores([]);
       await qc.invalidateQueries({ queryKey: ["acessos"] });
     }
   }
@@ -198,9 +244,10 @@ function Tela() {
               onChange={(v) => {
                 setPerfil(v);
                 setVinculo("");
+                setSetores([]);
                 if (v !== "consultor") setValeAte("");
               }}
-              opcoes={perfis.map((p) => ({ v: p, l: rotulo(ROTULO_PERFIL, p) }))}
+              opcoes={opcoesCargo}
             />
           </Campo>
           {!doGrupo && precisaVinculo && (
@@ -234,6 +281,34 @@ function Tela() {
                         onCheckedChange={(v) => alternarEmpresa(m.id, v === true)}
                       />
                       <span>{m.nome}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+          {setoresDoCargo && (
+            <fieldset className="grid gap-1.5 sm:col-span-2">
+              <legend className="mb-1.5 text-sm font-medium">
+                {consultor ? "Departamentos" : "Setores"}
+              </legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {setoresDoCargo.map((s) => {
+                  const id = `setor-${s}`;
+                  return (
+                    <label
+                      key={s}
+                      htmlFor={id}
+                      className="flex cursor-pointer items-center gap-2 text-sm"
+                    >
+                      <Checkbox
+                        id={id}
+                        checked={setores.includes(s)}
+                        onCheckedChange={(v) =>
+                          setSetores((atual) => alternarSetor(atual, s, v === true))
+                        }
+                      />
+                      <span>{rotulo(ROTULO_SETOR, s)}</span>
                     </label>
                   );
                 })}
@@ -289,10 +364,14 @@ function Tela() {
               q.data.instrutores.find((i) => i.id === a.instrutor_id)?.nome ??
               q.data.contatos.find((c) => c.id === a.contato_id)?.nome;
             const possoMudar =
-              a.email !== eu &&
-              (souSuper || (!DO_GRUPO.includes(a.perfil) && a.perfil !== "admin")) &&
-              (souSuper || pode(a.empresa_id ?? "", "admin"));
+              a.email !== eu && podeLiberar(acesso, a.empresa_id, a.perfil, a.email);
             const vencido = a.vale_ate !== null && new Date(a.vale_ate).getTime() < agora;
+            const opcoesSetores = SETORES_DE[a.perfil];
+            const setoresLinha = (a.setores ?? []) as Setor[];
+            const cargoTexto =
+              setoresLinha.length > 0
+                ? `${rotulo(ROTULO_PERFIL, a.perfil)}: ${juntarE(setoresLinha.map((s) => rotulo(ROTULO_SETOR, s)))}`
+                : rotulo(ROTULO_PERFIL, a.perfil);
             return (
               <li
                 key={a.id}
@@ -300,9 +379,9 @@ function Tela() {
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{a.email}</p>
-                  <p className="truncate text-sm text-muted-foreground">
+                  <p className="text-sm break-words text-muted-foreground">
                     {[
-                      rotulo(ROTULO_PERFIL, a.perfil),
+                      cargoTexto,
                       a.empresa_id
                         ? (empresas.find((m) => m.id === a.empresa_id)?.nome ?? a.empresa_id)
                         : "todas as empresas",
@@ -317,6 +396,16 @@ function Tela() {
                   <Badge variant={!a.ativo ? "outline" : vencido ? "destructive" : "secondary"}>
                     {!a.ativo ? "Desativado" : vencido ? "Vencido" : "Ativo"}
                   </Badge>
+                  {possoMudar && opcoesSetores && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => abrirSetores(a)}
+                    >
+                      Mudar setores
+                    </Button>
+                  )}
                   {possoMudar && a.perfil === "consultor" && (
                     <Button type="button" variant="outline" size="sm" onClick={() => abrirData(a)}>
                       Mudar data
@@ -333,6 +422,52 @@ function Tela() {
                     </Button>
                   )}
                 </div>
+                {possoMudar && editandoSetores === a.id && opcoesSetores && (
+                  <div className="col-span-full flex flex-wrap items-center gap-3 border-t pt-3">
+                    <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <legend className="sr-only">
+                        {a.perfil === "consultor" ? "Departamentos" : "Setores"} de {a.email}
+                      </legend>
+                      {opcoesSetores.map((s) => {
+                        const id = `setor-${a.id}-${s}`;
+                        return (
+                          <label
+                            key={s}
+                            htmlFor={id}
+                            className="flex cursor-pointer items-center gap-2 text-sm"
+                          >
+                            <Checkbox
+                              id={id}
+                              checked={novosSetores.includes(s)}
+                              onCheckedChange={(v) =>
+                                setNovosSetores((atual) => alternarSetor(atual, s, v === true))
+                              }
+                            />
+                            <span>{rotulo(ROTULO_SETOR, s)}</span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={a.perfil === "supervisor" && novosSetores.length === 0}
+                        onClick={() => void salvarSetores(a)}
+                      >
+                        Salvar setores
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEditandoSetores(null)}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                )}
                 {possoMudar && editandoData === a.id && (
                   <div className="col-span-full flex flex-wrap items-center gap-2 border-t pt-3">
                     <Input

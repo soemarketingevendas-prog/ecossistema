@@ -6,10 +6,10 @@ Atualizado a cada entrega. O mapa das pastas está no [README](../README.md).
 
 Logo e paleta atuais são **provisórias**. Tudo o que é de marca fica em `src/marcas/`:
 
-| Arquivo | O que guarda |
-| --- | --- |
-| `temas.css` | As seis cores de cada empresa e do grupo |
-| `index.ts` | Logo, selo, frase e ordem das empresas |
+| Arquivo     | O que guarda                                             |
+| ----------- | -------------------------------------------------------- |
+| `temas.css` | As seis cores de cada empresa e do grupo                 |
+| `index.ts`  | Logo, selo, frase e ordem das empresas                   |
 | `paleta.ts` | Cores de etapas e etiquetas, iguais em todas as empresas |
 
 **Trocar uma cor:** mude o bloco da empresa em `temas.css`.
@@ -38,13 +38,35 @@ Toda a equipe do grupo entra em **Início**. Os números aparecem por departamen
 clicar num número abre a lista que o forma. A conta de cada um está no
 [desenho](superpowers/specs/2026-12-25-pagina-inicial-design.md).
 
-| Para mudar | Onde |
-| --- | --- |
-| Quem vê qual departamento, dias para "lead parado" | `src/modulos/base/regras/inicio.ts` |
-| De onde vem cada número | `src/modulos/base/dados/inicio.ts` |
-| O que tráfego e estrategista recebem | `banco/10-totais.sql`: só contagens, sem nome nem telefone |
+| Para mudar                                                    | Onde                                                                                          |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Quem vê qual departamento, dias para "lead parado"            | `src/modulos/base/regras/inicio.ts`                                                           |
+| De onde vem cada número                                       | `src/modulos/base/dados/inicio.ts`                                                            |
+| O que tráfego, social media, estrategista e consultor recebem | `totais_da_empresa` em `banco/13-regras-dos-setores.sql`: só contagens, sem nome nem telefone |
 
 "Ainda não ligado" quer dizer que falta a fonte do número. Nunca ponha um valor inventado no lugar.
+
+## Cargos e setores (0.9.0)
+
+O cadastro é na tela **Acessos**. Os cargos aparecem em grupos, e o setor só é perguntado para supervisor e
+consultor. O [desenho](superpowers/specs/2026-12-25-cargos-e-setores-design.md) tem a regra de cada um.
+
+- **Direção:** sócio e financeiro podem tudo o que o diretor pode, nas empresas do grupo em que foram
+  cadastrados. Só o diretor do grupo cadastra ou desativa diretor, sócio, financeiro e implantador.
+- **Supervisor de setor:** vê o que os cargos do setor veem e cuida das tarefas e reuniões da equipe.
+- **CS:** vê quem já comprou, com contato e datas, sem valores. Não vê leads.
+- **Social media, tráfego e treinador:** agenda e tarefas próprias.
+- **Consultor externo:** só totais dos departamentos escolhidos, sem faturamento e com data para acabar.
+
+| Para mudar                      | Onde                                |
+| ------------------------------- | ----------------------------------- |
+| Quem pode o quê, de verdade     | `banco/13-regras-dos-setores.sql`   |
+| O espelho na tela               | `src/lib/acesso.tsx`                |
+| Quais telas cada cargo abre     | `src/modulos/crm/regras/menu.ts`    |
+| Dias para "cliente sem contato" | `src/modulos/base/regras/inicio.ts` |
+
+O banco vem antes da tela: rode `12` e `13` antes de publicar esta versão num site ligado ao banco. Sem eles,
+Acessos não grava.
 
 ## Versão e como voltar atrás
 
@@ -104,12 +126,19 @@ o diretor da empresa.
 ## Ver como outro cargo (só na demonstração)
 
 Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, `financeiro`,
-`instrutor`, `aluno`, `gestor_comercial`, `trafego`, `estrategista`, `consultor` ou
-`gestor_crm`. Exemplo: `/inicio?perfil=instrutor`. Vale até fechar a aba.
+`instrutor`, `aluno`, `gestor_comercial`, `trafego`, `estrategista`, `consultor`,
+`gestor_crm`, `socio`, `supervisor`, `cs`, `social_media` ou `treinador`. Exemplo: `/inicio?perfil=instrutor`. Vale até fechar a aba.
 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.9.0 (26/12/2026)
+
+- Cinco cargos novos: sócio, supervisor de setor, sucesso do cliente (CS), social media e treinador comercial.
+- O Financeiro das empresas do grupo passa a ter o poder do diretor. Nas empresas clientes, nada muda.
+- Página inicial com Sucesso do cliente e Treinamento. O consultor vê totais dos departamentos escolhidos.
+- Tela Clientes para o CS e a direção. Só o diretor do grupo muda o próprio acesso.
 
 ## 0.8.0 (25/12/2026)
 

@@ -1,9 +1,10 @@
-import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
+import { Navigate, Outlet, createFileRoute, useParams } from "@tanstack/react-router";
 
 import { SemPermissao } from "@/components/base";
 import { useAcesso } from "@/lib/acesso";
 import { VIA } from "@/lib/rotulos";
 import { useTempoReal } from "@/modulos/crm/dados/empresa";
+import { telasDaVia } from "@/modulos/crm/regras/menu";
 import { Ligacoes } from "@/modulos/crm/telas/empresa/chamada";
 
 export const Route = createFileRoute("/_authenticated/marca/$marcaId")({
@@ -12,10 +13,14 @@ export const Route = createFileRoute("/_authenticated/marca/$marcaId")({
 
 function Marca() {
   const { marcaId } = Route.useParams();
-  const { empresas, temModulo } = useAcesso();
+  const { tela } = useParams({ strict: false });
+  const acesso = useAcesso();
+  const { empresas, temModulo } = acesso;
   useTempoReal(marcaId, temModulo(marcaId, "crm"));
-  // A Via Direta tem funil e telas próprias.
-  if (marcaId === VIA) return <Navigate to="/painel" replace />;
+  // A Via Direta tem funil e telas próprias; do CRM, só passam as de telasDaVia().
+  if (marcaId === VIA && !telasDaVia(acesso).some((t) => t.tela === tela)) {
+    return <Navigate to="/painel" replace />;
+  }
   if (!empresas.some((e) => e.id === marcaId)) return <SemPermissao />;
   if (!temModulo(marcaId, "conversas")) return <Outlet />;
   return (

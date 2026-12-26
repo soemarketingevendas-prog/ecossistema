@@ -8,7 +8,7 @@ import { useAcesso } from "@/lib/acesso";
 import { dataSP, deInputLocal, fmtDataHora } from "@/lib/formato";
 import {
   banco,
-  useContatosDa,
+  useEscolhaDeContato,
   useGravar,
   useTarefasDa,
   type Tarefa,
@@ -22,6 +22,7 @@ function grupo(t: Tarefa, agora: Date): string {
 }
 
 export function Tarefas({ empresa }: { empresa: string }) {
+  const { email } = useAcesso();
   const q = useTarefasDa(empresa);
   const gravar = useGravar(empresa);
   const [nova, setNova] = useState(false);
@@ -76,7 +77,11 @@ export function Tarefas({ empresa }: { empresa: string }) {
                             {t.titulo}
                           </span>
                           <span className="block text-xs text-muted-foreground">
-                            {[t.contato?.nome, t.vence_em ? fmtDataHora(t.vence_em) : null]
+                            {[
+                              t.contato?.nome,
+                              t.vence_em ? fmtDataHora(t.vence_em) : null,
+                              t.responsavel && t.responsavel !== email ? t.responsavel : null,
+                            ]
                               .filter(Boolean)
                               .join(", ")}
                           </span>
@@ -106,7 +111,7 @@ export function NovaTarefa({
 }) {
   const { email } = useAcesso();
   const gravar = useGravar(empresa);
-  const contatos = useContatosDa(empresa);
+  const contatos = useEscolhaDeContato(empresa);
   const [titulo, setTitulo] = useState("");
   const [vence, setVence] = useState("");
   const [contato, setContato] = useState(fixo ?? "nenhum");
@@ -148,7 +153,7 @@ export function NovaTarefa({
             onChange={(e) => setVence(e.target.value)}
           />
         </Campo>
-        {!fixo && (
+        {!fixo && contatos !== null && (
           <Campo rotulo="Contato">
             <Escolha
               rotulo="Contato"
@@ -156,7 +161,7 @@ export function NovaTarefa({
               onChange={setContato}
               opcoes={[
                 { v: "nenhum", l: "Sem contato" },
-                ...(contatos.data ?? []).map((c) => ({ v: c.id, l: c.nome })),
+                ...contatos.map((c) => ({ v: c.id, l: c.nome })),
               ]}
             />
           </Campo>

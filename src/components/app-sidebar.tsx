@@ -21,7 +21,7 @@ import { ROTULO_PERFIL, VIA, rotulo } from "@/lib/rotulos";
 import { VERSAO } from "@/lib/versao";
 import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
 import { usaInicio } from "@/modulos/base/regras/inicio";
-import { telasDa } from "@/modulos/crm/regras/menu";
+import { telasDa, telasDaVia } from "@/modulos/crm/regras/menu";
 
 /** Início não é de nenhuma empresa: mostra o grupo todo para a equipe. */
 export const GRUPO = "ecossistema";
@@ -75,11 +75,43 @@ const MENU = [
     perfis: ["admin", "financeiro", "instrutor"],
   },
   { to: "/instrutores", rotulo: "Cadastro de instrutor", modulo: "aulas", perfis: EQUIPE },
-  { to: "/acessos", rotulo: "Acessos", perfis: ["admin"] },
 ] satisfies { to: string; rotulo: string; modulo?: string; perfis: Perfil[]; pessoal?: boolean }[];
 
 const ITEM =
   "h-9 px-3 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground";
+
+function ItensCrm({
+  marca,
+  telas,
+  path,
+  aoClicar,
+}: {
+  marca: string;
+  telas: { tela: string; rotulo: string }[];
+  path: string;
+  aoClicar: () => void;
+}) {
+  return telas.map((t) => {
+    const base = `/marca/${marca}/${t.tela}`;
+    return (
+      <SidebarMenuItem key={t.tela}>
+        <SidebarMenuButton
+          asChild
+          isActive={path === base || path.startsWith(`${base}/`)}
+          className={ITEM}
+        >
+          <Link
+            to="/marca/$marcaId/$tela"
+            params={{ marcaId: marca, tela: t.tela }}
+            onClick={aoClicar}
+          >
+            {t.rotulo}
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  });
+}
 
 export function AppSidebar() {
   const acesso = useAcesso();
@@ -155,23 +187,12 @@ export function AppSidebar() {
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
-                {telasDa(atual, acesso).map((t) => (
-                  <SidebarMenuItem key={t.tela}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={path.endsWith(`/${t.tela}`)}
-                      className={ITEM}
-                    >
-                      <Link
-                        to="/marca/$marcaId/$tela"
-                        params={{ marcaId: atual, tela: t.tela }}
-                        onClick={() => setOpenMobile(false)}
-                      >
-                        {t.rotulo}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                <ItensCrm
+                  marca={atual}
+                  telas={telasDa(atual, acesso)}
+                  path={path}
+                  aoClicar={() => setOpenMobile(false)}
+                />
                 {empresaAtual?.tipo === "propria" && pode(atual, "admin") && (
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={emAcessos(path)} className={ITEM}>
@@ -202,6 +223,21 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
+                <ItensCrm
+                  marca={VIA}
+                  telas={telasDaVia(acesso)}
+                  path={path}
+                  aoClicar={() => setOpenMobile(false)}
+                />
+                {pode(VIA, "admin") && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={emAcessos(path)} className={ITEM}>
+                      <Link to="/acessos" onClick={() => setOpenMobile(false)}>
+                        Acessos
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

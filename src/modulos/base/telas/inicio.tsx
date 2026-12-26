@@ -6,16 +6,9 @@ import { Logo } from "@/components/logo";
 import { useAcesso } from "@/lib/acesso";
 import { VIA } from "@/lib/rotulos";
 import { MARCAS } from "@/marcas";
-import {
-  NOME_DEPTO,
-  atalhosDe,
-  empresasDo,
-  usaInicio,
-  type Depto,
-} from "@/modulos/base/regras/inicio";
+import { atalhosDe, deptosEmOrdem, empresasDo, usaInicio } from "@/modulos/base/regras/inicio";
 import { QuadroDepto } from "@/modulos/base/telas/quadro";
 
-const DEPTOS = Object.keys(NOME_DEPTO) as Depto[];
 const PERIODOS = [
   { v: "7", l: "Últimos 7 dias" },
   { v: "30", l: "Últimos 30 dias" },
@@ -51,12 +44,13 @@ export function Inicio() {
   const empresaValida =
     empresa !== "todas" && atalhos.some((e) => e.id === empresa) ? empresa : "todas";
   const escolhida = empresaValida === "todas" ? null : empresaValida;
+  const deptos = deptosEmOrdem(acesso);
   const temImplantacao =
     acesso.souSuper || acesso.empresas.some((e) => acesso.perfis(e.id).includes("gestor_crm"));
   const temAlgumDepto =
     temImplantacao ||
-    DEPTOS.some((d) => d !== "implantacao" && empresasDo(d, acesso, null).length > 0);
-  const visiveis = DEPTOS.filter((d) =>
+    deptos.some((d) => d !== "implantacao" && empresasDo(d, acesso, null).length > 0);
+  const visiveis = deptos.filter((d) =>
     d === "implantacao" ? temImplantacao : empresasDo(d, acesso, escolhida).length > 0,
   );
   const opcoesEmpresa = [

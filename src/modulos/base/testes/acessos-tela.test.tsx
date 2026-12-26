@@ -41,7 +41,7 @@ vi.mock("@/components/base", async () => {
     }: {
       value: string;
       onChange: (v: string) => void;
-      opcoes: { v: string; l: string }[];
+      opcoes: { v: string; l: string; grupo?: string }[];
       placeholder?: string;
       disabled?: boolean;
       rotulo?: string;
@@ -54,7 +54,7 @@ vi.mock("@/components/base", async () => {
       >
         <option value="">{placeholder}</option>
         {opcoes.map((o) => (
-          <option key={o.v} value={o.v}>
+          <option key={o.v} value={o.v} data-grupo={o.grupo}>
             {o.l}
           </option>
         ))}
@@ -226,6 +226,7 @@ describe("tela de acessos", () => {
           instrutor_id: null,
           contato_id: null,
           vale_ate: null,
+          setores: [],
         },
         {
           email: "ana@exemplo.com",
@@ -234,11 +235,144 @@ describe("tela de acessos", () => {
           instrutor_id: null,
           contato_id: null,
           vale_ate: null,
+          setores: [],
         },
       ],
     });
     await vi.waitFor(() => expect(campo<HTMLInputElement>("E-mail").value).toBe(""));
     expect(campo<HTMLSelectElement>("Cargo").value).toBe("");
+  });
+
+  const opcoesDeCargo = () =>
+    [...campo<HTMLSelectElement>("Cargo").querySelectorAll("option")]
+      .filter((o) => o.value)
+      .map((o) => [o.dataset["grupo"], o.value]);
+  const acesso = (email: string, perfil: Perfil, setores: string[] = []) => ({
+    id: `id-${email}`,
+    email,
+    perfil,
+    empresa_id: "soe",
+    instrutor_id: null,
+    contato_id: null,
+    ativo: true,
+    criado_em: "2025-01-01T00:00:00Z",
+    vale_ate: null,
+    setores,
+  });
+  const naLinha = (email: string, rotulo: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>("li button")].find(
+      (b) => b.closest("li")?.textContent?.includes(email) && b.textContent?.trim() === rotulo,
+    );
+
+  it("cargos aparecem em grupos e só o diretor do grupo vê os da direção", async () => {
+    await montar(<Acessos />, empresasSuper);
+    expect(opcoesDeCargo()).toContainEqual(["Direção", "socio"]);
+    expect(opcoesDeCargo()).toContainEqual(["Setor", "supervisor"]);
+    await act(async () => raiz.unmount());
+    document.body.innerHTML = "";
+
+    for (const p of ["admin", "socio", "financeiro"] as const) {
+      await montar(<Acessos />, [linha("soe", "SOE", p)]);
+      const cargos = opcoesDeCargo();
+      expect(cargos).toContainEqual(["Operação", "cs"]);
+      for (const x of ["super", "admin", "socio", "financeiro", "gestor_crm"])
+        expect(
+          cargos.map(([, v]) => v),
+          `${p} ${x}`,
+        ).not.toContain(x);
+      await act(async () => raiz.unmount());
+      document.body.innerHTML = "";
+    }
+    await montar(<Acessos />, empresasSuper);
+  });
+
+  it("supervisor só é liberado com setor, e os setores valem para todas as empresas", async () => {
+    await montar(<Acessos />, empresasSuper);
+    await definirValor(campo<HTMLInputElement>("E-mail"), "carol@exemplo.com");
+    await definirValor(campo<HTMLSelectElement>("Cargo"), "supervisor");
+    await clicar(caixaEmpresa("Via Direta"));
+    await clicar(caixaEmpresa("SOE"));
+    expect([...document.querySelectorAll("legend")].map((l) => l.textContent)).toContain("Setores");
+    expect(botao("Liberar").disabled).toBe(true);
+    await clicar(caixaEmpresa("Sucesso do cliente"));
+    await clicar(caixaEmpresa("Treinamento"));
+    await clicar(botao("Liberar"));
+    await vi.waitFor(() => expect(banco.inserts).toHaveLength(1));
+    const dados = banco.inserts[0]!.dados as { empresa_id: string; setores: string[] }[];
+    expect(dados.map((d) => [d.empresa_id, d.setores])).toEqual([
+      ["via-direta", ["sucesso", "treinamento"]],
+      ["soe", ["sucesso", "treinamento"]],
+    ]);
+  });
+
+  it("trocar de cargo limpa os setores escolhidos", async () => {
+    await montar(<Acessos />, empresasSuper);
+    await definirValor(campo<HTMLInputElement>("E-mail"), "ana@exemplo.com");
+    await definirValor(campo<HTMLSelectElement>("Cargo"), "supervisor");
+    await clicar(caixaEmpresa("Sucesso do cliente"));
+    await definirValor(campo<HTMLSelectElement>("Cargo"), "cs");
+    expect([...document.querySelectorAll("legend")].map((l) => l.textContent)).toEqual([
+      "Empresas",
+    ]);
+    await clicar(caixaEmpresa("SOE"));
+    await clicar(botao("Liberar"));
+    await vi.waitFor(() => expect(banco.inserts).toHaveLength(1));
+    expect(banco.inserts[0]!.dados).toMatchObject([{ perfil: "cs", setores: [] }]);
+  });
+
+  it("consultor grava os departamentos escolhidos", async () => {
+    await montar(<Acessos />, empresasSuper);
+    await definirValor(campo<HTMLInputElement>("E-mail"), "externo@exemplo.com");
+    await definirValor(campo<HTMLSelectElement>("Cargo"), "consultor");
+    await clicar(caixaEmpresa("SOE"));
+    await clicar(caixaEmpresa("Marketing e tráfego"));
+    await definirValor(campo("Vale até"), somarDias(dataSP(new Date()), 10));
+    await clicar(botao("Liberar"));
+    await vi.waitFor(() => expect(banco.inserts).toHaveLength(1));
+    expect(banco.inserts[0]!.dados).toMatchObject([{ setores: ["marketing"] }]);
+  });
+
+  it("quem pode liberar muda os setores depois", async () => {
+    banco.respostas["acessos"] = {
+      data: [
+        acesso("carol@exemplo.com", "supervisor", ["sucesso"]),
+        acesso("cs@exemplo.com", "cs"),
+      ],
+      error: null,
+    };
+    await montar(<Acessos />, [linha("soe", "SOE", "socio")]);
+    await vi.waitFor(() => expect(texto()).toContain("carol@exemplo.com"));
+    expect(texto()).toContain("Supervisor de setor: Sucesso do cliente");
+    expect(naLinha("cs@exemplo.com", "Mudar setores")).toBeUndefined();
+    await clicar(naLinha("carol@exemplo.com", "Mudar setores")!);
+    await clicar(caixaEmpresa("Sucesso do cliente"));
+    expect(botao("Salvar setores").disabled).toBe(true);
+    await clicar(caixaEmpresa("Treinamento"));
+    await clicar(botao("Salvar setores"));
+    await vi.waitFor(() => expect(banco.updates).toHaveLength(1));
+    expect(banco.updates[0]).toEqual({
+      tabela: "acessos",
+      dados: { setores: ["treinamento"] },
+      eq: { id: "id-carol@exemplo.com" },
+    });
+  });
+
+  it("sem botão de mudar em quem é da direção nem no próprio e-mail", async () => {
+    banco.respostas["acessos"] = {
+      data: [
+        acesso("dono@exemplo.com", "admin"),
+        acesso("socia@exemplo.com", "socio"),
+        acesso("luan@exemplo.com", "financeiro"),
+        acesso("diretor@exemplo.com", "cs"),
+        acesso("vende@exemplo.com", "comercial"),
+      ],
+      error: null,
+    };
+    await montar(<Acessos />, [linha("soe", "SOE", "financeiro")]);
+    await vi.waitFor(() => expect(texto()).toContain("vende@exemplo.com"));
+    for (const e of ["dono", "socia", "luan", "diretor"])
+      expect(naLinha(`${e}@exemplo.com`, "Desativar"), e).toBeUndefined();
+    expect(naLinha("vende@exemplo.com", "Desativar")).toBeDefined();
   });
 
   it("consultor só é liberado com data final", async () => {
@@ -274,6 +408,7 @@ describe("tela de acessos", () => {
           instrutor_id: null,
           contato_id: null,
           vale_ate: instanteSP(futuro, "23:59").toISOString(),
+          setores: [],
         },
       ],
     });
@@ -300,6 +435,7 @@ describe("tela de acessos", () => {
           instrutor_id: null,
           contato_id: null,
           vale_ate: null,
+          setores: [],
         },
       ],
     });
@@ -373,6 +509,7 @@ describe("tela de acessos", () => {
         instrutor_id: null,
         contato_id: null,
         vale_ate: null,
+        setores: [],
       },
     ]);
   });

@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAcesso } from "@/lib/acesso";
 import { deInputLocal, fmtHora, paraInputLocal } from "@/lib/formato";
 import { useAcoesDaAgenda } from "@/modulos/crm/dados/agenda";
-import { useContatosDa } from "@/modulos/crm/dados/empresa";
+import { useEscolhaDeContato } from "@/modulos/crm/dados/empresa";
 import {
   conflitos,
   erroDaReuniao,
@@ -190,7 +190,7 @@ function FormReuniao({
 }) {
   const reuniao = item?.reuniao ?? null;
   const { email } = useAcesso();
-  const contatos = useContatosDa(empresa);
+  const contatos = useEscolhaDeContato(empresa);
   const acoes = useAcoesDaAgenda(empresa);
   const [titulo, setTitulo] = useState(reuniao?.titulo ?? "");
   const [contato, setContato] = useState(reuniao?.contato_id ?? "nenhum");
@@ -265,18 +265,20 @@ function FormReuniao({
           onChange={(e) => setTitulo(e.target.value)}
         />
       </Campo>
-      <Campo rotulo="Contato">
-        <Escolha
-          rotulo="Contato"
-          value={contato}
-          onChange={setContato}
-          opcoes={opcoesDeContato(
-            contatos.data ?? [],
-            reuniao?.contato_id ?? null,
-            reuniao?.contato?.nome ?? null,
-          )}
-        />
-      </Campo>
+      {contatos !== null && (
+        <Campo rotulo="Contato">
+          <Escolha
+            rotulo="Contato"
+            value={contato}
+            onChange={setContato}
+            opcoes={opcoesDeContato(
+              contatos,
+              reuniao?.contato_id ?? null,
+              reuniao?.contato?.nome ?? null,
+            )}
+          />
+        </Campo>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo rotulo="Início">
           <Input
@@ -390,7 +392,7 @@ function FormTarefa({
   fechar: () => void;
 }) {
   const { email } = useAcesso();
-  const contatos = useContatosDa(empresa);
+  const contatos = useEscolhaDeContato(empresa);
   const acoes = useAcoesDaAgenda(empresa);
   const [titulo, setTitulo] = useState(item?.titulo ?? "");
   const [contato, setContato] = useState(item?.contato_id ?? "nenhum");
@@ -439,18 +441,16 @@ function FormTarefa({
           onChange={(e) => setTitulo(e.target.value)}
         />
       </Campo>
-      <Campo rotulo="Contato">
-        <Escolha
-          rotulo="Contato"
-          value={contato}
-          onChange={setContato}
-          opcoes={opcoesDeContato(
-            contatos.data ?? [],
-            item?.contato_id ?? null,
-            item?.contato ?? null,
-          )}
-        />
-      </Campo>
+      {contatos !== null && (
+        <Campo rotulo="Contato">
+          <Escolha
+            rotulo="Contato"
+            value={contato}
+            onChange={setContato}
+            opcoes={opcoesDeContato(contatos, item?.contato_id ?? null, item?.contato ?? null)}
+          />
+        </Campo>
+      )}
       <Campo rotulo="Prazo">
         <Input
           type="datetime-local"
