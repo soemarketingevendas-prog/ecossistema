@@ -90,6 +90,17 @@ describe("navegação entre grupo e empresa", () => {
     expect(troca.clientes).toHaveLength(2);
   });
 
+  it("cliente cuja empresa dona a pessoa não tem continua alcançável", () => {
+    const a = montarAcesso("x@exemplo.com", [
+      linha("soe", "admin"),
+      linha("cfc-modelo", "cs", "cliente", "soe-sales"),
+    ]);
+    expect(opcoesDeTroca("soe", a.empresas).clientes.map((e) => e.id)).toEqual(["cfc-modelo"]);
+    expect(opcoesDeTroca("cfc-modelo", a.empresas).clientes.map((e) => e.id)).toEqual([
+      "cfc-modelo",
+    ]);
+  });
+
   it("Indicadores é a primeira tela de quem pode ver relatórios", () => {
     const diretor = montarAcesso("d@exemplo.com", [linha("soe", "admin")]);
     const vendedor = montarAcesso("v@exemplo.com", [linha("soe", "comercial")]);

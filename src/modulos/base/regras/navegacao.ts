@@ -36,8 +36,9 @@ export function opcoesDeTroca(
     .filter(
       (e) =>
         e.tipo === "cliente" &&
-        // Equipe de cliente não tem empresa do grupo: vê as próprias unidades.
-        (grupo.length === 0 || (dona != null && e.marca === dona)),
+        // Quem não tem a empresa dona na lista (equipe do cliente, CS só daquele cliente)
+        // não teria outro caminho até ele.
+        ((dona != null && e.marca === dona) || !grupo.some((g) => g.marca === e.marca)),
     )
     .sort((a, b) => a.nome.localeCompare(b.nome));
   return { grupo, clientes };

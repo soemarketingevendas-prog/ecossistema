@@ -44,15 +44,17 @@ const DA_EMPRESA: Record<string, typeof veAcessosDa> = {
 function Tela() {
   const { marcaId, tela } = Route.useParams();
   const acesso = useAcesso();
-  if (DA_EMPRESA[tela]) {
-    if (!DA_EMPRESA[tela](marcaId, acesso)) return <SemPermissao />;
+  // hasOwn: "constructor" e afins também são chaves de qualquer objeto.
+  const daEmpresa = Object.hasOwn(DA_EMPRESA, tela) ? DA_EMPRESA[tela] : undefined;
+  if (daEmpresa) {
+    if (!daEmpresa(marcaId, acesso)) return <SemPermissao />;
     return tela === "acessos" ? (
       <Acessos key={marcaId} empresa={marcaId} />
     ) : (
       <Registros key={marcaId} empresa={marcaId} />
     );
   }
-  const Componente = TELAS[tela];
+  const Componente = Object.hasOwn(TELAS, tela) ? TELAS[tela] : undefined;
   if (!Componente || !telasDa(marcaId, acesso).some((t) => t.tela === tela))
     return <SemPermissao />;
   return <Componente key={marcaId} empresa={marcaId} />;
