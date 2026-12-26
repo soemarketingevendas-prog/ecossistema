@@ -29,7 +29,7 @@ export function Conexoes({ empresa }: { empresa: string }) {
   const { pode } = useAcesso();
   const q = useCanaisDa(empresa);
   const gravar = useGravar(empresa);
-  const admin = pode(empresa, "admin");
+  const admin = pode(empresa, "admin", "gestor_crm");
   const [nova, setNova] = useState(false);
   const [qr, setQr] = useState<{ id: string; vez: string; estado: EstadoWhatsapp } | null>(null);
   const [desligar, setDesligar] = useState<Canal | null>(null);

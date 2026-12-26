@@ -183,14 +183,14 @@ describe("tela inicial por cargo", () => {
       ["socio", DIRECAO],
       ["gestor_comercial", ["Comercial", "Operação"]],
       ["comercial", ["Comercial"]],
-      ["financeiro", ["Financeiro", ...DIRECAO.filter((d) => d !== "Financeiro")]],
+      ["financeiro", ["Financeiro"]],
       ["cs", ["Sucesso do cliente"]],
       ["social_media", ["Marketing e tráfego"]],
       ["treinador", ["Treinamento"]],
       ["suporte", ["Operação", "Atendimento"]],
       ["trafego", ["Marketing e tráfego"]],
       ["estrategista", ["Comercial", "Marketing e tráfego"]],
-      ["gestor_crm", ["Implantação"]],
+      ["gestor_crm", [...DIRECAO, "Implantação"]],
     ];
     for (const [perfil, esperado] of casos) {
       await abrir([linha("via-direta", "Via Direta", perfil)]);
@@ -199,7 +199,7 @@ describe("tela inicial por cargo", () => {
         expect(texto()).toContain("Só os seus leads e vendas em Via Direta.");
       }
       if (perfil === "gestor_crm") {
-        expect(document.querySelectorAll("ul a")).toHaveLength(0);
+        expect(document.querySelectorAll("ul a")).toHaveLength(1);
       }
     }
   });

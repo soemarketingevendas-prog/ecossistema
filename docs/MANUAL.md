@@ -6,10 +6,10 @@ Atualizado a cada entrega. O mapa das pastas está no [README](../README.md).
 
 Logo e paleta atuais são **provisórias**. Tudo o que é de marca fica em `src/marcas/`:
 
-| Arquivo | O que guarda |
-| --- | --- |
-| `temas.css` | As seis cores de cada empresa e do grupo |
-| `index.ts` | Logo e ordem das empresas |
+| Arquivo     | O que guarda                                             |
+| ----------- | -------------------------------------------------------- |
+| `temas.css` | As seis cores de cada empresa e do grupo                 |
+| `index.ts`  | Logo e ordem das empresas                                |
 | `paleta.ts` | Cores de etapas e etiquetas, iguais em todas as empresas |
 
 **Trocar uma cor:** mude o bloco da empresa em `temas.css`.
@@ -46,29 +46,42 @@ clicar num número abre a lista que o forma. A conta de cada um está no
 
 "Ainda não ligado" quer dizer que falta a fonte do número. Nunca ponha um valor inventado no lugar.
 
-## Cargos e setores (0.9.0)
+## Hierarquia, cargos e departamentos (0.10.0)
 
-O cadastro é na tela **Acessos**. Os cargos aparecem em grupos, e o setor só é perguntado para supervisor e
-consultor. O [desenho](superpowers/specs/2026-12-25-cargos-e-setores-design.md) tem a regra de cada um.
+O cadastro é na tela **Acessos**. O [desenho](superpowers/specs/2026-12-26-hierarquia-e-registros-design.md)
+tem a regra completa.
 
-- **Direção:** sócio e financeiro podem tudo o que o diretor pode, nas empresas do grupo em que foram
-  cadastrados. Só o diretor do grupo cadastra ou desativa diretor, sócio, financeiro e implantador.
-- **Supervisor de setor:** vê o que os cargos do setor veem e cuida das tarefas e reuniões da equipe.
-  Antes de desativar alguém da equipe, passe as tarefas da pessoa: depois, só a direção as vê.
-- **CS:** vê quem já comprou, com contato e datas, sem valores. Não vê leads, nem tarefa
-  ligada a um lead.
-- **Social media, tráfego e treinador:** agenda e tarefas próprias.
+- **Diretoria** (Diretor do grupo, Diretor da empresa, Sócio): vê tudo e libera acesso. Só o Diretor do
+  grupo cadastra diretor, sócio e implantador, e só ele cria cargos.
+- **Coordenadores e gestores:** acompanham a equipe da área. Antes de desativar alguém da equipe, passe as
+  tarefas da pessoa: depois, só a direção as vê.
+- **Equipe:** o próprio trabalho. CS vê quem já comprou, sem valores.
+- **Financeiro:** só o financeiro. Não libera acesso nem age como diretor.
+- **Implantador:** mexe em tudo nas empresas do grupo, mas não libera acesso.
 - **Consultor externo:** só totais dos departamentos escolhidos, sem faturamento e com data para acabar.
+- **Departamento liberado:** "só ver" ou "ver e mexer", por pessoa, só nas empresas do grupo. No "só ver",
+  é o banco que recusa a gravação, não só a tela. A tela de quem só vê não se atualiza sozinha.
+- **Cargo criado:** muda na hora para quem já tem. Não se apaga, só se desativa.
 
-| Para mudar                      | Onde                                |
-| ------------------------------- | ----------------------------------- |
-| Quem pode o quê, de verdade     | `banco/13-regras-dos-setores.sql`   |
-| O espelho na tela               | `src/lib/acesso.tsx`                |
-| Quais telas cada cargo abre     | `src/modulos/crm/regras/menu.ts`    |
-| Dias para "cliente sem contato" | `src/modulos/base/regras/inicio.ts` |
+| Para mudar                      | Onde                                                            |
+| ------------------------------- | --------------------------------------------------------------- |
+| Quem pode o quê, de verdade     | `banco/17-hierarquia-e-departamentos.sql`                       |
+| O espelho na tela               | `src/lib/acesso.tsx`: `ve` para abrir e ler, `pode` para botões |
+| Quais telas cada cargo abre     | `src/modulos/crm/regras/menu.ts`                                |
+| Dias para "cliente sem contato" | `src/modulos/base/regras/inicio.ts`                             |
 
-O banco vem antes da tela: rode `12` e `13` antes de publicar esta versão num site ligado ao banco. Sem eles,
-Acessos não grava.
+O banco vem antes da tela: rode `12`, `13`, `16`, `17` e `19`, nesta ordem, antes de publicar esta versão
+num site ligado ao banco. Sem eles, Acessos não grava e Registros não abre.
+
+## Registros (0.10.0)
+
+- **Atividades:** quem mudou o quê, com o antes e o depois. Vêm da tabela `auditoria`.
+- **Erros:** tela que parou, dado que não carregou ou não salvou. Vêm da tabela `erros`, por 90 dias.
+  E-mail, telefone, CPF e valores são apagados da mensagem antes de guardar.
+- Aviso de preenchimento ("Informe o motivo") não entra. "Sem permissão" entra, porque a tela não devia
+  oferecer aquele botão.
+- **Tabela ou tela nova:** diga o departamento em `src/modulos/base/regras/registros.ts` e em
+  `src/lib/registrar-erro.ts`.
 
 ## Versão e como voltar atrás
 
@@ -134,6 +147,13 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.10.0 (26/12/2026)
+
+- O Financeiro deixa de ter o poder do diretor. Departamentos são liberados por pessoa: "só ver" ou "ver e mexer".
+- O Diretor do grupo cria cargos novos, com nível, área e departamentos.
+- O Implantador mexe em tudo nas empresas do grupo. Operação e Tecnologia passam a ter coordenador.
+- Página Registros: quem mudou o quê e os erros das telas (`banco/16` a `19`).
 
 ## 0.9.0 (26/12/2026)
 

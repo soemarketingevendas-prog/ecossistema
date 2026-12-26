@@ -13,13 +13,13 @@ import { telasDaVia } from "@/modulos/crm/regras/menu";
 
 export function Painel() {
   const acesso = useAcesso();
-  const { empresas, pode, perfis } = acesso;
+  const { empresas, ve, perfis } = acesso;
   if (!empresas.some((e) => e.id === VIA)) {
     const primeira = empresas[0];
     if (!primeira) return <SemPermissao />;
     return <Navigate to="/marca/$marcaId" params={{ marcaId: primeira.id }} replace />;
   }
-  if (pode(VIA, "admin", "comercial", "suporte", "financeiro")) return <DaEquipe />;
+  if (ve(VIA, "admin", "comercial", "suporte", "financeiro")) return <DaEquipe />;
   if (perfis(VIA).some((p) => p === "instrutor" || p === "aluno")) {
     return <Navigate to="/minhas-aulas" replace />;
   }
@@ -53,9 +53,9 @@ async function contar(
 }
 
 function DaEquipe() {
-  const { pode } = useAcesso();
-  const dinheiro = pode(VIA, "admin", "financeiro");
-  const vende = pode(VIA, "admin", "comercial", "suporte");
+  const { ve } = useAcesso();
+  const dinheiro = ve(VIA, "admin", "financeiro");
+  const vende = ve(VIA, "admin", "comercial", "suporte");
   const negocios = useNegocios();
   const etapas = useEtapas();
   const q = useQuery({

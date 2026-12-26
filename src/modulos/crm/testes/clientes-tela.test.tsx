@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AcessoProvider, montarAcesso } from "@/lib/acesso";
+import { AcessoProvider, montarAcesso, type LinhaAcesso, type Perfil } from "@/lib/acesso";
 import type { Cliente, Tarefa } from "@/modulos/crm/dados/empresa";
 import { Clientes } from "@/modulos/crm/telas/empresa/clientes";
 import { Tarefas } from "@/modulos/crm/telas/empresa/tarefas";
@@ -39,8 +39,29 @@ const joao: Cliente = {
   telefone: null,
   cidade: "Recife",
 };
-const comAcesso = (tela: React.ReactNode) =>
-  render(<AcessoProvider value={montarAcesso("eu@exemplo.com", [])}>{tela}</AcessoProvider>);
+const comAcesso = (
+  tela: React.ReactNode,
+  perfil: Perfil = "treinador",
+  departamentos: Record<string, "ver" | "mexer"> = {},
+) =>
+  render(
+    <AcessoProvider
+      value={montarAcesso("eu@exemplo.com", [
+        {
+          empresa_id: "soe",
+          nome: "SOE",
+          tipo: "propria",
+          perfil,
+          marca: null,
+          modulos: ["crm"],
+          setores: [],
+          departamentos,
+        } as unknown as LinhaAcesso,
+      ])}
+    >
+      {tela}
+    </AcessoProvider>,
+  );
 
 beforeEach(() => {
   dados.clientes = [lara, joao];
@@ -111,5 +132,11 @@ describe("tarefas dos cargos de setor", () => {
     comAcesso(<Tarefas empresa="soe" />);
     fireEvent.click(screen.getByRole("button", { name: "Nova tarefa" }));
     expect(screen.getByLabelText("Contato")).toBeTruthy();
+  });
+  it("quem só vê um departamento abre tarefas sem botão de criar nem marcar", () => {
+    dados.tarefas = [tarefa];
+    comAcesso(<Tarefas empresa="soe" />, "personalizado", { comercial: "ver" });
+    expect(screen.queryByRole("button", { name: "Nova tarefa" })).toBeNull();
+    expect(screen.getByRole("checkbox")).toBeDisabled();
   });
 });

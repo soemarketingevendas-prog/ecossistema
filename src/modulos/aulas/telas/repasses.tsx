@@ -36,8 +36,8 @@ const semValidacao = (r: Repasse) =>
   r.itens.filter((i) => !validadaPelosDois(i.aula?.validacoes ?? [])).length;
 
 export function Repasses() {
-  const { pode, perfis } = useAcesso();
-  if (pode(VIA, "admin", "financeiro")) return <DaCentral />;
+  const { ve, perfis } = useAcesso();
+  if (ve(VIA, "admin", "financeiro")) return <DaCentral />;
   if (perfis(VIA).includes("instrutor")) return <DoInstrutor />;
   return <SemPermissao />;
 }
@@ -77,6 +77,8 @@ function DoInstrutor() {
 }
 
 function DaCentral() {
+  const { pode } = useAcesso();
+  const podeMexer = pode(VIA, "admin", "financeiro");
   const recarregar = useRecarregarOperacao();
   const q = useRepasses();
   const [fechando, setFechando] = useState(false);
@@ -134,9 +136,11 @@ function DaCentral() {
             </p>
           </div>
         )}
-        <Button disabled={n === 0} onClick={() => setFechando(true)}>
-          Fechar semana
-        </Button>
+        {podeMexer && (
+          <Button disabled={n === 0} onClick={() => setFechando(true)}>
+            Fechar semana
+          </Button>
+        )}
       </Cartao>
 
       {q.isPending ? (
@@ -160,14 +164,16 @@ function DaCentral() {
                     detalhe={`Fechamento de ${fmtData(r.segunda)}. Pix: ${chave(r)}`}
                     conferir
                   >
-                    <Button
-                      disabled={r.status === "aberto" && semValidacao(r) > 0}
-                      onClick={() =>
-                        setAcao({ tipo: r.status === "aberto" ? "aprovar" : "pagar", r })
-                      }
-                    >
-                      {r.status === "aberto" ? "Aprovar" : "Registrar pagamento"}
-                    </Button>
+                    {podeMexer && (
+                      <Button
+                        disabled={r.status === "aberto" && semValidacao(r) > 0}
+                        onClick={() =>
+                          setAcao({ tipo: r.status === "aberto" ? "aprovar" : "pagar", r })
+                        }
+                      >
+                        {r.status === "aberto" ? "Aprovar" : "Registrar pagamento"}
+                      </Button>
+                    )}
                   </Linha>
                 ))}
               </ul>

@@ -22,15 +22,27 @@ function grupo(t: Tarefa, agora: Date): string {
 }
 
 export function Tarefas({ empresa }: { empresa: string }) {
-  const { email } = useAcesso();
+  const { email, pode } = useAcesso();
   const q = useTarefasDa(empresa);
   const gravar = useGravar(empresa);
   const [nova, setNova] = useState(false);
   const agora = new Date();
+  const podeMexer = pode(
+    empresa,
+    "admin",
+    "comercial",
+    "suporte",
+    "financeiro",
+    "cs",
+    "social_media",
+    "trafego",
+    "treinador",
+    "gestor_crm",
+  );
   return (
     <div>
       <Cabecalho titulo="Tarefas" descricao="O que precisa ser feito, por prazo.">
-        <Button onClick={() => setNova(true)}>Nova tarefa</Button>
+        {podeMexer && <Button onClick={() => setNova(true)}>Nova tarefa</Button>}
       </Cabecalho>
       {q.isPending ? (
         <Carregando />
@@ -53,10 +65,13 @@ export function Tarefas({ empresa }: { empresa: string }) {
                 <ul className="divide-y rounded-lg border bg-card">
                   {itens.map((t) => (
                     <li key={t.id}>
-                      <label className="flex cursor-pointer items-start gap-3 px-4 py-3 text-sm">
+                      <label
+                        className={`flex items-start gap-3 px-4 py-3 text-sm ${podeMexer ? "cursor-pointer" : ""}`}
+                      >
                         <input
                           type="checkbox"
                           className="mt-0.5 size-5 accent-foreground"
+                          disabled={!podeMexer}
                           checked={t.feita_em !== null}
                           onChange={() =>
                             void gravar(

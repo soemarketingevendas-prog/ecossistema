@@ -134,10 +134,11 @@ function Quadro({
   funil: Funil;
   negocios: Negocio[];
 }) {
-  const { temModulo } = useAcesso();
+  const { pode, temModulo } = useAcesso();
   const conversas = useConversasDa(empresa, temModulo(empresa, "conversas"));
   const [aberto, setAberto] = useState<string | null>(null);
   const podeMudar = usePodeMudar(empresa);
+  const podeArrastar = pode(empresa, "admin", "gestor_comercial", "comercial", "suporte");
   const { mudar, janela } = useMudarEtapa(empresa);
   const { arrasto, quadro, fantasma, pegar } = useArrastar((id, etapa) => {
     const n = negocios.find((x) => x.id === id);
@@ -181,7 +182,7 @@ function Quadro({
                     }
                     apagado={levado?.id === n.id}
                     abrir={() => setAberto(n.id)}
-                    pegar={(ev) => pegar(n.id, ev)}
+                    {...(podeArrastar ? { pegar: (ev) => pegar(n.id, ev) } : {})}
                   />
                 ))}
               </div>
@@ -224,7 +225,7 @@ function Cartao({
   naoLidas: number;
   apagado: boolean;
   abrir: () => void;
-  pegar: (e: React.PointerEvent) => void;
+  pegar?: (e: React.PointerEvent) => void;
 }) {
   const atrasado =
     n.situacao === "aberto" &&
@@ -234,8 +235,8 @@ function Cartao({
     <button
       type="button"
       onClick={abrir}
-      onPointerDown={pegar}
-      className={`grid cursor-grab gap-1.5 rounded-md border bg-card p-3 text-left text-sm select-none [-webkit-touch-callout:none] hover:border-ring ${apagado ? "opacity-40" : ""}`}
+      {...(pegar ? { onPointerDown: pegar } : {})}
+      className={`grid ${pegar ? "cursor-grab select-none [-webkit-touch-callout:none]" : "cursor-pointer"} gap-1.5 rounded-md border bg-card p-3 text-left text-sm hover:border-ring ${apagado ? "opacity-40" : ""}`}
     >
       <span className="flex items-center gap-2">
         <Foto nome={n.contato.nome} className="size-8" />

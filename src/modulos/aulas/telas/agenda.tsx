@@ -27,8 +27,8 @@ import { HorariosDaSemana } from "./horarios-da-semana";
 import { MarcarAula } from "./marcar-aula";
 
 export function Agenda() {
-  const { pode, perfis } = useAcesso();
-  if (pode(VIA, "admin", "comercial", "suporte")) return <DaCentral />;
+  const { ve, perfis } = useAcesso();
+  if (ve(VIA, "admin", "comercial", "suporte")) return <DaCentral />;
   if (perfis(VIA).includes("instrutor")) return <DoInstrutor />;
   return <SemPermissao />;
 }
@@ -54,10 +54,12 @@ function Semana({ de, mudar }: { de: string; mudar: (d: string) => void }) {
 }
 
 function DaCentral() {
+  const { pode } = useAcesso();
+  const podeMarcar = pode(VIA, "admin", "comercial", "suporte");
   const [instrutor, setInstrutor] = useState("");
   const [de, setDe] = useState(segundaDe(dataSP(new Date())));
   const [faixa, setFaixa] = useState<Faixa | null>(null);
-  const pacotes = usePacotes();
+  const pacotes = usePacotes(podeMarcar);
   const q = useQuery({
     queryKey: ["instrutores", "aprovados"],
     queryFn: async () => {
@@ -76,7 +78,11 @@ function DaCentral() {
     <div>
       <Cabecalho
         titulo="Agenda do instrutor"
-        descricao="O instrutor é dono da agenda. Toque em um horário livre para propor uma aula."
+        descricao={
+          podeMarcar
+            ? "O instrutor é dono da agenda. Toque em um horário livre para propor uma aula."
+            : "O instrutor é dono da agenda."
+        }
       />
       {q.isPending ? (
         <Carregando />
@@ -103,7 +109,7 @@ function DaCentral() {
               <DiasDaAgenda
                 instrutor={instrutor}
                 de={de}
-                aoTocar={(f, tipo) => tipo === "livre" && setFaixa(f)}
+                {...(podeMarcar ? { aoTocar: (f, tipo) => tipo === "livre" && setFaixa(f) } : {})}
               />
             </Cartao>
           ) : (
@@ -111,7 +117,7 @@ function DaCentral() {
           )}
         </div>
       )}
-      {faixa && pacotes.data && (
+      {podeMarcar && faixa && pacotes.data && (
         <MarcarAula
           pacotes={pacotes.data.filter((p) => p.podeMarcar && p.instrutor_id === instrutor)}
           horario={faixa}

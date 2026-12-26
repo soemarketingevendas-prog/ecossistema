@@ -44,13 +44,9 @@ export function Inicio() {
     empresa !== "todas" && atalhos.some((e) => e.id === empresa) ? empresa : "todas";
   const escolhida = empresaValida === "todas" ? null : empresaValida;
   const deptos = deptosEmOrdem(acesso);
-  const temImplantacao =
-    acesso.souSuper || acesso.empresas.some((e) => acesso.perfis(e.id).includes("gestor_crm"));
-  const temAlgumDepto =
-    temImplantacao ||
-    deptos.some((d) => d !== "implantacao" && empresasDo(d, acesso, null).length > 0);
-  const visiveis = deptos.filter((d) =>
-    d === "implantacao" ? temImplantacao : empresasDo(d, acesso, escolhida).length > 0,
+  const temAlgumDepto = deptos.some((d) => empresasDo(d, acesso, null).length > 0);
+  const visiveis = deptos.filter(
+    (d) => empresasDo(d, acesso, d === "implantacao" ? null : escolhida).length > 0,
   );
   const opcoesEmpresa = [
     { v: "todas", l: acesso.souSuper ? "Todas" : "Todas as minhas" },

@@ -28,12 +28,12 @@ import { EditorFunil, NovoFunil } from "./editor-funil";
 import { FormAluno } from "./form-aluno";
 
 export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) => void }) {
-  const { pode } = useAcesso();
+  const { pode, ve } = useAcesso();
   const [janela, setJanela] = useState<"aluno" | "novo-funil" | "editar-funil" | null>(null);
   const [escolhido, setEscolhido] = useState("");
   const funis = useFunis();
   const [busca, setBusca] = useState("");
-  if (!pode(VIA, "admin", "comercial", "suporte")) return <SemPermissao />;
+  if (!ve(VIA, "admin", "comercial", "suporte")) return <SemPermissao />;
   const principal = funis.data?.[0];
   const funil = funis.data?.find((f) => f.id === escolhido) ?? principal;
   const fechar = () => setJanela(null);
@@ -202,8 +202,11 @@ function Quadro({
     else if (destino.tipo === "perdido") setPerda({ negocio: n, destino });
     else void mover(n.id, destino);
   });
+  const podeArrastar = pode(VIA, "admin", "gestor_comercial", "comercial", "suporte");
   function impede(n: Negocio, destino: Etapa) {
-    const meu = pode(VIA, "admin", "gestor_comercial", "suporte") || n.responsavel === email;
+    const meu =
+      pode(VIA, "admin", "gestor_comercial", "suporte") ||
+      (pode(VIA, "comercial") && n.responsavel === email);
     return impedimento(n.etapa, destino, funil.etapas, meu);
   }
 
@@ -217,9 +220,11 @@ function Quadro({
 
   return (
     <>
-      <p className="mb-3 text-sm text-muted-foreground">
-        Arraste o aluno para outra etapa. No celular, segure o cartão antes de arrastar.
-      </p>
+      {podeArrastar && (
+        <p className="mb-3 text-sm text-muted-foreground">
+          Arraste o aluno para outra etapa. No celular, segure o cartão antes de arrastar.
+        </p>
+      )}
       <div ref={quadro} className="flex gap-3 overflow-x-auto pb-3">
         {funil.etapas.map((e) => {
           const itens = visiveis.filter((n) => n.etapa_id === e.id);
@@ -245,8 +250,8 @@ function Quadro({
                     key={n.id}
                     type="button"
                     onClick={() => setAberto(n.id)}
-                    onPointerDown={(ev) => pegar(n.id, ev)}
-                    className={`cursor-grab rounded-md border bg-card p-3 text-left text-sm select-none [-webkit-touch-callout:none] hover:border-ring ${levado?.id === n.id ? "opacity-40" : ""}`}
+                    {...(podeArrastar ? { onPointerDown: (ev) => pegar(n.id, ev) } : {})}
+                    className={`${podeArrastar ? "cursor-grab select-none [-webkit-touch-callout:none]" : "cursor-pointer"} rounded-md border bg-card p-3 text-left text-sm hover:border-ring ${levado?.id === n.id ? "opacity-40" : ""}`}
                   >
                     <p className="font-medium">{c.nome}</p>
                     <p className="text-xs text-muted-foreground">

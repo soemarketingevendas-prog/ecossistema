@@ -15,9 +15,9 @@ import { traduzirErro } from "@/lib/executar";
 import { ROTULO_ETAPA_INSTRUTOR, VIA, rotulo } from "@/lib/rotulos";
 
 export function Instrutores() {
-  const { pode } = useAcesso();
+  const { pode, ve } = useAcesso();
   const [novo, setNovo] = useState(false);
-  const ver = pode(VIA, "admin", "comercial", "suporte", "financeiro");
+  const ver = ve(VIA, "admin", "comercial", "suporte", "financeiro");
   const q = useQuery({
     queryKey: ["instrutores"],
     enabled: ver,

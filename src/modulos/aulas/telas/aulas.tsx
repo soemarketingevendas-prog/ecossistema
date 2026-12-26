@@ -55,13 +55,13 @@ type Acao = {
 };
 
 export function Aulas() {
-  const { pode } = useAcesso();
-  if (!pode(VIA, "admin", "comercial", "suporte", "financeiro")) return <SemPermissao />;
+  const { ve } = useAcesso();
+  if (!ve(VIA, "admin", "comercial", "suporte", "financeiro")) return <SemPermissao />;
   return <Tela />;
 }
 
 function Tela() {
-  const { pode } = useAcesso();
+  const { pode, ve } = useAcesso();
   const [acao, setAcao] = useState<Acao | null>(null);
   const [editar, setEditar] = useState(false);
   const q = useQuery({ queryKey: ["aulas", "equipe"], queryFn: lerAulas });
@@ -124,7 +124,7 @@ function Tela() {
                         agora={agora}
                         equipe={pode(VIA, "admin", "suporte")}
                         admin={pode(VIA, "admin")}
-                        verValidacao={pode(VIA, "admin", "suporte", "financeiro")}
+                        verValidacao={ve(VIA, "admin", "suporte", "financeiro")}
                         agir={(tipo) => setAcao({ tipo, aula: a })}
                       />
                     ))}

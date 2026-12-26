@@ -22,6 +22,7 @@ import { Route as AuthenticatedGeralRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedMinhasAulasRouteImport } from './routes/_authenticated/minhas-aulas'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedRegistrosRouteImport } from './routes/_authenticated/registros'
 import { Route as AuthenticatedRepassesRouteImport } from './routes/_authenticated/repasses'
 import { Route as AuthenticatedVendasRouteImport } from './routes/_authenticated/vendas'
 import { Route as AuthenticatedInstrutoresIndexRouteImport } from './routes/_authenticated/instrutores/index'
@@ -96,6 +97,11 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRegistrosRoute = AuthenticatedRegistrosRouteImport.update({
+  id: '/registros',
+  path: '/registros',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedRepassesRoute = AuthenticatedRepassesRouteImport.update({
   id: '/repasses',
   path: '/repasses',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/inicio': typeof AuthenticatedInicioRoute
   '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/registros': typeof AuthenticatedRegistrosRoute
   '/repasses': typeof AuthenticatedRepassesRoute
   '/vendas': typeof AuthenticatedVendasRoute
   '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRouteRouteWithChildren
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/inicio': typeof AuthenticatedInicioRoute
   '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/registros': typeof AuthenticatedRegistrosRoute
   '/repasses': typeof AuthenticatedRepassesRoute
   '/vendas': typeof AuthenticatedVendasRoute
   '/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/_authenticated/registros': typeof AuthenticatedRegistrosRoute
   '/_authenticated/repasses': typeof AuthenticatedRepassesRoute
   '/_authenticated/vendas': typeof AuthenticatedVendasRoute
   '/_authenticated/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRouteRouteWithChildren
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/inicio'
     | '/minhas-aulas'
     | '/painel'
+    | '/registros'
     | '/repasses'
     | '/vendas'
     | '/marca/$marcaId'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/inicio'
     | '/minhas-aulas'
     | '/painel'
+    | '/registros'
     | '/repasses'
     | '/vendas'
     | '/instrutores/$id'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/_authenticated/inicio'
     | '/_authenticated/minhas-aulas'
     | '/_authenticated/painel'
+    | '/_authenticated/registros'
     | '/_authenticated/repasses'
     | '/_authenticated/vendas'
     | '/_authenticated/marca/$marcaId'
@@ -367,6 +379,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/registros': {
+      id: '/_authenticated/registros'
+      path: '/registros'
+      fullPath: '/registros'
+      preLoaderRoute: typeof AuthenticatedRegistrosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/repasses': {
       id: '/_authenticated/repasses'
       path: '/repasses'
@@ -445,6 +464,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedMinhasAulasRoute: typeof AuthenticatedMinhasAulasRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedRegistrosRoute: typeof AuthenticatedRegistrosRoute
   AuthenticatedRepassesRoute: typeof AuthenticatedRepassesRoute
   AuthenticatedVendasRoute: typeof AuthenticatedVendasRoute
   AuthenticatedMarcaMarcaIdRouteRoute: typeof AuthenticatedMarcaMarcaIdRouteRouteWithChildren
@@ -462,6 +482,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedMinhasAulasRoute: AuthenticatedMinhasAulasRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedRegistrosRoute: AuthenticatedRegistrosRoute,
   AuthenticatedRepassesRoute: AuthenticatedRepassesRoute,
   AuthenticatedVendasRoute: AuthenticatedVendasRoute,
   AuthenticatedMarcaMarcaIdRouteRoute:

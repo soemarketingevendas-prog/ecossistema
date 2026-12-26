@@ -158,7 +158,7 @@ function FichaDoContato({
     >
       <div className="grid gap-1.5">
         <p className="text-sm font-medium">Etiquetas</p>
-        <EditorDeEtiquetas empresa={empresa} contato={c} />
+        <EditorDeEtiquetas empresa={empresa} contato={c} editar={podeMudar} />
       </div>
       <form onSubmit={salvar} className="grid gap-4">
         {campo("nome", "Nome")}

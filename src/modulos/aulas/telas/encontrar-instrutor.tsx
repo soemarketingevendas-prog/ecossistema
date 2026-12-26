@@ -27,12 +27,17 @@ import { CartaoInstrutor } from "./cartao-instrutor";
 import { DiasDaAgenda } from "./dias-da-agenda";
 
 export function EncontrarInstrutor() {
-  const { pode } = useAcesso();
-  if (!pode(VIA, "admin", "comercial", "suporte")) return <SemPermissao />;
-  return <Busca podeVender={pode(VIA, "admin", "comercial")} />;
+  const { pode, ve } = useAcesso();
+  if (!ve(VIA, "admin", "comercial", "suporte")) return <SemPermissao />;
+  return (
+    <Busca
+      podeVender={pode(VIA, "admin", "comercial")}
+      podeRegistrar={pode(VIA, "admin", "comercial", "suporte")}
+    />
+  );
 }
 
-function Busca({ podeVender }: { podeVender: boolean }) {
+function Busca({ podeVender, podeRegistrar }: { podeVender: boolean; podeRegistrar: boolean }) {
   const [negocioId, setNegocioId] = useState("");
   const [f, setF] = useState<Filtro>({
     cidade: "",
@@ -184,13 +189,14 @@ function Busca({ podeVender }: { podeVender: boolean }) {
           ) : resultado.data.length === 0 ? (
             <Vazio>
               <p>Nenhum instrutor credenciado em {busca.cidade} para este pedido.</p>
-              {registrada ? (
-                <p className="mt-3 font-medium text-foreground">Procura registrada.</p>
-              ) : (
-                <Button className="mt-4" onClick={() => void registrarProcura()}>
-                  Registrar procura
-                </Button>
-              )}
+              {podeRegistrar &&
+                (registrada ? (
+                  <p className="mt-3 font-medium text-foreground">Procura registrada.</p>
+                ) : (
+                  <Button className="mt-4" onClick={() => void registrarProcura()}>
+                    Registrar procura
+                  </Button>
+                ))}
             </Vazio>
           ) : (
             <>

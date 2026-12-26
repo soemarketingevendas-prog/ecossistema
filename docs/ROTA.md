@@ -51,7 +51,8 @@ Agenda da equipe e Tarefas aparecem para `cs`, `social_media`, `trafego`, `trein
 | Minhas aulas          | `/minhas-aulas`               | instrutor, aluno                                                            | aulas     |
 | Repasses              | `/repasses`                   | admin, financeiro, instrutor                                                | aulas     |
 | Cadastro de instrutor | `/instrutores`                | admin, comercial, suporte, financeiro                                       | aulas     |
-| Acessos               | `/acessos`                    | admin de qualquer empresa do grupo                                          |           |
+| Acessos               | `/acessos`                    | direção de qualquer empresa do grupo                                        |           |
+| Registros             | `/registros`                  | direção e implantador; coordenador de Tecnologia só vê erros                |           |
 | **Demais empresas**   |                               |                                                                             |           |
 | Pipeline              | `/marca/<empresa>/pipeline`   | admin, comercial, suporte                                                   | crm       |
 | Inbox                 | `/marca/<empresa>/inbox`      | admin, comercial, suporte, financeiro                                       | conversas |

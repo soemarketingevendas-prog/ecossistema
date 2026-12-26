@@ -229,7 +229,7 @@ function Papo({
   voltar: () => void;
   mostrarLateral: () => void;
 }) {
-  const { email } = useAcesso();
+  const { email, pode } = useAcesso();
   const q = useMensagens(empresa, c.id);
   const gravar = useGravar(empresa);
   const ligar = useLigar();
@@ -240,7 +240,8 @@ function Papo({
   const caixa = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
   const seletor = useRef<HTMLInputElement>(null);
-  const minha = c.atendente === email && c.situacao !== "encerrada";
+  const podeAtender = pode(empresa, "admin", "comercial", "suporte", "financeiro");
+  const minha = podeAtender && c.atendente === email && c.situacao !== "encerrada";
   const total = q.data?.length ?? 0;
   const ultima = q.data?.at(-1)?.id;
 
@@ -339,14 +340,16 @@ function Papo({
             Encerrar
           </Button>
         )}
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={`Ligar para ${c.contato.nome}`}
-          onClick={() => void ligar(c.contato_id)}
-        >
-          <Phone className="size-4" />
-        </Button>
+        {podeAtender && (
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={`Ligar para ${c.contato.nome}`}
+            onClick={() => void ligar(c.contato_id)}
+          >
+            <Phone className="size-4" />
+          </Button>
+        )}
         <Button
           variant="outline"
           size="icon"
@@ -386,7 +389,9 @@ function Papo({
                   <Balao
                     mensagem={m}
                     tentarDeNovo={
-                      parada(m) && m.autor === email ? () => void mandar(m.id) : undefined
+                      podeAtender && parada(m) && m.autor === email
+                        ? () => void mandar(m.id)
+                        : undefined
                     }
                   />
                 </div>
@@ -469,7 +474,7 @@ function Papo({
                 ? `Quem atende é ${c.atendente}.`
                 : "Ninguém atende esta conversa ainda."}
           </span>
-          {!c.atendente && c.situacao !== "encerrada" && (
+          {podeAtender && !c.atendente && c.situacao !== "encerrada" && (
             <Button
               onClick={() =>
                 void gravar(
@@ -536,6 +541,7 @@ function Balao({
 }
 
 function AoLado({ empresa, conversa }: { empresa: string; conversa: Conversa }) {
+  const { pode } = useAcesso();
   const negocios = useNegociosDa(empresa);
   const funis = useFunisDa(empresa);
   const [nova, setNova] = useState(false);
@@ -548,7 +554,9 @@ function AoLado({ empresa, conversa }: { empresa: string; conversa: Conversa }) 
   return (
     <div className="grid gap-3 text-sm">
       <p className="text-muted-foreground">Este contato ainda não tem oportunidade.</p>
-      {funil && <Button onClick={() => setNova(true)}>Criar oportunidade</Button>}
+      {funil && pode(empresa, "admin", "comercial", "suporte") && (
+        <Button onClick={() => setNova(true)}>Criar oportunidade</Button>
+      )}
       {nova && funil && (
         <NovaOportunidade
           empresa={empresa}

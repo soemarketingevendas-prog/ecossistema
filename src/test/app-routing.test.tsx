@@ -80,8 +80,9 @@ function linha(
   perfil: Perfil,
   modulos: string[],
   tipo = "propria",
+  extra: Partial<LinhaAcesso> = {},
 ): LinhaAcesso {
-  return { empresa_id, nome, tipo, perfil, modulos, marca: null, setores: [] };
+  return { empresa_id, nome, tipo, perfil, modulos, marca: null, setores: [], ...extra };
 }
 
 async function abrirMenu(caminho: string, linhas: LinhaAcesso[]) {
@@ -140,15 +141,18 @@ describe("Menu lateral", () => {
     document.body.innerHTML = "";
   });
 
-  it("diretor da SOE vê Acessos no menu da empresa dele", async () => {
+  it("diretor da SOE vê Acessos e Registros no menu da empresa dele", async () => {
     await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", "admin", ["crm", "conversas"])]);
 
     const itens = itensMenu();
     expect(itens.map((i) => i.rotulo)).toContain("Pipeline");
-    expect(itens.at(-1)).toEqual({ rotulo: "Acessos", href: "/acessos", ativo: false });
+    expect(itens.slice(-2)).toEqual([
+      { rotulo: "Acessos", href: "/acessos", ativo: false },
+      { rotulo: "Registros", href: "/registros", ativo: false },
+    ]);
   });
 
-  it("gestor comercial não vê Acessos, Repasses nem Conexões", async () => {
+  it("gestor comercial não vê Acessos, Registros, Repasses nem Conexões", async () => {
     const linhas = [
       linha("via-direta", "Via Direta", "gestor_comercial", ["crm", "aulas"]),
       linha("soe", "SOE", "gestor_comercial", ["crm", "conversas"]),
@@ -158,6 +162,7 @@ describe("Menu lateral", () => {
     const via = itensMenu().map((i) => i.rotulo);
     expect(via).toContain("Painel da central");
     expect(via).not.toContain("Acessos");
+    expect(via).not.toContain("Registros");
     expect(via).not.toContain("Repasses");
 
     await abrirMenu("/marca/soe/pipeline", linhas);
@@ -165,6 +170,7 @@ describe("Menu lateral", () => {
     expect(soe).toContain("Pipeline");
     expect(soe).toContain("Relatórios");
     expect(soe).not.toContain("Acessos");
+    expect(soe).not.toContain("Registros");
     expect(soe).not.toContain("Conexões");
   });
 
@@ -191,14 +197,21 @@ describe("Menu lateral", () => {
     });
   });
 
-  it("sócio e financeiro veem Acessos no menu", async () => {
-    for (const p of ["socio", "financeiro"] as const) {
-      await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", p, ["crm"])]);
-      expect(
-        itensMenu().map((i) => i.rotulo),
-        p,
-      ).toContain("Acessos");
-    }
+  it("sócio vê Acessos e Registros; financeiro não vê; implantador vê só Registros", async () => {
+    await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", "socio", ["crm"])]);
+    const doSocio = itensMenu().map((i) => i.rotulo);
+    expect(doSocio).toContain("Acessos");
+    expect(doSocio).toContain("Registros");
+
+    await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", "financeiro", ["crm"])]);
+    const doFin = itensMenu().map((i) => i.rotulo);
+    expect(doFin).not.toContain("Acessos");
+    expect(doFin).not.toContain("Registros");
+
+    await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", "gestor_crm", ["crm"])]);
+    const doImp = itensMenu().map((i) => i.rotulo);
+    expect(doImp).not.toContain("Acessos");
+    expect(doImp).toContain("Registros");
   });
 
   it("na Via Direta, o CS vê só as telas dele e o vendedor não ganha nenhuma", async () => {
@@ -214,10 +227,10 @@ describe("Menu lateral", () => {
     await abrirMenu("/painel", via("admin"));
     const doDiretor = itensMenu().map((i) => i.rotulo);
     expect(doDiretor).toContain("Clientes");
-    expect(doDiretor.at(-1)).toBe("Acessos");
+    expect(doDiretor.slice(-2)).toEqual(["Acessos", "Registros"]);
   });
 
-  it("diretor de empresa cliente não vê Acessos", async () => {
+  it("diretor de empresa cliente não vê Acessos nem Registros", async () => {
     await abrirMenu("/marca/clinica/pipeline", [
       linha("clinica", "Clínica", "admin", ["crm", "conversas"], "cliente"),
     ]);
@@ -226,6 +239,7 @@ describe("Menu lateral", () => {
     expect(itens).toContain("Pipeline");
     expect(itens).toContain("Conexões");
     expect(itens).not.toContain("Acessos");
+    expect(itens).not.toContain("Registros");
   });
 
   it("quem tem uma empresa só consegue voltar ao Início", async () => {
@@ -244,22 +258,45 @@ describe("Menu lateral", () => {
     expect(rota.navegar).toHaveBeenCalledWith({ to: "/inicio" });
 
     await abrirMenu("/inicio", linhas);
-    expect(itensMenu()).toEqual([{ rotulo: "Início", href: "/inicio", ativo: true }]);
+    expect(itensMenu()).toEqual([
+      { rotulo: "Início", href: "/inicio", ativo: true },
+      { rotulo: "Registros", href: "/registros", ativo: false },
+    ]);
     const rodape = document.querySelector('[data-sidebar="footer"]')?.textContent ?? "";
     expect(rodape).toContain("Diretor da empresa");
   });
 
-  it("painel geral não aparece mais no menu", async () => {
-    await abrirMenu("/inicio", [
+  it("painel geral não aparece mais no menu e /registros conta como página do grupo", async () => {
+    const linhas = [
       linha("via-direta", "Via Direta", "super", ["crm", "aulas"]),
       linha("soe", "SOE", "super", ["crm", "conversas"]),
-    ]);
+    ];
+    expect(empresaDoCaminho("/registros", montarAcesso("a@exemplo.com", linhas).empresas)).toBe(
+      GRUPO,
+    );
+
+    await abrirMenu("/registros", linhas);
 
     const itens = itensMenu();
-    expect(itens).toEqual([{ rotulo: "Início", href: "/inicio", ativo: true }]);
+    expect(itens).toEqual([
+      { rotulo: "Início", href: "/inicio", ativo: false },
+      { rotulo: "Registros", href: "/registros", ativo: true },
+    ]);
     expect(itens.map((i) => i.rotulo)).not.toContain("Painel geral");
     const rodape = document.querySelector('[data-sidebar="footer"]')?.textContent ?? "";
     expect(rodape).toContain("Diretor do grupo");
     expect(rodape).not.toContain("Diretor do grupo, Diretor do grupo");
+  });
+
+  it("rodapé mostra o nome do cargo criado", async () => {
+    await abrirMenu("/marca/soe/contatos", [
+      linha("soe", "SOE", "personalizado", ["crm"], "propria", {
+        cargo: "Designer",
+        departamentos: { comercial: "ver" },
+      }),
+    ]);
+    const rodape = document.querySelector('[data-sidebar="footer"]')?.textContent ?? "";
+    expect(rodape).toContain("Designer");
+    expect(rodape).not.toContain("Cargo criado");
   });
 });

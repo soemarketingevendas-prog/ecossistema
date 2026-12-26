@@ -27,7 +27,9 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | --- | --- | --- |
 | Sete empresas, cada uma com cor e logo | Parcial | Logos originais da ElevAuto e da Elevare |
 | Cargos e permissões | Parcial | Provado no banco de teste (`banco/07` a `09`): cargos novos, prazo do consultor, leads, aulas, repasses e dados do instrutor. Falta provar ali reuniões e tarefas do gestor comercial |
-| Cargos de setor e direção | Parcial | Provado no banco de teste em 26/12/2026 (`banco/12` a `14`). Falta rodar `12` e `13` no `rota-producao` antes de publicar lá e, antes de contas reais, conferir a lista de quem é Financeiro: nas empresas do grupo, passa a poder o mesmo que o diretor |
+| Hierarquia, cargos criados e departamentos por pessoa | Parcial | Provado no banco de teste em 26/12/2026 (`banco/16` a `18`). Falta o sim do Neto para rodar `12`, `13`, `16`, `17` e `19` no `rota-producao` e publicar lá |
+| Registros: atividades e erros | Parcial | Provado no banco de teste (`banco/19`). Falta produção, junto com a linha de cima |
+| Operação e Atendimento separados | Falta | Hoje os dois departamentos abrem as mesmas telas |
 | Entrada do cliente (onboarding) | Falta | É o próximo desenho. Dele dependem "Clientes em entrada" e "Treinamentos em andamento" na página inicial |
 | Pipeline com motivo de perda | Pronto | |
 | Página inicial com números por cargo | Parcial | No banco de teste desde 25/12/2026 (`banco/10` e `11`), com a conferência passando. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas; as 16 etapas, da ficha de implantação |

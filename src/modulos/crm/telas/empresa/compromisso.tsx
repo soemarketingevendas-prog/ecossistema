@@ -118,6 +118,7 @@ export function EditarCompromisso({
   itens,
   vendedores,
   veTodos,
+  podeMudar = true,
   fechar,
 }: {
   empresa: string;
@@ -125,13 +126,18 @@ export function EditarCompromisso({
   itens: ItemDaAgenda[];
   vendedores: string[];
   veTodos: boolean;
+  podeMudar?: boolean;
   fechar: () => void;
 }) {
   if (item.tipo === "reuniao") {
     return (
       <Janela
-        titulo="Editar reunião"
-        descricao="Altere os dados da reunião ou marque como concluída."
+        titulo={podeMudar ? "Editar reunião" : "Reunião"}
+        descricao={
+          podeMudar
+            ? "Altere os dados da reunião ou marque como concluída."
+            : "Detalhes da reunião."
+        }
         fechar={fechar}
       >
         <FormReuniao
@@ -140,6 +146,7 @@ export function EditarCompromisso({
           itens={itens}
           vendedores={vendedores}
           veTodos={veTodos}
+          podeMudar={podeMudar}
           fechar={fechar}
         />
       </Janela>
@@ -148,8 +155,10 @@ export function EditarCompromisso({
   if (item.tipo === "tarefa") {
     return (
       <Janela
-        titulo="Editar tarefa"
-        descricao="Altere os dados da tarefa ou marque como concluída."
+        titulo={podeMudar ? "Editar tarefa" : "Tarefa"}
+        descricao={
+          podeMudar ? "Altere os dados da tarefa ou marque como concluída." : "Detalhes da tarefa."
+        }
         fechar={fechar}
       >
         <FormTarefa
@@ -157,6 +166,7 @@ export function EditarCompromisso({
           item={item}
           vendedores={vendedores}
           veTodos={veTodos}
+          podeMudar={podeMudar}
           fechar={fechar}
         />
       </Janela>
@@ -165,10 +175,12 @@ export function EditarCompromisso({
   return (
     <Janela
       titulo="Próximo contato"
-      descricao="Mude a data do retorno ou marque como concluído."
+      descricao={
+        podeMudar ? "Mude a data do retorno ou marque como concluído." : "Detalhes do retorno."
+      }
       fechar={fechar}
     >
-      <FormContato empresa={empresa} item={item} fechar={fechar} />
+      <FormContato empresa={empresa} item={item} podeMudar={podeMudar} fechar={fechar} />
     </Janela>
   );
 }
@@ -179,6 +191,7 @@ function FormReuniao({
   itens,
   vendedores,
   veTodos,
+  podeMudar = true,
   fechar,
 }: {
   empresa: string;
@@ -186,6 +199,7 @@ function FormReuniao({
   itens: ItemDaAgenda[];
   vendedores: string[];
   veTodos: boolean;
+  podeMudar?: boolean;
   fechar: () => void;
 }) {
   const reuniao = item?.reuniao ?? null;
@@ -261,6 +275,7 @@ function FormReuniao({
         <Input
           aria-label="Título"
           maxLength={200}
+          disabled={!podeMudar}
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
         />
@@ -269,6 +284,7 @@ function FormReuniao({
         <Campo rotulo="Contato">
           <Escolha
             rotulo="Contato"
+            disabled={!podeMudar}
             value={contato}
             onChange={setContato}
             opcoes={opcoesDeContato(
@@ -284,6 +300,7 @@ function FormReuniao({
           <Input
             type="datetime-local"
             aria-label="Início"
+            disabled={!podeMudar}
             value={inicio}
             onChange={(e) => mudarInicio(e.target.value)}
           />
@@ -292,6 +309,7 @@ function FormReuniao({
           <Input
             type="datetime-local"
             aria-label="Fim"
+            disabled={!podeMudar}
             value={fim}
             onChange={(e) => setFim(e.target.value)}
           />
@@ -301,6 +319,7 @@ function FormReuniao({
         <Campo rotulo="Responsável">
           <Escolha
             rotulo="Responsável"
+            disabled={!podeMudar}
             value={responsavel}
             onChange={setResponsavel}
             opcoes={opcoesDeResponsavel(vendedores, responsavel, reuniao?.responsavel)}
@@ -311,6 +330,7 @@ function FormReuniao({
         <Input
           aria-label="Link ou local"
           maxLength={300}
+          disabled={!podeMudar}
           placeholder="Link da chamada ou endereço"
           value={local}
           onChange={(e) => setLocal(e.target.value)}
@@ -330,6 +350,7 @@ function FormReuniao({
         <Textarea
           aria-label="Observação"
           maxLength={500}
+          disabled={!podeMudar}
           value={observacao}
           onChange={(e) => setObservacao(e.target.value)}
         />
@@ -339,7 +360,7 @@ function FormReuniao({
           {erro}
         </p>
       )}
-      {choques.length > 0 && (
+      {podeMudar && choques.length > 0 && (
         <div
           role="status"
           className="rounded-md border border-amber-600 bg-amber-50 px-3 py-2 text-sm text-amber-950"
@@ -359,21 +380,23 @@ function FormReuniao({
           <p className="mt-1 text-xs">Você ainda pode salvar mesmo assim.</p>
         </div>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
-        {item && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={enviando}
-            onClick={() => void alternarConcluido()}
-          >
-            {item.concluido ? "Reabrir" : "Concluir"}
+      {podeMudar && (
+        <div className="flex flex-wrap justify-end gap-2">
+          {item && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={enviando}
+              onClick={() => void alternarConcluido()}
+            >
+              {item.concluido ? "Reabrir" : "Concluir"}
+            </Button>
+          )}
+          <Button type="submit" disabled={enviando}>
+            Salvar
           </Button>
-        )}
-        <Button type="submit" disabled={enviando}>
-          Salvar
-        </Button>
-      </div>
+        </div>
+      )}
     </form>
   );
 }
@@ -383,12 +406,14 @@ function FormTarefa({
   item,
   vendedores,
   veTodos,
+  podeMudar = true,
   fechar,
 }: {
   empresa: string;
   item?: ItemDaAgenda;
   vendedores: string[];
   veTodos: boolean;
+  podeMudar?: boolean;
   fechar: () => void;
 }) {
   const { email } = useAcesso();
@@ -437,6 +462,7 @@ function FormTarefa({
         <Input
           aria-label="Título"
           maxLength={200}
+          disabled={!podeMudar}
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
         />
@@ -445,6 +471,7 @@ function FormTarefa({
         <Campo rotulo="Contato">
           <Escolha
             rotulo="Contato"
+            disabled={!podeMudar}
             value={contato}
             onChange={setContato}
             opcoes={opcoesDeContato(contatos, item?.contato_id ?? null, item?.contato ?? null)}
@@ -455,6 +482,7 @@ function FormTarefa({
         <Input
           type="datetime-local"
           aria-label="Prazo"
+          disabled={!podeMudar}
           value={vence}
           onChange={(e) => setVence(e.target.value)}
         />
@@ -463,6 +491,7 @@ function FormTarefa({
         <Campo rotulo="Responsável">
           <Escolha
             rotulo="Responsável"
+            disabled={!podeMudar}
             value={responsavel}
             onChange={setResponsavel}
             opcoes={opcoesDeResponsavel(vendedores, responsavel, item?.responsavel)}
@@ -474,21 +503,23 @@ function FormTarefa({
           {erro}
         </p>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
-        {item && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={enviando}
-            onClick={() => void alternarConcluido()}
-          >
-            {item.concluido ? "Reabrir" : "Concluir"}
+      {podeMudar && (
+        <div className="flex flex-wrap justify-end gap-2">
+          {item && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={enviando}
+              onClick={() => void alternarConcluido()}
+            >
+              {item.concluido ? "Reabrir" : "Concluir"}
+            </Button>
+          )}
+          <Button type="submit" disabled={enviando}>
+            Salvar
           </Button>
-        )}
-        <Button type="submit" disabled={enviando}>
-          Salvar
-        </Button>
-      </div>
+        </div>
+      )}
     </form>
   );
 }
@@ -496,16 +527,20 @@ function FormTarefa({
 function FormContato({
   empresa,
   item,
+  podeMudar = true,
   fechar,
 }: {
   empresa: string;
   item: ItemDaAgenda;
+  podeMudar?: boolean;
   fechar: () => void;
 }) {
+  const { pode } = useAcesso();
   const acoes = useAcoesDaAgenda(empresa);
   const [quando, setQuando] = useState(paraInputLocal(item.inicio));
   const [tentou, setTentou] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const podeAlterar = podeMudar && pode(empresa, "admin", "comercial", "suporte");
 
   const quandoIso = deInputLocal(quando);
   const erro = !quandoIso ? "Informe a data e a hora." : null;
@@ -541,31 +576,36 @@ function FormContato({
         <Input
           type="datetime-local"
           aria-label="Próximo contato"
+          disabled={!podeAlterar}
           value={quando}
           onChange={(e) => setQuando(e.target.value)}
         />
       </Campo>
-      <p className="text-xs text-muted-foreground">
-        Concluir tira este retorno da agenda. A oportunidade continua no Pipeline.
-      </p>
+      {podeAlterar && (
+        <p className="text-xs text-muted-foreground">
+          Concluir tira este retorno da agenda. A oportunidade continua no Pipeline.
+        </p>
+      )}
       {tentou && erro && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {erro}
         </p>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={enviando}
-          onClick={() => void alternarConcluido()}
-        >
-          {item.concluido ? "Reabrir" : "Concluir"}
-        </Button>
-        <Button type="submit" disabled={enviando}>
-          Salvar
-        </Button>
-      </div>
+      {podeAlterar && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={enviando}
+            onClick={() => void alternarConcluido()}
+          >
+            {item.concluido ? "Reabrir" : "Concluir"}
+          </Button>
+          <Button type="submit" disabled={enviando}>
+            Salvar
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

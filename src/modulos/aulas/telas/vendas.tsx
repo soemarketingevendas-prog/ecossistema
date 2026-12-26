@@ -28,9 +28,9 @@ export function Vendas({
   negocio?: string;
   instrutor?: string;
 }) {
-  const { pode } = useAcesso();
+  const { pode, ve } = useAcesso();
   const navigate = useNavigate();
-  if (!pode(VIA, "admin", "comercial", "suporte", "financeiro")) return <SemPermissao />;
+  if (!ve(VIA, "admin", "comercial", "suporte", "financeiro")) return <SemPermissao />;
   const podeVender = pode(VIA, "admin", "comercial");
   if (nova && podeVender) {
     return (

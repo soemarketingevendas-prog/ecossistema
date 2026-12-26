@@ -17,7 +17,7 @@ const pct = (v: number | null) => (v === null ? "—" : `${v}%`);
 const tempo = (v: number | null) => (v === null ? "—" : fmtDuracao(v));
 
 export function Indicadores() {
-  const { pode } = useAcesso();
+  const { ve } = useAcesso();
   const [dias, setDias] = useState("30");
   const q = useIndicadores(Number(dias));
   return (
@@ -27,7 +27,7 @@ export function Indicadores() {
           <h2 id="indicadores" className="text-base font-semibold">
             Indicadores
           </h2>
-          {!pode(VIA, "admin", "gestor_comercial", "suporte", "financeiro") && (
+          {!ve(VIA, "admin", "gestor_comercial", "suporte", "financeiro") && (
             <p className="text-sm text-muted-foreground">
               Só os seus atendimentos e os que ainda estão sem responsável.
             </p>

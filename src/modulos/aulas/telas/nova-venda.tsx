@@ -24,7 +24,7 @@ export function NovaVenda({
   negocioInicial: string;
   instrutorInicial: string;
 }) {
-  const { email, pode } = useAcesso();
+  const { email, pode, ve } = useAcesso();
   const navigate = useNavigate();
   const recarregar = useRecarregarOperacao();
   const [negocioId, setNegocioId] = useState(negocioInicial);
@@ -57,7 +57,7 @@ export function NovaVenda({
       : null,
   );
   const instrutor = instrutores.data?.find((i) => i.id === instrutorId);
-  const verDivisao = pode(VIA, "admin", "financeiro");
+  const verDivisao = ve(VIA, "admin", "financeiro");
   const tabela = useQuery({
     queryKey: ["tabela-pacotes", verDivisao],
     queryFn: async () => {

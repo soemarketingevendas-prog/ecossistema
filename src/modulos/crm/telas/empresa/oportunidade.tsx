@@ -25,11 +25,13 @@ import { NovaTarefa } from "./tarefas";
 export function usePodeMudar(empresa: string) {
   const { email, pode } = useAcesso();
   return (n: { responsavel: string | null }) =>
-    pode(empresa, "admin", "gestor_comercial", "suporte") || n.responsavel === email;
+    pode(empresa, "admin", "gestor_comercial", "suporte") ||
+    (pode(empresa, "comercial") && n.responsavel === email);
 }
 
 /** Os dados da venda. Aparece na ficha do pipeline e ao lado da conversa. */
 export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio: Negocio }) {
+  const { pode } = useAcesso();
   const funis = useFunisDa(empresa);
   const gravar = useGravar(empresa);
   const { mudar, janela } = useMudarEtapa(empresa);
@@ -37,6 +39,18 @@ export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio
   const [valor, setValor] = useState(String(n.valor));
   const [proximo, setProximo] = useState(paraInputLocal(n.proximo_contato));
   const podeMudar = usePodeMudar(empresa)(n);
+  const podeCriarTarefa = pode(
+    empresa,
+    "admin",
+    "comercial",
+    "suporte",
+    "financeiro",
+    "cs",
+    "social_media",
+    "trafego",
+    "treinador",
+    "gestor_crm",
+  );
   const etapas = funis.data?.find((f) => f.id === n.funil_id)?.etapas ?? [];
   const numero = Number(valor.replace(",", "."));
 
@@ -106,11 +120,13 @@ export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio
       </dl>
       <div className="grid gap-1.5">
         <p className="text-sm font-medium">Etiquetas</p>
-        <EditorDeEtiquetas empresa={empresa} contato={n.contato} />
+        <EditorDeEtiquetas empresa={empresa} contato={n.contato} editar={podeMudar} />
       </div>
-      <Button type="button" variant="outline" onClick={() => setTarefa(true)}>
-        Nova tarefa
-      </Button>
+      {podeCriarTarefa && (
+        <Button type="button" variant="outline" onClick={() => setTarefa(true)}>
+          Nova tarefa
+        </Button>
+      )}
       <Historico empresa={empresa} negocio={n} podeEscrever={podeMudar} />
       {janela}
       {tarefa && (
@@ -184,18 +200,19 @@ export function FichaDaOportunidade({
   negocio: Negocio;
   fechar: () => void;
 }) {
-  const { temModulo } = useAcesso();
+  const { pode, temModulo } = useAcesso();
   const ligar = useLigar();
   const comConversas = temModulo(empresa, "conversas");
   const conversas = useConversasDa(empresa, comConversas);
   const conversa = conversas.data?.find((c) => c.contato_id === negocio.contato_id);
+  const podeLigar = pode(empresa, "admin", "comercial", "suporte", "financeiro");
   return (
     <Janela
       titulo={negocio.contato.nome}
       descricao={`Chegou em ${fmtDataHora(negocio.criado_em)}`}
       fechar={fechar}
     >
-      {comConversas && (
+      {comConversas && (conversa || (podeLigar && negocio.contato.telefone)) && (
         <div className="flex flex-wrap gap-2">
           {conversa && (
             <Button asChild variant="outline">
@@ -208,7 +225,7 @@ export function FichaDaOportunidade({
               </Link>
             </Button>
           )}
-          {negocio.contato.telefone && (
+          {podeLigar && negocio.contato.telefone && (
             <Button
               variant="outline"
               onClick={() => {

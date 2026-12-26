@@ -57,12 +57,31 @@ export function Selos({ empresa, contato }: { empresa: string; contato: Contato 
 }
 
 /** Marca, desmarca e cria etiquetas do contato. */
-export function EditorDeEtiquetas({ empresa, contato }: { empresa: string; contato: Contato }) {
+export function EditorDeEtiquetas({
+  empresa,
+  contato,
+  editar = true,
+}: {
+  empresa: string;
+  contato: Contato;
+  editar?: boolean;
+}) {
   const q = useEtiquetasDa(empresa);
   const gravar = useGravar(empresa);
   const [criando, setCriando] = useState(false);
   const [nome, setNome] = useState("");
   const lista = q.data ?? [];
+
+  if (!editar) {
+    const temAlguma = lista.some((e) =>
+      contato.contato_etiquetas.some((c) => c.etiqueta_id === e.id),
+    );
+    return temAlguma ? (
+      <Selos empresa={empresa} contato={contato} />
+    ) : (
+      <p className="text-sm text-muted-foreground">Nenhuma etiqueta.</p>
+    );
+  }
 
   const marcar = (etiqueta_id: string) =>
     gravar(() =>

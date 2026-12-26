@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Cabecalho, Campo, Carregando, Escolha, Falha } from "@/components/base";
 import { Button } from "@/components/ui/button";
+import { useAcesso } from "@/lib/acesso";
 import { dataSP, diaSemana, fmtData, fmtDataHora, fmtHora, somarDias } from "@/lib/formato";
 import { DIAS } from "@/lib/rotulos";
 import { segundaDe } from "@/lib/semana";
@@ -26,12 +27,24 @@ function estiloDoItem(item: ItemDaAgenda): string {
 }
 
 export function Agenda({ empresa }: { empresa: string }) {
+  const { pode } = useAcesso();
   const { itens, veTodos, vendedores, carregando, erro } = useAgendaDa(empresa);
   const hoje = dataSP(new Date());
   const [de, setDe] = useState(() => segundaDe(hoje));
   const [vendedor, setVendedor] = useState("todos");
   const [novo, setNovo] = useState(false);
   const [aberto, setAberto] = useState<ItemDaAgenda | null>(null);
+  const podeMexer = pode(
+    empresa,
+    "admin",
+    "comercial",
+    "suporte",
+    "cs",
+    "social_media",
+    "trafego",
+    "treinador",
+    "gestor_crm",
+  );
 
   const visiveis =
     veTodos && vendedor !== "todos" ? itens.filter((i) => i.responsavel === vendedor) : itens;
@@ -41,7 +54,7 @@ export function Agenda({ empresa }: { empresa: string }) {
   return (
     <div>
       <Cabecalho titulo="Agenda" descricao="Reuniões, tarefas e próximos contatos da semana.">
-        <Button onClick={() => setNovo(true)}>Novo compromisso</Button>
+        {podeMexer && <Button onClick={() => setNovo(true)}>Novo compromisso</Button>}
       </Cabecalho>
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -162,6 +175,7 @@ export function Agenda({ empresa }: { empresa: string }) {
           itens={itens}
           vendedores={vendedores}
           veTodos={veTodos}
+          podeMudar={podeMexer}
           fechar={() => setAberto(null)}
         />
       )}

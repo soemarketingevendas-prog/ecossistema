@@ -8,6 +8,7 @@ const { useCanaisDa, useContatosDa, useLigacoesDa, useLigar } = vi.hoisted(() =>
   useLigar: vi.fn(),
 }));
 
+vi.mock("@/lib/acesso", () => ({ useAcesso: () => ({ pode: () => true }) }));
 vi.mock("@/lib/demonstracao", () => ({ DEMONSTRACAO: false }));
 vi.mock("@/modulos/crm/dados/empresa", () => ({
   useCanaisDa,

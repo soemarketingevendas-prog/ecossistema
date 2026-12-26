@@ -460,7 +460,7 @@ describe("leitura dos números", () => {
     for (const p of ["social_media", "trafego"] as const)
       expect(numero(await ler("marketing", doSetor(p)), "tarefas").valor, p).toBe("1");
     banco.funcoes = { equipe_do_setor: [{ email: EU, setor: "marketing" }] };
-    for (const p of ["admin", "socio", "financeiro"] as const)
+    for (const p of ["admin", "socio"] as const)
       expect(numero(await ler("marketing", doSetor(p)), "tarefas").valor, p).toBe("1");
   });
 

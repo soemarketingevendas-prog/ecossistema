@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Cabecalho, Carregando, Escolha, Falha, Vazio } from "@/components/base";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useAcesso } from "@/lib/acesso";
 import { DEMONSTRACAO } from "@/lib/demonstracao";
 import { fmtDataHora } from "@/lib/formato";
 import {
@@ -25,6 +26,7 @@ const SITUACAO: Record<string, string> = {
 };
 
 export function ListaDeLigacoes({ empresa }: { empresa: string }) {
+  const { pode } = useAcesso();
   const q = useLigacoesDa(empresa);
   const contatos = useContatosDa(empresa);
   const canais = useCanaisDa(empresa);
@@ -33,6 +35,7 @@ export function ListaDeLigacoes({ empresa }: { empresa: string }) {
   const [contato, setContato] = useState("");
   const canal = canais.data?.find((c) => c.usa_ligacoes && c.situacao === "ligado");
   const comTelefone = (contatos.data ?? []).filter((c) => c.telefone);
+  const podeLigar = pode(empresa, "admin", "comercial", "suporte", "financeiro");
   return (
     <div>
       <Cabecalho
@@ -43,7 +46,7 @@ export function ListaDeLigacoes({ empresa }: { empresa: string }) {
             : "Conecte um número em Conexões para ligar."
         }
       >
-        {DEMONSTRACAO && canal && (
+        {DEMONSTRACAO && canal && podeLigar && (
           <Button
             variant="outline"
             onClick={() =>
@@ -66,18 +69,20 @@ export function ListaDeLigacoes({ empresa }: { empresa: string }) {
           Simulado: as ligações ainda não estão ligadas ao serviço.
         </AlertDescription>
       </Alert>
-      <div className="mb-6 flex gap-2 sm:max-w-md">
-        <Escolha
-          rotulo="Para quem ligar"
-          placeholder="Para quem ligar"
-          value={contato}
-          onChange={setContato}
-          opcoes={comTelefone.map((c) => ({ v: c.id, l: c.nome }))}
-        />
-        <Button disabled={!contato || !canal} onClick={() => void ligar(contato)}>
-          Ligar
-        </Button>
-      </div>
+      {podeLigar && (
+        <div className="mb-6 flex gap-2 sm:max-w-md">
+          <Escolha
+            rotulo="Para quem ligar"
+            placeholder="Para quem ligar"
+            value={contato}
+            onChange={setContato}
+            opcoes={comTelefone.map((c) => ({ v: c.id, l: c.nome }))}
+          />
+          <Button disabled={!contato || !canal} onClick={() => void ligar(contato)}>
+            Ligar
+          </Button>
+        </div>
+      )}
       {q.isPending ? (
         <Carregando />
       ) : q.isError ? (
@@ -110,9 +115,11 @@ export function ListaDeLigacoes({ empresa }: { empresa: string }) {
                     ? fmtTempo(l.atendida_em, l.fim)
                     : (SITUACAO[l.situacao] ?? semResposta)}
                 </span>
-                <Button variant="outline" size="sm" onClick={() => void ligar(l.contato_id)}>
-                  Ligar
-                </Button>
+                {podeLigar && (
+                  <Button variant="outline" size="sm" onClick={() => void ligar(l.contato_id)}>
+                    Ligar
+                  </Button>
+                )}
               </li>
             );
           })}

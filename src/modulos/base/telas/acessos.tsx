@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import {
@@ -14,22 +15,32 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import {
   GRUPOS_DE_CARGO,
+  SETORES,
   SETORES_DE,
+  aceitaDepartamentos,
   podeLiberar,
+  setoresDoCargo,
   useAcesso,
+  type Departamentos,
   type Perfil,
   type Setor,
 } from "@/lib/acesso";
 import { executar } from "@/lib/executar";
 import { dataSP, fmtData, instanteSP } from "@/lib/formato";
 import { ROTULO_PERFIL, ROTULO_SETOR, VIA, rotulo } from "@/lib/rotulos";
+import { liberarDepartamentos, useCargos, type Cargo } from "@/modulos/base/dados/cargos";
+
+import { SecaoCargos } from "./cargos";
+import { SeletorDepartamentos, resumoDepartamentos } from "./seletor-departamentos";
 
 const DO_GRUPO: Perfil[] = ["super", "gestor_crm"];
+const PREFIXO_CARGO = "cargo:";
 
 function alternarSetor(lista: Setor[], s: Setor, marcada: boolean): Setor[] {
   return marcada ? (lista.includes(s) ? lista : [...lista, s]) : lista.filter((x) => x !== s);
@@ -40,9 +51,21 @@ function juntarE(itens: string[]): string {
   return `${itens.slice(0, -1).join(", ")} e ${itens[itens.length - 1]}`;
 }
 
+function jaVemDoCargo(
+  perfil: Perfil,
+  cargo: Cargo | undefined,
+  setoresDoAcesso: Setor[],
+): string[] {
+  if (perfil === "personalizado") return resumoDepartamentos(cargo?.departamentos);
+  if (perfil === "supervisor") {
+    return SETORES.filter((s) => setoresDoAcesso.includes(s)).map((s) => rotulo(ROTULO_SETOR, s));
+  }
+  return setoresDoCargo(perfil).map((s) => rotulo(ROTULO_SETOR, s));
+}
+
 export function Acessos() {
-  const { empresas, pode } = useAcesso();
-  if (!empresas.some((e) => e.tipo === "propria" && pode(e.id, "admin"))) {
+  const { empresas, dirige } = useAcesso();
+  if (!empresas.some((e) => e.tipo === "propria" && dirige(e.id))) {
     return <SemPermissao />;
   }
   return <Tela />;
@@ -50,8 +73,9 @@ export function Acessos() {
 
 function Tela() {
   const acesso = useAcesso();
-  const { email: eu, empresas, pode } = acesso;
+  const { email: eu, empresas, dirige, souSuper } = acesso;
   const qc = useQueryClient();
+  const cargosQ = useCargos();
   const q = useQuery({
     queryKey: ["acessos"],
     queryFn: async () => {
@@ -79,38 +103,57 @@ function Tela() {
   });
 
   // Aqui só as empresas do grupo. As de cliente final têm administrador próprio.
-  const minhas = empresas.filter((e) => e.tipo === "propria" && pode(e.id, "admin"));
+  const minhas = empresas.filter((e) => e.tipo === "propria" && dirige(e.id));
   const empresaUnica = minhas.length === 1 ? (minhas[0]?.id ?? "") : "";
   const empresasIniciais = empresaUnica ? [empresaUnica] : [];
   const hoje = dataSP(new Date());
 
   const [email, setEmail] = useState("");
-  const [perfil, setPerfil] = useState("");
+  const [cargoEscolha, setCargoEscolha] = useState("");
   const [empresa, setEmpresa] = useState(empresaUnica);
   const [selecionadas, setSelecionadas] = useState<string[]>(empresasIniciais);
   const [setores, setSetores] = useState<Setor[]>([]);
+  const [departamentos, setDepartamentos] = useState<Departamentos>({});
+  const [abrirDeptos, setAbrirDeptos] = useState(false);
   const [vinculo, setVinculo] = useState("");
   const [valeAte, setValeAte] = useState("");
   const [editandoData, setEditandoData] = useState<string | null>(null);
   const [novaData, setNovaData] = useState("");
   const [editandoSetores, setEditandoSetores] = useState<string | null>(null);
   const [novosSetores, setNovosSetores] = useState<Setor[]>([]);
+  const [editandoDeptos, setEditandoDeptos] = useState<string | null>(null);
+  const [novosDeptos, setNovosDeptos] = useState<Departamentos>({});
 
+  const ehCargoCriado = cargoEscolha.startsWith(PREFIXO_CARGO);
+  const cargoId = ehCargoCriado ? cargoEscolha.slice(PREFIXO_CARGO.length) : null;
+  const perfil: Perfil | "" = ehCargoCriado ? "personalizado" : (cargoEscolha as Perfil | "");
   const doGrupo = DO_GRUPO.includes(perfil as Perfil);
   const precisaVinculo = perfil === "instrutor" || perfil === "aluno";
   const consultor = perfil === "consultor";
-  const setoresDoCargo = SETORES_DE[perfil as Perfil];
+  const opcoesSetorNovo = SETORES_DE[perfil as Perfil];
   const precisaSetor = perfil === "supervisor";
+  const podeDepartamentos = perfil !== "" && aceitaDepartamentos(perfil);
+  const qtdDeptos = Object.keys(departamentos).length;
+  const cargosLista = cargosQ.data ?? [];
+  const cargosAtivos = cargosLista.filter((c) => c.ativo);
+  const cargoSelecionado = cargoId ? cargosLista.find((c) => c.id === cargoId) : undefined;
+  const vemDoCargoNovo = perfil !== "" ? jaVemDoCargo(perfil, cargoSelecionado, setores) : [];
   const podeCargo = (p: Perfil) =>
     DO_GRUPO.includes(p)
       ? podeLiberar(acesso, null, p, "")
       : minhas.some((m) => podeLiberar(acesso, m.id, p, ""));
   const opcoesCargo = GRUPOS_DE_CARGO.flatMap((g) =>
-    g.perfis.filter(podeCargo).map((p) => ({
-      v: p,
-      l: rotulo(ROTULO_PERFIL, p),
-      grupo: g.nome,
-    })),
+    g.perfis.flatMap((p) => {
+      if (!podeCargo(p)) return [];
+      if (p === "personalizado") {
+        return cargosAtivos.map((c) => ({
+          v: `${PREFIXO_CARGO}${c.id}`,
+          l: c.nome,
+          grupo: g.nome,
+        }));
+      }
+      return [{ v: p, l: rotulo(ROTULO_PERFIL, p), grupo: g.nome }];
+    }),
   );
   const cadastros = (
     (perfil === "instrutor" ? q.data?.instrutores : q.data?.contatos) ?? []
@@ -138,23 +181,28 @@ function Tela() {
         ? [empresa]
         : selecionadas;
     const fim = consultor ? instanteSP(valeAte, "23:59").toISOString() : null;
-    const setoresOrdenados = (setoresDoCargo ?? []).filter((s) => setores.includes(s));
+    const setoresOrdenados = (opcoesSetorNovo ?? []).filter((s) => setores.includes(s));
+    const deptosGravar = podeDepartamentos ? departamentos : {};
     const linhas = destinos.map((empresa_id) => ({
       email: email.trim().toLowerCase(),
-      perfil: perfil as Perfil,
+      perfil,
       empresa_id,
       instrutor_id: perfil === "instrutor" ? vinculo : null,
       contato_id: perfil === "aluno" ? vinculo : null,
       vale_ate: fim,
       setores: setoresOrdenados,
+      cargo_id: cargoId,
+      departamentos: deptosGravar,
     }));
     const ok = await executar(() => supabase.from("acessos").insert(linhas), "Acesso liberado.");
     if (ok) {
       setEmail("");
-      setPerfil("");
+      setCargoEscolha("");
       setEmpresa(empresaUnica);
       setSelecionadas(empresasIniciais);
       setSetores([]);
+      setDepartamentos({});
+      setAbrirDeptos(false);
       setVinculo("");
       setValeAte("");
       await qc.invalidateQueries({ queryKey: ["acessos"] });
@@ -171,6 +219,7 @@ function Tela() {
 
   function abrirData(a: Tables<"acessos">) {
     setEditandoSetores(null);
+    setEditandoDeptos(null);
     setEditandoData(a.id);
     const atual = a.vale_ate ? dataSP(new Date(a.vale_ate)) : "";
     setNovaData(atual >= hoje ? atual : "");
@@ -196,6 +245,7 @@ function Tela() {
 
   function abrirSetores(a: Tables<"acessos">) {
     setEditandoData(null);
+    setEditandoDeptos(null);
     setEditandoSetores(a.id);
     setNovosSetores([...((a.setores ?? []) as Setor[])]);
   }
@@ -212,6 +262,22 @@ function Tela() {
     if (ok) {
       setEditandoSetores(null);
       setNovosSetores([]);
+      await qc.invalidateQueries({ queryKey: ["acessos"] });
+    }
+  }
+
+  function abrirDeptosLinha(a: Tables<"acessos">) {
+    setEditandoData(null);
+    setEditandoSetores(null);
+    setEditandoDeptos(a.id);
+    setNovosDeptos({ ...((a.departamentos ?? {}) as Departamentos) });
+  }
+
+  async function salvarDeptosLinha(a: Tables<"acessos">) {
+    const ok = await liberarDepartamentos(a.id, novosDeptos);
+    if (ok) {
+      setEditandoDeptos(null);
+      setNovosDeptos({});
       await qc.invalidateQueries({ queryKey: ["acessos"] });
     }
   }
@@ -240,11 +306,13 @@ function Tela() {
           <Campo rotulo="Cargo">
             <Escolha
               rotulo="Cargo"
-              value={perfil}
+              value={cargoEscolha}
               onChange={(v) => {
-                setPerfil(v);
+                setCargoEscolha(v);
                 setVinculo("");
                 setSetores([]);
+                setDepartamentos({});
+                setAbrirDeptos(false);
                 if (v !== "consultor") setValeAte("");
               }}
               opcoes={opcoesCargo}
@@ -287,13 +355,13 @@ function Tela() {
               </div>
             </fieldset>
           )}
-          {setoresDoCargo && (
+          {opcoesSetorNovo && (
             <fieldset className="grid gap-1.5 sm:col-span-2">
               <legend className="mb-1.5 text-sm font-medium">
                 {consultor ? "Departamentos" : "Setores"}
               </legend>
               <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {setoresDoCargo.map((s) => {
+                {opcoesSetorNovo.map((s) => {
                   const id = `setor-${s}`;
                   return (
                     <label
@@ -345,6 +413,31 @@ function Tela() {
               />
             </Campo>
           )}
+          {podeDepartamentos && (
+            <Collapsible open={abrirDeptos} onOpenChange={setAbrirDeptos} className="col-span-full">
+              <CollapsibleTrigger asChild>
+                <Button type="button" variant="outline" size="sm" className="gap-2">
+                  <ChevronDown
+                    aria-hidden
+                    className={`size-4 transition-transform ${abrirDeptos ? "rotate-180" : ""}`}
+                  />
+                  <span>Liberar outros departamentos{qtdDeptos > 0 ? ` (${qtdDeptos})` : ""}</span>
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-3 rounded-md border p-3">
+                {vemDoCargoNovo.length > 0 && (
+                  <p className="mb-3 text-xs break-words text-muted-foreground">
+                    Já vem do cargo: {vemDoCargoNovo.join(", ")}
+                  </p>
+                )}
+                <SeletorDepartamentos
+                  valor={departamentos}
+                  aoMudar={setDepartamentos}
+                  prefixo="novo-acesso"
+                />
+              </CollapsibleContent>
+            </Collapsible>
+          )}
           <Button type="submit" disabled={!pronto}>
             Liberar
           </Button>
@@ -368,10 +461,24 @@ function Tela() {
             const vencido = a.vale_ate !== null && new Date(a.vale_ate).getTime() < agora;
             const opcoesSetores = SETORES_DE[a.perfil];
             const setoresLinha = (a.setores ?? []) as Setor[];
+            const cargoLinha =
+              a.perfil === "personalizado"
+                ? cargosLista.find((c) => c.id === a.cargo_id)
+                : undefined;
+            const nomeCargo = cargoLinha?.nome ?? rotulo(ROTULO_PERFIL, a.perfil);
             const cargoTexto =
               setoresLinha.length > 0
-                ? `${rotulo(ROTULO_PERFIL, a.perfil)}: ${juntarE(setoresLinha.map((s) => rotulo(ROTULO_SETOR, s)))}`
-                : rotulo(ROTULO_PERFIL, a.perfil);
+                ? `${nomeCargo}: ${juntarE(setoresLinha.map((s) => rotulo(ROTULO_SETOR, s)))}`
+                : nomeCargo;
+            const empresaLinha = a.empresa_id
+              ? empresas.find((m) => m.id === a.empresa_id)
+              : undefined;
+            const deptosResumo = resumoDepartamentos((a.departamentos ?? {}) as Departamentos);
+            const podeDeptosLinha =
+              empresaLinha?.tipo === "propria" && aceitaDepartamentos(a.perfil);
+            const vemDoCargoLinha = podeDeptosLinha
+              ? jaVemDoCargo(a.perfil, cargoLinha, setoresLinha)
+              : [];
             return (
               <li
                 key={a.id}
@@ -382,15 +489,18 @@ function Tela() {
                   <p className="text-sm break-words text-muted-foreground">
                     {[
                       cargoTexto,
-                      a.empresa_id
-                        ? (empresas.find((m) => m.id === a.empresa_id)?.nome ?? a.empresa_id)
-                        : "todas as empresas",
+                      a.empresa_id ? (empresaLinha?.nome ?? a.empresa_id) : "todas as empresas",
                       ligado,
                       a.perfil === "consultor" && a.vale_ate ? `até ${fmtData(a.vale_ate)}` : null,
                     ]
                       .filter(Boolean)
                       .join(", ")}
                   </p>
+                  {deptosResumo.length > 0 && (
+                    <p className="mt-0.5 text-xs break-words text-muted-foreground">
+                      Departamentos: {deptosResumo.join(", ")}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <Badge variant={!a.ativo ? "outline" : vencido ? "destructive" : "secondary"}>
@@ -404,6 +514,16 @@ function Tela() {
                       onClick={() => abrirSetores(a)}
                     >
                       Mudar setores
+                    </Button>
+                  )}
+                  {possoMudar && podeDeptosLinha && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => abrirDeptosLinha(a)}
+                    >
+                      Mudar departamentos
                     </Button>
                   )}
                   {possoMudar && a.perfil === "consultor" && (
@@ -422,6 +542,33 @@ function Tela() {
                     </Button>
                   )}
                 </div>
+                {possoMudar && editandoDeptos === a.id && podeDeptosLinha && (
+                  <div className="col-span-full grid gap-3 border-t pt-3">
+                    {vemDoCargoLinha.length > 0 && (
+                      <p className="text-xs break-words text-muted-foreground">
+                        Já vem do cargo: {vemDoCargoLinha.join(", ")}
+                      </p>
+                    )}
+                    <SeletorDepartamentos
+                      valor={novosDeptos}
+                      aoMudar={setNovosDeptos}
+                      prefixo={`acesso-${a.id}`}
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" size="sm" onClick={() => void salvarDeptosLinha(a)}>
+                        Salvar departamentos
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEditandoDeptos(null)}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                )}
                 {possoMudar && editandoSetores === a.id && opcoesSetores && (
                   <div className="col-span-full flex flex-wrap items-center gap-3 border-t pt-3">
                     <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -501,6 +648,7 @@ function Tela() {
           })}
         </ul>
       )}
+      {souSuper && <SecaoCargos />}
     </div>
   );
 }

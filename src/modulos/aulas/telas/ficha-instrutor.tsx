@@ -56,8 +56,8 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 export function FichaInstrutor({ id }: { id: string }) {
-  const { pode } = useAcesso();
-  const ver = pode(VIA, "admin", "comercial", "suporte", "financeiro");
+  const { pode, ve } = useAcesso();
+  const ver = ve(VIA, "admin", "comercial", "suporte", "financeiro");
   const q = useQuery({
     queryKey: ["instrutor", id, "dados"],
     enabled: ver,
@@ -77,6 +77,8 @@ export function FichaInstrutor({ id }: { id: string }) {
   if (!q.data) return <Vazio>Instrutor não encontrado.</Vazio>;
   const inst = q.data;
   const editar = pode(VIA, "admin", "suporte");
+  const verOperacao = ve(VIA, "admin", "suporte");
+  const editarPix = pode(VIA, "admin", "financeiro");
 
   return (
     <div>
@@ -93,13 +95,13 @@ export function FichaInstrutor({ id }: { id: string }) {
           <Secao titulo="Dados do instrutor">
             <Dados inst={inst} editar={editar} />
           </Secao>
-          {editar && <Contato id={id} />}
-          {pode(VIA, "admin", "financeiro") && <Pix id={id} />}
-          {editar && <Documentos id={id} />}
+          {verOperacao && <Contato id={id} editar={editar} />}
+          {ve(VIA, "admin", "financeiro") && <Pix id={id} editar={editarPix} />}
+          {verOperacao && <Documentos id={id} editar={editar} />}
           <Secao titulo="Veículos">
             <VeiculosDoInstrutor id={id} editar={editar} />
           </Secao>
-          {pode(VIA, "admin", "comercial", "suporte") && (
+          {ve(VIA, "admin", "comercial", "suporte") && (
             <Secao titulo="Horários da semana">
               <HorariosDaSemana id={id} editar={editar} />
             </Secao>
@@ -301,7 +303,7 @@ function Dados({ inst, editar }: { inst: Instrutor; editar: boolean }) {
   );
 }
 
-function Contato({ id }: { id: string }) {
+function Contato({ id, editar }: { id: string; editar: boolean }) {
   const q = useQuery({
     queryKey: ["instrutor", id, "contato"],
     queryFn: async () => {
@@ -321,13 +323,21 @@ function Contato({ id }: { id: string }) {
       ) : q.isError ? (
         <Falha erro={q.error} />
       ) : (
-        <ContatoForm id={id} atual={q.data} />
+        <ContatoForm id={id} atual={q.data} editar={editar} />
       )}
     </Secao>
   );
 }
 
-function ContatoForm({ id, atual }: { id: string; atual: Tables<"instrutor_contato"> | null }) {
+function ContatoForm({
+  id,
+  atual,
+  editar,
+}: {
+  id: string;
+  atual: Tables<"instrutor_contato"> | null;
+  editar: boolean;
+}) {
   const recarregar = useRecarregarInstrutor(id);
   const [f, setF] = useState({
     telefone: atual?.telefone ?? "",
@@ -338,6 +348,7 @@ function ContatoForm({ id, atual }: { id: string; atual: Tables<"instrutor_conta
   const campo = (k: keyof typeof f, max: number) => ({
     value: f[k],
     maxLength: max,
+    disabled: !editar,
     onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }),
   });
   async function salvar(e: FormEvent) {
@@ -370,14 +381,16 @@ function ContatoForm({ id, atual }: { id: string; atual: Tables<"instrutor_conta
       <Campo rotulo="Endereço">
         <Input aria-label="Endereço" {...campo("endereco", 300)} />
       </Campo>
-      <Button type="submit" className="justify-self-start">
-        Salvar dados pessoais
-      </Button>
+      {editar && (
+        <Button type="submit" className="justify-self-start">
+          Salvar dados pessoais
+        </Button>
+      )}
     </form>
   );
 }
 
-function Pix({ id }: { id: string }) {
+function Pix({ id, editar }: { id: string; editar: boolean }) {
   const q = useQuery({
     queryKey: ["instrutor", id, "pix"],
     queryFn: async () => {
@@ -397,13 +410,13 @@ function Pix({ id }: { id: string }) {
       ) : q.isError ? (
         <Falha erro={q.error} />
       ) : (
-        <PixForm id={id} atual={q.data} />
+        <PixForm id={id} atual={q.data} editar={editar} />
       )}
     </Secao>
   );
 }
 
-function PixForm({ id, atual }: { id: string; atual: string }) {
+function PixForm({ id, atual, editar }: { id: string; atual: string; editar: boolean }) {
   const recarregar = useRecarregarInstrutor(id);
   const [chave, setChave] = useState(atual);
   async function salvar(e: FormEvent) {
@@ -422,18 +435,21 @@ function PixForm({ id, atual }: { id: string; atual: string }) {
           aria-label="Chave Pix"
           required
           maxLength={150}
+          disabled={!editar}
           value={chave}
           onChange={(e) => setChave(e.target.value)}
         />
       </Campo>
-      <Button type="submit" disabled={!chave.trim()}>
-        Salvar chave
-      </Button>
+      {editar && (
+        <Button type="submit" disabled={!chave.trim()}>
+          Salvar chave
+        </Button>
+      )}
     </form>
   );
 }
 
-function Documentos({ id }: { id: string }) {
+function Documentos({ id, editar }: { id: string; editar: boolean }) {
   const q = useQuery({
     queryKey: ["instrutor", id, "documentos"],
     queryFn: async () => {
@@ -458,7 +474,15 @@ function Documentos({ id }: { id: string }) {
         <ul className="grid gap-4">
           {TIPOS_DOCUMENTO.map((t) => {
             const doc = q.data.find((d) => d.tipo === t);
-            return <DocLinha key={`${t}-${doc?.id ?? "novo"}`} id={id} tipo={t} doc={doc} />;
+            return (
+              <DocLinha
+                key={`${t}-${doc?.id ?? "novo"}`}
+                id={id}
+                tipo={t}
+                doc={doc}
+                editar={editar}
+              />
+            );
           })}
         </ul>
       )}
@@ -466,7 +490,17 @@ function Documentos({ id }: { id: string }) {
   );
 }
 
-function DocLinha({ id, tipo, doc }: { id: string; tipo: string; doc: Documento | undefined }) {
+function DocLinha({
+  id,
+  tipo,
+  doc,
+  editar,
+}: {
+  id: string;
+  tipo: string;
+  doc: Documento | undefined;
+  editar: boolean;
+}) {
   const recarregar = useRecarregarInstrutor(id);
   const [arquivo, setArquivo] = useState(doc?.arquivo ?? "");
   const [validade, setValidade] = useState(doc?.validade ?? "");
@@ -497,6 +531,7 @@ function DocLinha({ id, tipo, doc }: { id: string; tipo: string; doc: Documento 
           <Input
             aria-label={`Arquivo: ${nome}`}
             maxLength={500}
+            disabled={!editar}
             value={arquivo}
             onChange={(e) => setArquivo(e.target.value)}
           />
@@ -505,22 +540,25 @@ function DocLinha({ id, tipo, doc }: { id: string; tipo: string; doc: Documento 
           <Input
             aria-label={`Validade: ${nome}`}
             type="date"
+            disabled={!editar}
             value={validade}
             onChange={(e) => setValidade(e.target.value)}
           />
         </Campo>
-        <Button
-          variant="outline"
-          disabled={!mudou}
-          onClick={() => void gravar(null, "Documento salvo.")}
-        >
-          Salvar
-        </Button>
+        {editar && (
+          <Button
+            variant="outline"
+            disabled={!mudou}
+            onClick={() => void gravar(null, "Documento salvo.")}
+          >
+            Salvar
+          </Button>
+        )}
       </div>
       <label className="flex flex-wrap items-center gap-2 text-sm">
         <Checkbox
           checked={doc?.conferido ?? false}
-          disabled={mudou}
+          disabled={!editar || mudou}
           onCheckedChange={(v) =>
             void gravar(v === true, v === true ? "Documento conferido." : "Conferência retirada.")
           }

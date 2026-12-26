@@ -38,9 +38,10 @@ export function DetalheNegocio({
   const etapas = funis.find((f) => f.id === n.funil_id)?.etapas ?? [];
   const outros = funis.filter((f) => f.id !== n.funil_id);
   const equipe = pode(VIA, "admin", "gestor_comercial", "suporte");
+  const vende = pode(VIA, "comercial");
   const meu = n.responsavel === email;
-  const podeMudar = equipe || meu;
-  const podeAssumir = !meu && (equipe || n.responsavel === null);
+  const podeMudar = equipe || (vende && meu);
+  const podeAssumir = !meu && (equipe || (vende && n.responsavel === null));
   const opcoes = destinos(n.etapa, etapas);
   const perdido = etapas.find((e) => e.id === destino)?.tipo === "perdido";
   const c = n.contato;
