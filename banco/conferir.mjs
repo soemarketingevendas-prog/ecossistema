@@ -30,6 +30,14 @@ for (const perfil of [
   "vencido",
   "comercial2",
   "gestor_crm",
+  "socio",
+  "supervisor",
+  "cs",
+  "social_media",
+  "treinador",
+  "parceiro",
+  "dois_cargos",
+  "financeiro.cliente",
 ]) {
   p[perfil] = novo();
   const { error } = await p[perfil].auth.signInWithPassword({
@@ -316,7 +324,7 @@ assert.equal(
   pagos.reduce((t, v) => t + v.preco_total, 0),
 );
 for (const c of Object.keys(p))
-  if (!["super", "trafego", "estrategista"].includes(c))
+  if (!["super", "trafego", "estrategista", "social_media", "parceiro"].includes(c))
     await recusa(totais(p[c]), "Sem permissão");
 await recusa(totais(p.estrategista, { p_empresa: "soe-sales" }), "Sem permissão");
 await recusa(totais(p.estrategista, { p_de: ate, p_ate: de }), "Informe o período");
@@ -373,4 +381,71 @@ await certo(
     .limit(1, { referencedTable: "negocio_historico" }),
 );
 ok("implantador vê a configuração dos clientes, sem leads, conversas nem vendas");
+
+// Direção: sócio e financeiro leem o que o diretor lê, só na empresa deles
+const V = "via-direta";
+for (const c of ["socio", "financeiro"])
+  for (const t of ["contatos", "pacotes", "repasses", "acessos"])
+    assert.equal(await conta(p[c], t), await conta(p.admin, t), `${c} em ${t}`);
+const cargo = (perfil, extra = {}) => ({
+  email: "ninguem@teste.example",
+  perfil,
+  empresa_id: V,
+  ...extra,
+});
+const fecha = "row-level security";
+for (const c of ["socio", "financeiro", "admin"]) {
+  for (const x of ["admin", "socio", "financeiro"])
+    await recusa(p[c].from("acessos").insert(cargo(x)), fecha);
+  await recusa(p[c].from("acessos").insert(cargo("gestor_crm", { empresa_id: null })), fecha);
+  await recusa(p[c].from("acessos").insert(cargo("cs", { empresa_id: "soe" })), fecha);
+  await recusa(
+    p[c].from("acessos").insert(cargo("treinador", { email: `${c}@teste.example` })),
+    fecha,
+  );
+}
+await recusa(p["financeiro.cliente"].from("acessos").insert(cargo("comercial")), fecha);
+assert.equal(await conta(p["financeiro.cliente"], "acessos"), 1);
+await recusa(p.admin.from("acessos").insert(cargo("supervisor")), "setores_do_cargo");
+ok("sócio e financeiro agem como diretor; só o diretor do grupo cadastra a direção");
+
+for (const c of ["cs", "social_media", "treinador", "supervisor", "parceiro"])
+  for (const t of ["contatos", "negocios", "pacotes", "repasses", "aulas"])
+    assert.equal(await conta(p[c], t), 0, `${c} em ${t}`);
+const daCs = await certo(p.cs.rpc("clientes_da_empresa", { p_empresa: V }));
+const pagantes = new Set(
+  (await certo(p.admin.from("pacotes").select("contato_id,status")))
+    .filter((k) => k.status === "pago")
+    .map((k) => k.contato_id),
+);
+assert.deepEqual(new Set(daCs.map((x) => x.id)), pagantes);
+assert.ok(daCs.every((x) => !("valor" in x) && !("observacao" in x)));
+for (const c of ["treinador", "social_media", "parceiro", "comercial"])
+  await recusa(p[c].rpc("clientes_da_empresa", { p_empresa: V }), "Sem permissão");
+const donos = async (c) =>
+  [...new Set((await certo(p[c].from("tarefas").select("responsavel"))).map((t) => t.responsavel))]
+    .map((e) => e.split("@")[0])
+    .sort();
+assert.deepEqual(await donos("supervisor"), ["cs", "treinador"]);
+for (const c of ["cs", "treinador", "social_media"]) assert.deepEqual(await donos(c), [c]);
+const [umLead] = (await certo(p.admin.from("contatos").select("id"))).filter(
+  (c) => !pagantes.has(c.id),
+);
+const tarefa = (responsavel, contato_id = null) => ({
+  empresa_id: V,
+  titulo: "Não devia entrar",
+  responsavel: `${responsavel}@teste.example`,
+  contato_id,
+});
+await recusa(p.cs.from("tarefas").insert(tarefa("cs", umLead.id)), fecha);
+await recusa(p.treinador.from("tarefas").insert(tarefa("treinador", daCs[0].id)), fecha);
+for (const x of ["admin", "dois_cargos", "social_media"])
+  await recusa(p.supervisor.from("tarefas").insert(tarefa(x)), fecha);
+ok("CS só vê quem comprou, sem valores; supervisor não passa do setor");
+
+const doParceiro = await certo(totais(p.parceiro));
+assert.ok(!grupos(doParceiro).includes("origem"));
+assert.equal(doParceiro.find((l) => l.grupo === "vendas").valor, null);
+assert.deepEqual(grupos(await certo(totais(p.social_media))), ["leads", "origem"]);
+ok("consultor recebe só totais do que foi escolhido, sem faturamento");
 console.log("Tudo certo.");

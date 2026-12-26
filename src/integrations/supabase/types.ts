@@ -18,6 +18,7 @@ export type Database = {
           id: string;
           instrutor_id: string | null;
           perfil: Database["public"]["Enums"]["perfil"];
+          setores: string[];
           vale_ate: string | null;
         };
         ComputedFields: never;
@@ -30,6 +31,7 @@ export type Database = {
           id?: string;
           instrutor_id?: string | null;
           perfil: Database["public"]["Enums"]["perfil"];
+          setores?: string[];
           vale_ate?: string | null;
         };
         Update: {
@@ -41,6 +43,7 @@ export type Database = {
           id?: string;
           instrutor_id?: string | null;
           perfil?: Database["public"]["Enums"]["perfil"];
+          setores?: string[];
           vale_ate?: string | null;
         };
         Relationships: [
@@ -2525,6 +2528,7 @@ export type Database = {
           modulos: string[];
           nome: string;
           perfil: Database["public"]["Enums"]["perfil"];
+          setores: string[];
           tipo: string;
         }[];
       };
@@ -2655,7 +2659,12 @@ export type Database = {
         | "gestor_comercial"
         | "trafego"
         | "estrategista"
-        | "consultor";
+        | "consultor"
+        | "socio"
+        | "supervisor"
+        | "cs"
+        | "social_media"
+        | "treinador";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2790,6 +2799,11 @@ export const Constants = {
         "trafego",
         "estrategista",
         "consultor",
+        "socio",
+        "supervisor",
+        "cs",
+        "social_media",
+        "treinador",
       ],
     },
   },

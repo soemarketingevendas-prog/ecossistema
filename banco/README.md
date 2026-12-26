@@ -15,6 +15,9 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `09-cargos-ficticios.sql` | Uma pessoa inventada por cargo novo. Nunca rodar em banco real |
 | `10-totais.sql` | Contagens para tráfego e estrategista, sem nome nem telefone |
 | `11-implantacao-ficticia.sql` | O Implantador e duas empresas clientes inventadas. Nunca rodar em banco real |
+| `12-cargos-de-setor.sql` | Sócio, supervisor, CS, social media e treinador. Rode **sozinho**, antes do `13` |
+| `13-regras-dos-setores.sql` | O que cada um deles vê, quem libera quem, e o Financeiro com poder de direção nas empresas do grupo |
+| `14-setores-ficticios.sql` | Uma pessoa inventada por cargo do `12`. Nunca rodar em banco real |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
