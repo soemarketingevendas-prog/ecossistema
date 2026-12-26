@@ -37,9 +37,11 @@
 - Create: `src/modulos/base/regras/navegacao.ts`
 - Create: `src/modulos/base/regras/acessos.ts`
 - Modify: `src/lib/registrar-erro.ts`
+- Modify: `src/lib/acesso.tsx`
 - Test: `src/test/navegacao.test.ts` (novo)
 
 **Interfaces:**
+- Em `src/lib/acesso.tsx`: o tipo `Empresa` ganha `marca: string | null` (o `id` dentro de `LinhaAcesso.marca`), preenchido em `montarAcesso`. Hoje a empresa não guarda de que marca é.
 - Produces (em `navegacao.ts`):
   - `export const GRUPO = "ecossistema"`
   - `empresaDoCaminho(path: string): string` — `/marca/X/...` → `X`; `/inicio`, `/geral`, `/acessos`, `/registros` → `GRUPO`; o resto → `VIA`. Sem o segundo parâmetro.
@@ -47,7 +49,7 @@
   - `veRegistrosDa(empresa: string, a: Acesso): boolean` — empresa é `propria` e `a.ve(empresa, "admin", "gestor_crm")`.
   - `veAcessosDoGrupo(a: Acesso): boolean` — alguma empresa passa em `veAcessosDa`.
   - `veRegistrosDoGrupo(a: Acesso): boolean` — alguma empresa passa em `veRegistrosDa`.
-  - `opcoesDeTroca(atual: string, empresas: Empresa[]): { grupo: Empresa[]; clientes: Empresa[] }` — `grupo`: as `propria`, em `porOrdemDoGrupo`. `clientes`: as `cliente` cuja `marca.id` é igual à `marca.id` da empresa `atual`, por nome; vazio quando `atual` é `GRUPO`. Exceção: se a pessoa não tem nenhuma `propria`, `clientes` traz todas as dela.
+  - `opcoesDeTroca(atual: string, empresas: Empresa[]): { grupo: Empresa[]; clientes: Empresa[] }` — `grupo`: as `propria`, em `porOrdemDoGrupo`. `clientes`: as `cliente` cuja `marca` é igual à `marca` da empresa `atual`, por nome; vazio quando `atual` é `GRUPO`. Exceção: se a pessoa não tem nenhuma `propria`, `clientes` traz todas as dela.
 - Produces (em `base/regras/acessos.ts`):
   - `linhasDaEmpresa<T extends { empresa_id: string | null }>(linhas: T[], empresa: string): T[]` — as com `empresa_id === empresa` ou `null`.
   - `destinosDoAcesso(p: { doGrupo: boolean; precisaVinculo: boolean; empresa: string; selecionadas: string[]; fixa?: string }): (string | null)[]` — com `fixa`, sempre `[fixa]`; sem, a lógica de hoje (`[null]`, `[empresa]` ou `selecionadas`).
@@ -174,7 +176,7 @@ Mudanças:
 ### Task 4: Conferir no navegador e fechar a versão (dono: Claude)
 
 **Files:**
-- Modify: `src/lib/versao.ts` (0.10.0 → 0.11.0)
+- Modify: `package.json` (`version` 0.10.0 → 0.11.0; `src/lib/versao.ts` lê dali)
 - Modify: `docs/PENDENCIAS.md`, `docs/MANUAL.md` (menus novos)
 
 - [ ] **Step 1:** Subir o sistema no modo de demonstração e percorrer, como Diretor do grupo: ROTA → SOE Sales → Acessos → Registros → "← ROTA" → Via Direta → Registros. Em cada passo a logo, as cores e o endereço são da empresa certa.
