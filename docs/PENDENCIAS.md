@@ -12,7 +12,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | --- | --- | --- |
 | Repositório único no GitHub | Pronto | |
 | Site de teste na Vercel (branch `teste`) | Pronto | |
-| Site de produção na Vercel (branch `producao`) | Parcial | Mostra a demonstração; falta o banco próprio e conferir o plano da Vercel |
+| Site de produção na Vercel (branch `producao`) | Parcial | Ligado ao banco `rota-producao`; falta o diretor criar a senha, cópias de segurança e conferir o plano da Vercel |
 | Lovable fora do caminho por enquanto | Parcial | Desligar o GitHub no Lovable; até lá, nada entra no `main` |
 | Banco de teste gratuito (Supabase) | Pronto | |
 | WhatsApp (Orkesio) | Parcial | Serviço publicado no banco de teste e conta técnica liberada; faltam os quatro segredos no Supabase e testar com número real |
