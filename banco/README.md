@@ -24,6 +24,12 @@ Crie `.env.local` na raiz (o Git ignora) com `VITE_SUPABASE_URL`, `VITE_SUPABASE
 `VITE_TESTE_SENHA`. Rode `npm run dev` e abra `/auth`: aparece um botão por perfil. Esses botões não
 existem no site publicado.
 
+## Site de teste
+
+A branch `teste` publica na Vercel usando este banco: entra com e-mail (`<perfil>@teste.example`) e a
+senha de teste. Quem decide é a variável `VITE_DEMONSTRACAO=0`, cadastrada na Vercel só para essa branch.
+Sem ela, a montagem usa a demonstração, inclusive na `producao`.
+
 `node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.
 
 O login Comercial também entra na SOE Sales, para testar o CRM como vendedor. Num banco novo, rode depois do `04`:

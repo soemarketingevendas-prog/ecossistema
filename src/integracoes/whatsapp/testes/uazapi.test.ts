@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "vitest";
 import { type ChavesCanal, ErroWhatsapp } from "../contrato.ts";
+import { type ClienteBanco, criarArmazemBanco } from "../armazem-banco.ts";
 import { type Armazem, conectarCanal, enviarMensagem, receberAviso } from "../servico.ts";
 import { conferirAssinatura } from "../uazapi/assinatura.ts";
 import { criarConectorUazapi } from "../uazapi/conector.ts";
@@ -391,6 +392,39 @@ test("enviar: cada falha tem o destino certo", async () => {
   const { armazem } = memoria({ reservarEnvio: async () => null });
   assert.equal(await enviarMensagem({ conector, armazem }, "m7"), "ja_reservada");
   assert.equal(chamadas.length, 0);
+});
+
+test("enviar: banco falha antes do envio e a mensagem volta para a fila", async () => {
+  const { conector, chamadas } = servidor({});
+  const { armazem, diario } = memoria({
+    lerChaves: async () => {
+      throw new Error("banco fora do ar");
+    },
+  });
+  await assert.rejects(enviarMensagem({ conector, armazem }, "m7"), /banco fora do ar/);
+  assert.deepEqual([chamadas.length, diario], [0, ["concluir:na_fila:true"]]);
+});
+
+test("enviar: arquivo que não subiu libera a mensagem e explica", async () => {
+  const pedidos: Record<string, unknown>[] = [];
+  const reservada = { canal_id: "c1", destino: "1", tipo: "imagem", texto: null, arquivo: "a/b" };
+  const banco = {
+    rpc: async (_: string, p: Record<string, unknown>) => {
+      pedidos.push(p);
+      return { data: p["p_acao"] === "reservar" ? [reservada] : null, error: null };
+    },
+    storage: {
+      from: () => ({
+        createSignedUrl: async () => ({ data: null, error: { message: "Object not found" } }),
+      }),
+    },
+  } as unknown as ClienteBanco;
+  const { conector, chamadas } = servidor({});
+  const armazem = criarArmazemBanco(banco, "uazapi");
+  await assert.rejects(enviarMensagem({ conector, armazem }, "m7"), /arquivo não está disponível/);
+  assert.equal(chamadas.length, 0);
+  const { p } = pedidos.at(-1) as { p: Record<string, unknown> };
+  assert.deepEqual([p["p_mensagem"], p["p_situacao"], p["p_liberar"]], ["m7", "na_fila", true]);
 });
 
 test("erro de rede não carrega o token", async () => {

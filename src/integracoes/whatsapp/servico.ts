@@ -69,11 +69,12 @@ export interface Dependencias {
 const TAMANHO_MAXIMO = 2_000_000;
 const ESPERA_CORRIDA_MS = 60_000;
 
-async function chavesDo(canalId: string, armazem: Armazem): Promise<ChavesCanal> {
-  const chaves = await armazem.lerChaves(canalId);
+function exigirChaves(chaves: ChavesCanal | null): ChavesCanal {
   if (!chaves) throw new ErroWhatsapp("sem_conexao", "Este número ainda não foi conectado.");
   return chaves;
 }
+const chavesDo = async (canalId: string, armazem: Armazem) =>
+  exigirChaves(await armazem.lerChaves(canalId));
 
 /** Botão "Conectar": cria o acesso na primeira vez, liga os avisos e devolve o QR Code. */
 export async function conectarCanal(
@@ -123,11 +124,20 @@ export async function enviarMensagem(
 ): Promise<SituacaoMensagem | "ja_reservada"> {
   const reserva = await armazem.reservarEnvio(mensagemId);
   if (!reserva) return "ja_reservada";
+  let chaves: ChavesCanal | null;
   try {
-    const resultado = await conector.enviar(
-      await chavesDo(reserva.canalId, armazem),
-      reserva.mensagem,
-    );
+    chaves = await armazem.lerChaves(reserva.canalId);
+  } catch (erro) {
+    // Nada saiu ainda: solta a reserva, senão a mensagem fica presa na fila.
+    await armazem.concluirEnvio(mensagemId, {
+      situacao: "na_fila",
+      erro: "Não foi possível enviar agora. Tente de novo.",
+      liberar: true,
+    });
+    throw erro;
+  }
+  try {
+    const resultado = await conector.enviar(exigirChaves(chaves), reserva.mensagem);
     await armazem.concluirEnvio(mensagemId, resultado);
     return resultado.situacao;
   } catch (erro) {
