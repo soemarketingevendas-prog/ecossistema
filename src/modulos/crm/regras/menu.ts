@@ -1,7 +1,9 @@
 import type { Acesso, Perfil } from "@/lib/acesso";
+import { VIA } from "@/lib/rotulos";
 
 const VENDAS: Perfil[] = ["admin", "comercial", "suporte"];
 const EQUIPE: Perfil[] = [...VENDAS, "financeiro"];
+const DE_SETOR: Perfil[] = ["cs", "social_media", "trafego", "treinador"];
 
 /** Telas do CRM em /marca/<empresa>/<tela>. Valem para toda empresa com o módulo ligado. */
 const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[] = [
@@ -9,8 +11,9 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
   { tela: "inbox", rotulo: "Inbox", modulo: "conversas", perfis: EQUIPE },
   { tela: "ligacoes", rotulo: "Ligações", modulo: "conversas", perfis: EQUIPE },
   { tela: "contatos", rotulo: "Contatos", modulo: "crm", perfis: EQUIPE },
-  { tela: "agenda", rotulo: "Agenda", modulo: "crm", perfis: VENDAS },
-  { tela: "tarefas", rotulo: "Tarefas", modulo: "crm", perfis: EQUIPE },
+  { tela: "clientes", rotulo: "Clientes", modulo: "crm", perfis: ["admin", "cs"] },
+  { tela: "agenda", rotulo: "Agenda", modulo: "crm", perfis: [...VENDAS, ...DE_SETOR] },
+  { tela: "tarefas", rotulo: "Tarefas", modulo: "crm", perfis: [...EQUIPE, ...DE_SETOR] },
   {
     tela: "relatorios",
     rotulo: "Relatórios",
@@ -23,3 +26,12 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
 export function telasDa(empresa: string, { pode, temModulo }: Acesso) {
   return TELAS.filter((t) => temModulo(empresa, t.modulo) && pode(empresa, ...t.perfis));
 }
+
+/** A Via Direta tem menu próprio. Do CRM, só estas, e só para os cargos de setor e a direção. */
+export const telasDaVia = (a: Acesso) =>
+  a.pode(VIA, "admin", ...DE_SETOR)
+    ? telasDa(VIA, a)
+        .filter((t) => ["clientes", "agenda", "tarefas"].includes(t.tela))
+        // "Agenda" já é a dos instrutores.
+        .map((t) => (t.tela === "agenda" ? { ...t, rotulo: "Agenda da equipe" } : t))
+    : [];

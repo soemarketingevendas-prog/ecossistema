@@ -81,7 +81,7 @@ function linha(
   modulos: string[],
   tipo = "propria",
 ): LinhaAcesso {
-  return { empresa_id, nome, tipo, perfil, modulos, marca: null };
+  return { empresa_id, nome, tipo, perfil, modulos, marca: null, setores: [] };
 }
 
 async function abrirMenu(caminho: string, linhas: LinhaAcesso[]) {

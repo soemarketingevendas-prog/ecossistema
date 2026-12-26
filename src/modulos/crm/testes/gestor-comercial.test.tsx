@@ -154,7 +154,7 @@ function lead(responsavel: string | null = "vendas1@exemplo.com"): Negocio {
 }
 
 function linha(empresa_id: string, nome: string, perfil: Perfil, modulos: string[]): LinhaAcesso {
-  return { empresa_id, nome, tipo: "propria", perfil, modulos, marca: null };
+  return { empresa_id, nome, tipo: "propria", perfil, modulos, marca: null, setores: [] };
 }
 
 async function desmontar() {

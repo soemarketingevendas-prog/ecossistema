@@ -388,7 +388,7 @@ describe("tela de acessos", () => {
   });
 
   it("cargo em preparação vê o aviso no painel, e não sem permissão", async () => {
-    await montar(<Painel />, [linha("via-direta", "Via Direta", "trafego")]);
+    await montar(<Painel />, [linha("via-direta", "Via Direta", "estrategista")]);
 
     expect(texto()).toContain("Via Direta");
     expect(texto()).toContain(

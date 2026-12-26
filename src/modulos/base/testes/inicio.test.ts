@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { montarAcesso, type LinhaAcesso, type Perfil } from "@/lib/acesso";
+import { montarAcesso, type LinhaAcesso, type Perfil, type Setor } from "@/lib/acesso";
 import {
   comparar,
+  deptosEmOrdem,
   deptosNa,
   atalhosDe,
   empresasDo,
@@ -10,6 +11,8 @@ import {
   parado,
   passosDe,
   periodo,
+  semContato,
+  semDinheiro,
   somar,
   soMeu,
   soTotais,
@@ -20,16 +23,17 @@ import {
 const AGORA = new Date("2026-12-25T15:00:00Z");
 const dias = (n: number) => new Date(AGORA.getTime() - n * 86_400_000).toISOString();
 
-const acesso = (...linhas: [string, Perfil, string?][]) =>
+const acesso = (...linhas: [string, Perfil, string?, Setor[]?][]) =>
   montarAcesso(
     "eu@exemplo.com",
-    linhas.map(([empresa_id, perfil, tipo = "propria"]): LinhaAcesso => ({
+    linhas.map(([empresa_id, perfil, tipo = "propria", setores = []]): LinhaAcesso => ({
       empresa_id,
       nome: empresa_id.toUpperCase(),
       tipo,
       perfil,
       marca: null,
       modulos: ["crm"],
+      setores,
     })),
   );
 
@@ -59,13 +63,25 @@ const venda = (negocio_id: string, extra: Partial<Venda> = {}): Venda => ({
 
 describe("quem vê o quê", () => {
   it("cada cargo vê os departamentos do desenho", () => {
-    const diretor = ["comercial", "marketing", "financeiro", "operacao", "atendimento"];
+    const diretor = [
+      "comercial",
+      "marketing",
+      "sucesso",
+      "treinamento",
+      "financeiro",
+      "operacao",
+      "atendimento",
+    ];
     const esperado: [Perfil, string[]][] = [
       ["super", [...diretor, "implantacao"]],
       ["admin", diretor],
       ["gestor_comercial", ["comercial", "operacao"]],
       ["comercial", ["comercial"]],
-      ["financeiro", ["financeiro"]],
+      ["socio", diretor],
+      ["financeiro", diretor],
+      ["cs", ["sucesso"]],
+      ["social_media", ["marketing"]],
+      ["treinador", ["treinamento"]],
       ["suporte", ["operacao", "atendimento"]],
       ["trafego", ["marketing"]],
       ["estrategista", ["comercial", "marketing"]],
@@ -76,12 +92,49 @@ describe("quem vê o quê", () => {
     ];
     for (const [perfil, deptos] of esperado)
       expect(deptosNa("soe", acesso(["soe", perfil])), perfil).toEqual(deptos);
+    const setores = (perfil: Perfil, s: Setor[]) =>
+      deptosNa("soe", acesso(["soe", perfil, "propria", s]));
+    expect(setores("supervisor", ["sucesso", "treinamento"])).toEqual(["sucesso", "treinamento"]);
+    expect(setores("supervisor", ["atendimento"])).toEqual(["operacao", "atendimento"]);
+    expect(setores("consultor", ["marketing"])).toEqual(["marketing"]);
+  });
+
+  it("financeiro abre com o departamento dele primeiro", () => {
+    expect(deptosEmOrdem(acesso(["soe", "financeiro"]))[0]).toBe("financeiro");
+    expect(deptosEmOrdem(acesso(["soe", "financeiro"], ["soe", "admin"]))[0]).toBe("comercial");
+    expect(deptosEmOrdem(acesso(["soe", "financeiro"]))).toHaveLength(8);
+  });
+
+  it("consultor e social media recebem só totais, e o consultor sem dinheiro", () => {
+    const consultor = acesso(["soe", "consultor", "propria", ["comercial"]]);
+    expect(soTotais("comercial", "soe", consultor)).toBe(true);
+    expect(semDinheiro("soe", consultor)).toBe(true);
+    expect(semDinheiro("soe", acesso(["soe", "estrategista"]))).toBe(false);
+    expect(
+      semDinheiro("soe", acesso(["soe", "consultor", "propria", ["comercial"]], ["soe", "admin"])),
+    ).toBe(false);
+    expect(soTotais("marketing", "soe", acesso(["soe", "social_media"]))).toBe(true);
+    const supervisor = acesso(["soe", "supervisor", "propria", ["marketing"]]);
+    expect(soTotais("marketing", "soe", supervisor)).toBe(true);
+    expect(soTotais("marketing", "soe", acesso(["soe", "financeiro"]))).toBe(false);
+  });
+
+  it("cliente fica sem contato com 30 dias", () => {
+    const c = (ultimo_contato: string) => ({
+      id: "c",
+      nome: "Pessoa",
+      primeira_compra: dias(90),
+      ultimo_contato,
+      empresa: "soe",
+    });
+    expect(semContato(c(dias(30)), AGORA)).toBe(true);
+    expect(semContato(c(dias(30 - 1 / 24)), AGORA)).toBe(false);
   });
 
   it("cargos diferentes em duas empresas não se misturam", () => {
-    const a = acesso(["soe", "comercial"], ["soe-sales", "financeiro"]);
+    const a = acesso(["soe", "comercial"], ["soe-sales", "cs"]);
     expect(empresasDo("comercial", a, null).map((e) => e.id)).toEqual(["soe"]);
-    expect(empresasDo("financeiro", a, null).map((e) => e.id)).toEqual(["soe-sales"]);
+    expect(empresasDo("sucesso", a, null).map((e) => e.id)).toEqual(["soe-sales"]);
     expect(empresasDo("comercial", a, "soe-sales")).toEqual([]);
   });
 
@@ -109,8 +162,8 @@ describe("quem vê o quê", () => {
     const dois = acesso(["soe", "trafego"], ["soe", "comercial"]);
     expect(soTotais("comercial", "soe", dois)).toBe(false);
     expect(soTotais("marketing", "soe", dois)).toBe(true);
-    // Financeiro e atendimento não leem todas as reuniões: a conta por linha sairia errada.
-    for (const p of ["financeiro", "suporte", "comercial"] as const) {
+    // Atendimento e vendedor não leem todas as reuniões: a conta por linha sairia errada.
+    for (const p of ["suporte", "comercial"] as const) {
       const a = acesso(["soe", "estrategista"], ["soe", p]);
       expect(soTotais("comercial", "soe", a), p).toBe(true);
       expect(soMeu("soe", a), p).toBe(false);

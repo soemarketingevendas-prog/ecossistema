@@ -9,21 +9,21 @@ daqui fazem o teste falhar.
 Vale a pasta mais específica. `*` é qualquer nome. Pasta nova ganha dono aqui antes de ser criada.
 `routeTree.gen.ts` e `types.ts` são gerados: o dono os gera de novo, nunca edita à mão.
 
-| Agente | Executa | Edita | Pastas |
-| --- | --- | --- | --- |
-| rota-estrutura | Claude | sim | `AGENTS.md`, `README.md`, `docs/`, `.claude/` |
-| rota-layout | Antigravity | sim | `src/styles.css`, `src/marcas/`, `src/assets/`, `src/components/`, `public/` |
-| rota-frontend | Antigravity | sim | `src/modulos/*/telas/`, `src/modulos/*/testes/*.tsx` |
-| rota-navegacao | Antigravity | sim | `src/routes/`, `src/components/app-sidebar.tsx`, `src/test/app-routing.test.tsx` |
-| rota-backend | Claude | sim | `src/modulos/*/dados/`, `src/modulos/*/regras/`, `src/modulos/*/testes/`, `src/lib/`, `src/hooks/`, `src/demonstracao/`, `supabase/` |
-| rota-engenharia | Claude | sim | `src/test/`, `src/router.tsx`, `src/server.ts`, `src/start.ts`, `src/routeTree.gen.ts`, `.gitignore`, `.prettierignore`, `.prettierrc`, `bun.lock`, `bunfig.toml`, `components.json`, `drizzle.config.ts`, `eslint.config.js`, `package.json`, `tsconfig.json`, `vercel.json`, `vite.config.ts`, `vitest.config.ts` |
-| rota-banco | Claude | sim | `banco/`, `src/integrations/supabase/types.ts` |
-| rota-integracoes | Claude | sim | `src/integracoes/`, `supabase/functions/` |
-| rota-produto | Claude | sim | `docs/PENDENCIAS.md`, `docs/MANUAL.md` |
-| rota-ia | Claude | sim | `src/integracoes/ia/` |
-| rota-seguranca | Claude | não | |
-| rota-revisor | Claude | não | |
-| ninguém | | não | `.env`, `drizzle/`, `supabase/migrations/`, `src/integrations/` |
+| Agente           | Executa     | Edita | Pastas                                                                                                                                                                                                                                                                                                              |
+| ---------------- | ----------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| rota-estrutura   | Claude      | sim   | `AGENTS.md`, `README.md`, `docs/`, `.claude/`                                                                                                                                                                                                                                                                       |
+| rota-layout      | Antigravity | sim   | `src/styles.css`, `src/marcas/`, `src/assets/`, `src/components/`, `public/`                                                                                                                                                                                                                                        |
+| rota-frontend    | Antigravity | sim   | `src/modulos/*/telas/`, `src/modulos/*/testes/*.tsx`                                                                                                                                                                                                                                                                |
+| rota-navegacao   | Antigravity | sim   | `src/routes/`, `src/components/app-sidebar.tsx`, `src/test/app-routing.test.tsx`                                                                                                                                                                                                                                    |
+| rota-backend     | Claude      | sim   | `src/modulos/*/dados/`, `src/modulos/*/regras/`, `src/modulos/*/testes/`, `src/lib/`, `src/hooks/`, `src/demonstracao/`, `supabase/`                                                                                                                                                                                |
+| rota-engenharia  | Claude      | sim   | `src/test/`, `src/router.tsx`, `src/server.ts`, `src/start.ts`, `src/routeTree.gen.ts`, `.gitignore`, `.prettierignore`, `.prettierrc`, `bun.lock`, `bunfig.toml`, `components.json`, `drizzle.config.ts`, `eslint.config.js`, `package.json`, `tsconfig.json`, `vercel.json`, `vite.config.ts`, `vitest.config.ts` |
+| rota-banco       | Claude      | sim   | `banco/`, `src/integrations/supabase/types.ts`                                                                                                                                                                                                                                                                      |
+| rota-integracoes | Claude      | sim   | `src/integracoes/`, `supabase/functions/`                                                                                                                                                                                                                                                                           |
+| rota-produto     | Claude      | sim   | `docs/PENDENCIAS.md`, `docs/MANUAL.md`                                                                                                                                                                                                                                                                              |
+| rota-ia          | Claude      | sim   | `src/integracoes/ia/`                                                                                                                                                                                                                                                                                               |
+| rota-seguranca   | Claude      | não   |                                                                                                                                                                                                                                                                                                                     |
+| rota-revisor     | Claude      | não   |                                                                                                                                                                                                                                                                                                                     |
+| ninguém          |             | não   | `.env`, `drizzle/`, `supabase/migrations/`, `src/integrations/`                                                                                                                                                                                                                                                     |
 
 ## Acessos e caminhos
 
@@ -32,30 +32,33 @@ O perfil `super` vê as telas das empresas do grupo, menos "Minhas aulas". Sem l
 `acessos`, a pessoa entra e vê só o aviso de acesso não liberado.
 
 `gestor_comercial` abre tudo o que `comercial` abre, com os dados de todos os vendedores, e por isso
-só aparece na tabela onde vai além. `trafego`, `estrategista`, `consultor` e `gestor_crm` só usam o
-Início por enquanto: cada entrega abre a parte deles. Os nomes dos cargos na tela ficam em `src/lib/rotulos.ts`.
+só aparece na tabela onde vai além. Do mesmo jeito, `socio` e `financeiro` abrem tudo o que `admin` abre
+nas empresas do grupo, e `supervisor` abre o que abrem os cargos dos setores dele. Na Via Direta, Clientes,
+Agenda da equipe e Tarefas aparecem para `cs`, `social_media`, `trafego`, `treinador` e a direção.
+`estrategista`, `consultor` e `gestor_crm` só usam o Início. Os nomes dos cargos na tela ficam em `src/lib/rotulos.ts`.
 
-| Tela | Endereço | Perfis | Módulo |
-| --- | --- | --- | --- |
-| **Grupo** | | | |
-| Início | `/inicio` | toda a equipe do grupo; cada cargo vê os próprios números | |
-| **Via Direta** | | | |
-| Painel da central | `/painel` | admin, comercial, suporte, financeiro | |
-| Funil comercial | `/funil` | admin, comercial, suporte | crm |
-| Encontrar instrutor | `/encontrar-instrutor` | admin, comercial, suporte | aulas |
-| Vendas | `/vendas` | admin, comercial, suporte, financeiro | aulas |
-| Agenda do instrutor | `/agenda` | admin, comercial, suporte, instrutor | aulas |
-| Aulas e validação | `/aulas` | admin, comercial, suporte, financeiro | aulas |
-| Minhas aulas | `/minhas-aulas` | instrutor, aluno | aulas |
-| Repasses | `/repasses` | admin, financeiro, instrutor | aulas |
-| Cadastro de instrutor | `/instrutores` | admin, comercial, suporte, financeiro | aulas |
-| Acessos | `/acessos` | admin de qualquer empresa do grupo | |
-| **Demais empresas** | | | |
-| Pipeline | `/marca/<empresa>/pipeline` | admin, comercial, suporte | crm |
-| Inbox | `/marca/<empresa>/inbox` | admin, comercial, suporte, financeiro | conversas |
-| Ligações | `/marca/<empresa>/ligacoes` | admin, comercial, suporte, financeiro | conversas |
-| Contatos | `/marca/<empresa>/contatos` | admin, comercial, suporte, financeiro | crm |
-| Agenda | `/marca/<empresa>/agenda` | admin, comercial, suporte | crm |
-| Tarefas | `/marca/<empresa>/tarefas` | admin, comercial, suporte, financeiro | crm |
-| Relatórios | `/marca/<empresa>/relatorios` | admin, gestor_comercial | crm |
-| Conexões | `/marca/<empresa>/conexoes` | admin | conversas |
+| Tela                  | Endereço                      | Perfis                                                                      | Módulo    |
+| --------------------- | ----------------------------- | --------------------------------------------------------------------------- | --------- |
+| **Grupo**             |                               |                                                                             |           |
+| Início                | `/inicio`                     | toda a equipe do grupo; cada cargo vê os próprios números                   |           |
+| **Via Direta**        |                               |                                                                             |           |
+| Painel da central     | `/painel`                     | admin, comercial, suporte, financeiro                                       |           |
+| Funil comercial       | `/funil`                      | admin, comercial, suporte                                                   | crm       |
+| Encontrar instrutor   | `/encontrar-instrutor`        | admin, comercial, suporte                                                   | aulas     |
+| Vendas                | `/vendas`                     | admin, comercial, suporte, financeiro                                       | aulas     |
+| Agenda do instrutor   | `/agenda`                     | admin, comercial, suporte, instrutor                                        | aulas     |
+| Aulas e validação     | `/aulas`                      | admin, comercial, suporte, financeiro                                       | aulas     |
+| Minhas aulas          | `/minhas-aulas`               | instrutor, aluno                                                            | aulas     |
+| Repasses              | `/repasses`                   | admin, financeiro, instrutor                                                | aulas     |
+| Cadastro de instrutor | `/instrutores`                | admin, comercial, suporte, financeiro                                       | aulas     |
+| Acessos               | `/acessos`                    | admin de qualquer empresa do grupo                                          |           |
+| **Demais empresas**   |                               |                                                                             |           |
+| Pipeline              | `/marca/<empresa>/pipeline`   | admin, comercial, suporte                                                   | crm       |
+| Inbox                 | `/marca/<empresa>/inbox`      | admin, comercial, suporte, financeiro                                       | conversas |
+| Ligações              | `/marca/<empresa>/ligacoes`   | admin, comercial, suporte, financeiro                                       | conversas |
+| Contatos              | `/marca/<empresa>/contatos`   | admin, comercial, suporte, financeiro                                       | crm       |
+| Clientes              | `/marca/<empresa>/clientes`   | admin, cs                                                                   | crm       |
+| Agenda                | `/marca/<empresa>/agenda`     | admin, comercial, suporte, cs, social_media, trafego, treinador             | crm       |
+| Tarefas               | `/marca/<empresa>/tarefas`    | admin, comercial, suporte, financeiro, cs, social_media, trafego, treinador | crm       |
+| Relatórios            | `/marca/<empresa>/relatorios` | admin, gestor_comercial                                                     | crm       |
+| Conexões              | `/marca/<empresa>/conexoes`   | admin                                                                       | conversas |

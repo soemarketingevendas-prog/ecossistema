@@ -1,16 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useAcesso } from "@/lib/acesso";
-import { banco, useGravar, useNegociosDa, useTarefasDa } from "@/modulos/crm/dados/empresa";
+import {
+  banco,
+  comNomes,
+  useGravar,
+  useNegociosDa,
+  useTarefasDa,
+} from "@/modulos/crm/dados/empresa";
 import { montarAgenda, type ItemDaAgenda, type Reuniao } from "@/modulos/crm/regras/agenda";
 
 const REUNIAO =
   "id,titulo,contato_id,inicio,fim,responsavel,local,observacao,realizada_em,contato:contatos(nome)";
 
-/** Reuniões, tarefas e próximos contatos. O vendedor recebe só os dele; o administrador e o gestor comercial, os de todos. */
+/** Reuniões, tarefas e próximos contatos. O vendedor recebe só os dele; o administrador e o gestor comercial, os de todos;
+ * o supervisor, os da equipe que o banco entrega. */
 export function useAgendaDa(empresa: string) {
-  const { email, pode } = useAcesso();
-  const veTodos = pode(empresa, "admin", "gestor_comercial");
+  const { email, pode, perfis } = useAcesso();
+  const daCasa = pode(empresa, "admin", "gestor_comercial");
+  const supervisor = !daCasa && perfis(empresa).includes("supervisor");
+  const veTodos = daCasa || supervisor;
   const reunioes = useQuery({
     queryKey: ["crm", empresa, "reunioes"],
     queryFn: async () => {
@@ -21,7 +30,16 @@ export function useAgendaDa(empresa: string) {
         .order("inicio", { ascending: false })
         .limit(1000);
       if (error) throw error;
-      return data as unknown as Reuniao[];
+      return comNomes(empresa, data as unknown as Reuniao[], pode(empresa, "cs"));
+    },
+  });
+  const equipe = useQuery({
+    queryKey: ["crm", empresa, "equipe"],
+    enabled: supervisor,
+    queryFn: async () => {
+      const { data, error } = await banco.rpc("equipe_do_setor", { p_empresa: empresa });
+      if (error) throw error;
+      return (data as { email: string }[]).map((x) => x.email);
     },
   });
   const tarefas = useTarefasDa(empresa);
@@ -32,16 +50,25 @@ export function useAgendaDa(empresa: string) {
     negocios.data ?? [],
     new Date(),
   );
-  const itens = veTodos ? todos : todos.filter((i) => i.responsavel === email);
+  // Retorno de venda é de quem vende: o supervisor não cuida deles.
+  const itens = daCasa
+    ? todos
+    : todos.filter((i) => i.responsavel === email || (supervisor && i.tipo !== "contato"));
   return {
     itens,
     veTodos,
     /** Quem aparece no filtro e na escolha de responsável, com a própria pessoa primeiro. */
     vendedores: [
-      ...new Set([email, ...itens.flatMap((i) => (i.responsavel ? [i.responsavel] : [])).sort()]),
+      ...new Set([
+        email,
+        ...[
+          ...(equipe.data ?? []),
+          ...itens.flatMap((i) => (i.responsavel ? [i.responsavel] : [])),
+        ].sort(),
+      ]),
     ],
     carregando: reunioes.isPending || tarefas.isPending || negocios.isPending,
-    erro: reunioes.error ?? tarefas.error ?? negocios.error,
+    erro: reunioes.error ?? tarefas.error ?? negocios.error ?? equipe.error,
   };
 }
 

@@ -126,14 +126,18 @@ for (const [perfil, total] of Object.entries({
   admin: 2,
   comercial: 1,
   suporte: 1,
-  financeiro: 0,
+  // Direção desde o 13
+  financeiro: 2,
+  socio: 2,
+  supervisor: 0,
+  cs: 0,
   instrutor: 0,
   aluno: 0,
 }))
   assert.equal((await certo(provas(p[perfil]))).length, total, `reuniões: ${perfil}`);
 const criar = (c, r) => c.from("reunioes").insert(r);
 await recusa(criar(p.comercial, reuniao("suporte")), "row-level security");
-await recusa(criar(p.financeiro, reuniao("financeiro")), "row-level security");
+await recusa(criar(p.instrutor, reuniao("instrutor")), "row-level security");
 await recusa(
   criar(p.comercial, reuniao("comercial", { empresa_id: "studio-ufo" })),
   "row-level security",
@@ -244,7 +248,7 @@ for (const t of [
 for (const c of ["gestor_comercial", "trafego", "estrategista", "consultor"])
   assert.equal(await empresasDe(p[c]), 1, c);
 assert.equal(await empresasDe(p.vencido), 0);
-ok("gestor comercial vê o time todo sem o financeiro; os outros cargos novos ainda não leem nada");
+ok("gestor comercial vê o time todo sem o financeiro; os outros cargos do 07 ainda não leem nada");
 
 const acesso = (perfil) => ({ email: "ninguem@teste.example", perfil, empresa_id: "via-direta" });
 for (const c of ["gestor_comercial", "comercial", "trafego", "consultor"])

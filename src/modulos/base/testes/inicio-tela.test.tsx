@@ -114,7 +114,7 @@ function linha(
   modulos: string[] = ["crm", "aulas", "conversas"],
   tipo = "propria",
 ): LinhaAcesso {
-  return { empresa_id, nome, tipo, perfil, modulos, marca: null };
+  return { empresa_id, nome, tipo, perfil, modulos, marca: null, setores: [] };
 }
 
 async function abrir(linhas: LinhaAcesso[]) {
@@ -139,6 +139,16 @@ async function abrir(linhas: LinhaAcesso[]) {
   });
 }
 
+const DIRECAO = [
+  "Comercial",
+  "Marketing e tráfego",
+  "Sucesso do cliente",
+  "Treinamento",
+  "Financeiro",
+  "Operação",
+  "Atendimento",
+];
+
 describe("tela inicial por cargo", () => {
   beforeEach(() => {
     quadroMock.fn.mockReset();
@@ -161,16 +171,22 @@ describe("tela inicial por cargo", () => {
         [
           "Comercial",
           "Marketing e tráfego",
+          "Sucesso do cliente",
+          "Treinamento",
           "Financeiro",
           "Operação",
           "Atendimento",
           "Implantação",
         ],
       ],
-      ["admin", ["Comercial", "Marketing e tráfego", "Financeiro", "Operação", "Atendimento"]],
+      ["admin", DIRECAO],
+      ["socio", DIRECAO],
       ["gestor_comercial", ["Comercial", "Operação"]],
       ["comercial", ["Comercial"]],
-      ["financeiro", ["Financeiro"]],
+      ["financeiro", ["Financeiro", ...DIRECAO.filter((d) => d !== "Financeiro")]],
+      ["cs", ["Sucesso do cliente"]],
+      ["social_media", ["Marketing e tráfego"]],
+      ["treinador", ["Treinamento"]],
       ["suporte", ["Operação", "Atendimento"]],
       ["trafego", ["Marketing e tráfego"]],
       ["estrategista", ["Comercial", "Marketing e tráfego"]],

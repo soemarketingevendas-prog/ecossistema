@@ -1,14 +1,17 @@
-import type { Acesso, Empresa, Perfil } from "@/lib/acesso";
+import type { Acesso, Empresa, Perfil, Setor } from "@/lib/acesso";
 import { dataSP, instanteSP, somarDias } from "@/lib/formato";
 import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
 
 const DIA = 86_400_000;
 const DIAS_PARADO = 5;
+const DIAS_SEM_CONTATO = 30;
 
 /** Na ordem em que aparecem na página. */
 export const NOME_DEPTO = {
   comercial: "Comercial",
   marketing: "Marketing e tráfego",
+  sucesso: "Sucesso do cliente",
+  treinamento: "Treinamento",
   financeiro: "Financeiro",
   operacao: "Operação",
   atendimento: "Atendimento",
@@ -17,18 +20,25 @@ export const NOME_DEPTO = {
 export type Depto = keyof typeof NOME_DEPTO;
 const DEPTOS = Object.keys(NOME_DEPTO) as Depto[];
 
-const DO_DIRETOR: Depto[] = ["comercial", "marketing", "financeiro", "operacao", "atendimento"];
+const DO_DIRETOR = DEPTOS.filter((d) => d !== "implantacao");
+const DO_SUPORTE: Depto[] = ["operacao", "atendimento"];
 const DO_CARGO: Partial<Record<Perfil, Depto[]>> = {
   super: DEPTOS,
   admin: DO_DIRETOR,
   gestor_comercial: ["comercial", "operacao"],
   comercial: ["comercial"],
-  financeiro: ["financeiro"],
-  suporte: ["operacao", "atendimento"],
+  socio: DO_DIRETOR,
+  financeiro: DO_DIRETOR,
+  suporte: DO_SUPORTE,
+  cs: ["sucesso"],
+  social_media: ["marketing"],
+  treinador: ["treinamento"],
   trafego: ["marketing"],
   estrategista: ["comercial", "marketing"],
   gestor_crm: ["implantacao"],
 };
+
+const doSetor = (s: Setor): Depto[] => (s === "atendimento" ? DO_SUPORTE : [s]);
 
 export interface Item {
   titulo: string;
@@ -101,14 +111,27 @@ export function periodo(dias: number, agora: Date) {
 /** Só as empresas do grupo: a equipe de empresa cliente não usa esta página. */
 export function deptosNa(empresa: string, a: Acesso): Depto[] {
   if (a.empresas.find((e) => e.id === empresa)?.tipo !== "propria") return [];
-  const meus = a.perfis(empresa).flatMap((p) => DO_CARGO[p] ?? []);
+  const meus = [
+    ...a.perfis(empresa).flatMap((p) => DO_CARGO[p] ?? []),
+    ...a.setores(empresa, "supervisor").flatMap(doSetor),
+    ...a.setores(empresa, "consultor"),
+  ];
   return DEPTOS.filter((d) => meus.includes(d));
+}
+
+/** A ordem da página. O financeiro abre com o departamento dele. */
+export function deptosEmOrdem(a: Acesso): Depto[] {
+  const tem = (p: Perfil) => a.empresas.some((e) => a.perfis(e.id).includes(p));
+  if (!tem("financeiro") || tem("admin") || a.souSuper) return DEPTOS;
+  return ["financeiro", ...DEPTOS.filter((d) => d !== "financeiro")];
 }
 
 /** O que precisa estar ligado na empresa para o número existir. */
 const PRECISA: Partial<Record<Depto, string>> = {
   comercial: "crm",
   marketing: "crm",
+  sucesso: "crm",
+  treinamento: "crm",
   financeiro: "aulas",
   operacao: "aulas",
   atendimento: "conversas",
@@ -140,14 +163,23 @@ export const usaInicio = (a: Acesso) =>
   atalhosDe(a).length > 0 || a.empresas.some((e) => a.perfis(e.id).includes("gestor_crm"));
 
 /**
- * Tráfego e estrategista recebem contagens. Só quem lê a empresa inteira usa as linhas:
+ * Tráfego, social media, estrategista e consultor recebem contagens. Só quem lê a empresa inteira usa as linhas:
  * com outro cargo junto, a conta por linha sairia menor do que a verdade.
  */
 export function soTotais(depto: Depto, empresa: string, a: Acesso): boolean {
   if (a.pode(empresa, "admin", "gestor_comercial")) return false;
   const meus = a.perfis(empresa);
-  return meus.includes("estrategista") || (depto === "marketing" && meus.includes("trafego"));
+  return (
+    meus.includes("estrategista") ||
+    meus.includes("consultor") ||
+    (depto === "marketing" && a.pode(empresa, "trafego", "social_media"))
+  );
 }
+
+/** O consultor recebe as contagens sem valores. */
+export const semDinheiro = (empresa: string, a: Acesso) =>
+  a.perfis(empresa).includes("consultor") &&
+  !a.pode(empresa, "admin", "gestor_comercial", "estrategista");
 
 /** O executivo comercial vê só o que está no nome dele. */
 export function soMeu(empresa: string, a: Acesso): boolean {
@@ -155,6 +187,17 @@ export function soMeu(empresa: string, a: Acesso): boolean {
     a.pode(empresa, "comercial") && !a.pode(empresa, "admin", "gestor_comercial", "estrategista")
   );
 }
+
+export interface ClienteDoCs {
+  id: string;
+  nome: string;
+  primeira_compra: string;
+  /** Anotação, tarefa feita, reunião realizada ou, sem nada disso, a compra. */
+  ultimo_contato: string;
+  empresa: string;
+}
+export const semContato = (c: ClienteDoCs, agora: Date) =>
+  agora.getTime() - new Date(c.ultimo_contato).getTime() >= DIAS_SEM_CONTATO * DIA;
 
 export function parado(l: Lead, agora: Date): boolean {
   if (l.situacao !== "aberto") return false;

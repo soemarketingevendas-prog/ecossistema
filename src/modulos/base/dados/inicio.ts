@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { useAcesso, type Acesso, type Empresa } from "@/lib/acesso";
+import { useAcesso, type Acesso, type Empresa, type Setor } from "@/lib/acesso";
 import { fmtData, fmtDataHora } from "@/lib/formato";
 import { lerTudo } from "@/lib/ler-tudo";
 import { ROTULO_REPASSE, rotulo } from "@/lib/rotulos";
@@ -16,10 +16,13 @@ import {
   parado,
   passosDe,
   periodo,
+  semContato,
+  semDinheiro,
   somar,
   soMeu,
   soTotais,
   type Barra,
+  type ClienteDoCs,
   type ClienteNovo,
   type Depto,
   type Item,
@@ -29,7 +32,7 @@ import {
   type Totais,
   type Venda,
 } from "@/modulos/base/regras/inicio";
-import { banco } from "@/modulos/crm/dados/empresa";
+import { banco, lerClientes } from "@/modulos/crm/dados/empresa";
 
 export interface Quadro {
   numeros: Numero[];
@@ -224,10 +227,11 @@ async function lerVendas(depto: Depto, e: Empresa, a: Acesso, p: Periodo): Promi
   return { empresa: e, atual: conta(p.de, p.ate), anterior: conta(p.antes, p.de), linhas };
 }
 
-function comercial(partes: DaEmpresa[], p: Periodo): Conteudo {
+function comercial(partes: DaEmpresa[], a: Acesso, p: Periodo): Conteudo {
   const t = juntar(partes.map((x) => x.atual));
   const antes = juntar(partes.map((x) => x.anterior));
   const varias = partes.length > 1;
+  const comValor = partes.filter((x) => !semDinheiro(x.empresa.id, a));
   // Basta uma empresa só com totais para a lista ficar menor que o número: melhor não abrir.
   const aberto = partes.every((x) => x.linhas);
   const itens = (l: Item[]) => (aberto ? l : null);
@@ -261,13 +265,19 @@ function comercial(partes: DaEmpresa[], p: Periodo): Conteudo {
         itens(novos.map(doLead)),
       ),
       numero("vendas", "Vendas", t.vendas, comparar(t.vendas, antes.vendas), itens(vendidos)),
-      numero(
-        "faturamento",
-        "Faturamento",
-        fmtReais(t.faturamento),
-        "valor das vendas do período",
-        itens(vendidos),
-      ),
+      ...(comValor.length || !partes.length
+        ? [
+            numero(
+              "faturamento",
+              "Faturamento",
+              fmtReais(t.faturamento),
+              comValor.length < partes.length
+                ? `valor das vendas do período em ${comValor.map((x) => x.empresa.nome).join(", ")}`
+                : "valor das vendas do período",
+              itens(vendidos),
+            ),
+          ]
+        : []),
       numero(
         "conversao",
         "Conversão",
@@ -298,11 +308,11 @@ function comercial(partes: DaEmpresa[], p: Periodo): Conteudo {
     ],
     barras: [
       { titulo: "Onde estão os leads que chegaram no período", linhas: t.etapas },
-      ...(varias
+      ...(comValor.length > 1
         ? [
             {
               titulo: "Faturamento por empresa",
-              linhas: partes.map((x) => ({
+              linhas: comValor.map((x) => ({
                 nome: x.empresa.nome,
                 total: x.atual.faturamento,
                 texto: fmtReais(x.atual.faturamento),
@@ -316,7 +326,7 @@ function comercial(partes: DaEmpresa[], p: Periodo): Conteudo {
 
 const DE_ANUNCIOS = "depende da conexão com Meta e Google";
 
-function marketing(partes: DaEmpresa[]): Conteudo {
+function marketing(partes: DaEmpresa[], tarefas: Numero[]): Conteudo {
   const { origens, leads } = juntar(partes.map((x) => x.atual));
   return {
     numeros: [
@@ -332,10 +342,138 @@ function marketing(partes: DaEmpresa[]): Conteudo {
           quando: "",
         })),
       ),
+      ...tarefas,
       desligado("gasto", "Gasto em anúncios", DE_ANUNCIOS),
       desligado("custo", "Custo por lead", DE_ANUNCIOS),
     ],
     barras: [{ titulo: "De onde os leads vieram", linhas: origens }],
+  };
+}
+
+/**
+ * Reuniões e tarefas de um setor. Quem é da operação conta só as próprias;
+ * o supervisor e a direção, as de quem tem cargo no setor.
+ */
+async function doSetor(setor: Setor, empresas: Empresa[], a: Acesso, p: Periodo) {
+  const partes = await Promise.all(
+    empresas.map(async (e) => {
+      let equipe = [a.email];
+      if (a.pode(e.id, "admin") || a.setores(e.id, "supervisor").includes(setor)) {
+        const { data, error } = await banco.rpc("equipe_do_setor", { p_empresa: e.id });
+        if (error) throw error;
+        equipe = (data as { email: string; setor: string }[])
+          .filter((x) => x.setor === setor)
+          .map((x) => x.email);
+      }
+      const [reunioes, tarefas] = await Promise.all([
+        lerTudo<Reuniao>(
+          (de, ate) =>
+            banco
+              .from("reunioes")
+              .select("titulo,inicio,responsavel")
+              .eq("empresa_id", e.id)
+              .gte("inicio", p.de.toISOString())
+              .lt("inicio", p.ate.toISOString())
+              .order("inicio")
+              .order("id")
+              .range(de, ate) as never,
+        ),
+        lerTudo<{ titulo: string; responsavel: string; vence_em: string | null }>(
+          (de, ate) =>
+            banco
+              .from("tarefas")
+              .select("titulo,responsavel,vence_em")
+              .eq("empresa_id", e.id)
+              .is("feita_em", null)
+              .order("vence_em")
+              .order("id")
+              .range(de, ate) as never,
+        ),
+      ]);
+      const daEquipe = (x: { responsavel: string }) => equipe.includes(x.responsavel);
+      return { reunioes: reunioes.filter(daEquipe), tarefas: tarefas.filter(daEquipe) };
+    }),
+  );
+  const reunioes = partes.flatMap((x) => x.reunioes);
+  const tarefas = partes.flatMap((x) => x.tarefas);
+  return {
+    reunioes: numero(
+      "reunioes",
+      "Reuniões",
+      reunioes.length,
+      "no período, até agora",
+      reunioes.map((r) => ({
+        titulo: r.titulo,
+        detalhe: r.responsavel,
+        quando: fmtDataHora(r.inicio),
+      })),
+    ),
+    tarefas: numero(
+      "tarefas",
+      "Tarefas abertas",
+      tarefas.length,
+      "agora",
+      tarefas.map((t) => ({
+        titulo: t.titulo,
+        detalhe: t.responsavel,
+        quando: t.vence_em ? fmtDataHora(t.vence_em) : "Sem prazo",
+      })),
+    ),
+  };
+}
+
+const DA_ENTRADA = "depende da entrada do cliente";
+
+async function sucesso(empresas: Empresa[], a: Acesso, p: Periodo): Promise<Conteudo> {
+  const [clientes, setor] = await Promise.all([
+    Promise.all(
+      empresas.map(async (e) =>
+        (await lerClientes(e.id)).map((c): ClienteDoCs => ({ ...c, empresa: e.nome })),
+      ),
+    ).then((l) => l.flat()),
+    doSetor("sucesso", empresas, a, p),
+  ]);
+  const itens = (l: ClienteDoCs[], quando: "primeira_compra" | "ultimo_contato") =>
+    l.map((c) => ({
+      titulo: c.nome,
+      detalhe: empresas.length > 1 ? c.empresa : "",
+      quando: fmtData(c[quando]),
+    }));
+  const novos = clientes
+    .filter((c) => noPeriodo(c.primeira_compra, p.de, p.ate))
+    .sort((x, y) => y.primeira_compra.localeCompare(x.primeira_compra));
+  const calados = clientes
+    .filter((c) => semContato(c, p.ate))
+    .sort((x, y) => x.ultimo_contato.localeCompare(y.ultimo_contato));
+  return {
+    numeros: [
+      numero(
+        "clientes_novos",
+        "Clientes novos",
+        novos.length,
+        "primeira compra no período",
+        itens(novos, "primeira_compra"),
+      ),
+      numero(
+        "sem_contato",
+        "Clientes sem contato",
+        calados.length,
+        "sem anotação, tarefa feita nem reunião há 30 dias",
+        itens(calados, "ultimo_contato"),
+      ),
+      setor.reunioes,
+      setor.tarefas,
+      desligado("entrada", "Clientes em entrada", DA_ENTRADA),
+    ],
+    barras: [],
+  };
+}
+
+async function treinamento(empresas: Empresa[], a: Acesso, p: Periodo): Promise<Conteudo> {
+  const { reunioes, tarefas } = await doSetor("treinamento", empresas, a, p);
+  return {
+    numeros: [reunioes, tarefas, desligado("treinos", "Treinamentos em andamento", DA_ENTRADA)],
+    barras: [],
   };
 }
 
@@ -659,9 +797,17 @@ export async function lerQuadro(
   const fora = todas.filter((e) => !ligada(depto, e)).map((e) => e.nome);
   let q: Conteudo;
   if (depto === "comercial" || depto === "marketing") {
-    const partes = await Promise.all(empresas.map((e) => lerVendas(depto, e, a, p)));
-    q = depto === "comercial" ? comercial(partes, p) : marketing(partes);
-  } else {
+    const doMarketing = empresas.filter((e) => a.pode(e.id, "trafego", "social_media"));
+    const [partes, tarefas] = await Promise.all([
+      Promise.all(empresas.map((e) => lerVendas(depto, e, a, p))),
+      depto === "marketing" && doMarketing.length
+        ? doSetor("marketing", doMarketing, a, p).then((x) => [x.tarefas])
+        : [],
+    ]);
+    q = depto === "comercial" ? comercial(partes, a, p) : marketing(partes, tarefas);
+  } else if (depto === "sucesso") q = await sucesso(empresas, a, p);
+  else if (depto === "treinamento") q = await treinamento(empresas, a, p);
+  else {
     q = await { financeiro, operacao, atendimento }[depto](empresas, p);
   }
   return { ...(empresas.length ? q : apagar(q)), fora };

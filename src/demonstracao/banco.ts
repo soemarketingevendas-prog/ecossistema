@@ -33,6 +33,11 @@ const PERFIS = [
   "estrategista",
   "consultor",
   "gestor_crm",
+  "socio",
+  "supervisor",
+  "cs",
+  "social_media",
+  "treinador",
 ];
 function lerPerfil(): string {
   if (typeof window === "undefined") return "super";
@@ -45,7 +50,21 @@ const INSTRUTOR = "i0";
 const ALUNO = "c9";
 const VENDEDORES = ["vendas1@exemplo.com", "vendas2@exemplo.com"];
 // O vendedor da demonstração é o primeiro da lista: assim ele tem leads e vendas no próprio nome.
-const EU = PERFIL === "comercial" ? VENDEDORES[0]! : "previa@exemplo.com";
+const PREVIA = "previa@exemplo.com";
+const DE_SETOR: Record<string, string> = {
+  cs: "cs@exemplo.com",
+  social_media: "social@exemplo.com",
+  treinador: "treinador@exemplo.com",
+  trafego: "trafego@exemplo.com",
+  supervisor: "supervisor@exemplo.com",
+};
+const EU = PERFIL === "comercial" ? VENDEDORES[0]! : (DE_SETOR[PERFIL] ?? PREVIA);
+/** Dono do que não é dos cargos de setor. */
+const DONO = DE_SETOR[PERFIL] ? PREVIA : EU;
+const SETORES: Record<string, string[]> = {
+  supervisor: ["sucesso", "treinamento"],
+  consultor: ["comercial"],
+};
 
 const etapas: Linha[] = [
   ["novo", "Novo", "aberta", false],
@@ -514,17 +533,35 @@ const tarefas: Linha[] = (
   contato_id: `sc${c}`,
   contato: contatoDa(c),
   vence_em: iso(dia, hora),
-  responsavel: EU,
+  responsavel: DONO,
   feita_em: n === 3 ? iso(-1) : null,
   criado_em: iso(-3),
 }));
+// empresa, título, responsável, cliente, dia, hora
+for (const [empresa_id, titulo, responsavel, contato_id, dia, hora] of [
+  [V, "Ligar para saber das aulas", DE_SETOR["cs"], "c9", 1, 10],
+  [V, "Treinar a equipe nova", DE_SETOR["treinador"], null, 2, 14],
+  [V, "Publicar o vídeo da semana", DE_SETOR["social_media"], null, 1, 16],
+  [V, "Revisar as campanhas", DE_SETOR["trafego"], null, 3, 9],
+] as [string, string, string, string | null, number, number][])
+  tarefas.push({
+    id: `ta${tarefas.length}`,
+    empresa_id,
+    titulo,
+    contato_id,
+    contato: contatos.find((c) => c["id"] === contato_id) ?? null,
+    vence_em: iso(dia, hora),
+    responsavel,
+    feita_em: null,
+    criado_em: iso(-3),
+  });
 
 // título, cliente, dia a partir da segunda, hora, responsável, local
 const reunioes: Linha[] = (
   [
-    ["Diagnóstico", 5, 0, 9, EU, "https://meet.google.com/demonstracao"],
+    ["Diagnóstico", 5, 0, 9, DONO, "https://meet.google.com/demonstracao"],
     ["Apresentação da proposta", 6, 2, 11, VENDEDORES[0]!, "https://meet.google.com/demonstracao"],
-    ["Visita ao cliente", 10, 3, 14, EU, "Rua Fictícia, 100"],
+    ["Visita ao cliente", 10, 3, 14, DONO, "Rua Fictícia, 100"],
     ["Fechamento", 8, 4, 15, VENDEDORES[1]!, null],
   ] as [string, number, number, number, string, string | null][]
 ).map(([titulo, c, dia, hora, responsavel, local], n) => ({
@@ -735,7 +772,7 @@ const tabelas: Record<string, Linha[]> = {
     repasse("r3", 0, 2, [67.5], "pago"),
   ],
   acessos: [
-    [EU, "super", null],
+    [PREVIA, "super", null],
     [VENDEDORES[0], "comercial", V],
     [VENDEDORES[1], "comercial", V],
     ["suporte@exemplo.com", "suporte", V],
@@ -743,9 +780,14 @@ const tabelas: Record<string, Linha[]> = {
     ["gestor@exemplo.com", "gestor_comercial", V],
     ["trafego@exemplo.com", "trafego", V],
     ["estrategista@exemplo.com", "estrategista", V],
-    ["consultor@exemplo.com", "consultor", V, iso(20)],
+    ["consultor@exemplo.com", "consultor", V, iso(20), SETORES["consultor"]],
     ["consultor.antigo@exemplo.com", "consultor", V, iso(-2)],
-  ].map(([email, perfil, empresa_id, vale_ate = null], n) => ({
+    ["socio@exemplo.com", "socio", V],
+    [DE_SETOR["cs"], "cs", V],
+    [DE_SETOR["social_media"], "social_media", V],
+    [DE_SETOR["treinador"], "treinador", V],
+    [DE_SETOR["supervisor"], "supervisor", V, null, SETORES["supervisor"]],
+  ].map(([email, perfil, empresa_id, vale_ate = null, setores = []], n) => ({
     id: `ac${n}`,
     email,
     perfil,
@@ -754,6 +796,7 @@ const tabelas: Record<string, Linha[]> = {
     contato_id: null,
     ativo: true,
     vale_ate,
+    setores,
     criado_em: iso(-30),
   })),
 };
@@ -765,21 +808,70 @@ const empresas = [
   ["studio-ufo", "Studio UFO"],
   ["viagemads", "ViagemAds"],
 ];
+const compras = (empresa: string): { contato: string; id: string; valor: number; em: string }[] =>
+  empresa === V
+    ? pacotes
+        .filter((x) => x["status"] === "pago")
+        .map((x) => ({
+          contato: x["contato_id"],
+          id: x["negocio_id"],
+          valor: x["preco_total"],
+          em: x["pago_em"],
+        }))
+    : negocios
+        .filter(
+          (n) => n["empresa_id"] === empresa && n["funil_id"] !== "sp" && n["situacao"] === "ganho",
+        )
+        .map((n) => ({
+          contato: n["contato_id"],
+          id: n["id"],
+          valor: n["valor"],
+          em: n["fechado_em"],
+        }));
 const funcoes: Record<string, (p: Linha) => unknown> = {
+  /** Espelham banco/13-regras-dos-setores.sql. */
+  clientes_da_empresa: (p) => {
+    const dela = compras(p["p_empresa"]);
+    return contatos
+      .filter((c) => dela.some((x) => x.contato === c["id"]))
+      .map(({ id, nome, telefone, email, cidade }) => {
+        const primeira_compra = dela
+          .filter((x) => x.contato === id)
+          .map((x) => x.em)
+          .sort()[0]!;
+        const feitos = [
+          ...tarefas.filter((t) => t["contato_id"] === id).map((t) => t["feita_em"]),
+          ...reunioes.filter((r) => r["contato_id"] === id).map((r) => r["realizada_em"]),
+        ].filter(Boolean);
+        const ultimo_contato = [primeira_compra, ...feitos].sort().at(-1)!;
+        return { id, nome, telefone, email, cidade, primeira_compra, ultimo_contato };
+      })
+      .sort((a, b) => a["nome"].localeCompare(b["nome"]));
+  },
+  equipe_do_setor: (p) =>
+    (tabelas["acessos"] ?? [])
+      .filter((a) => a["empresa_id"] === p["p_empresa"])
+      .flatMap((a) =>
+        (a["perfil"] === "supervisor"
+          ? a["setores"]
+          : [
+              { cs: "sucesso", treinador: "treinamento", trafego: "marketing" }[
+                a["perfil"] as string
+              ] ?? (a["perfil"] === "social_media" ? "marketing" : null),
+            ]
+        )
+          .filter((s: string | null) =>
+            PERFIL === "supervisor" ? SETORES["supervisor"]!.includes(s ?? "") : s,
+          )
+          .map((setor: string) => ({ email: a["email"], setor })),
+      ),
   /** Espelha banco/10-totais.sql. */
   totais_da_empresa: (p) => {
     const da = (l: Linha) => l["empresa_id"] === p["p_empresa"];
     const no = (em: string | null) => em !== null && em >= p["p_de"] && em < p["p_ate"];
     const todos = negocios.filter((n) => da(n) && n["funil_id"] !== "sp");
     const novos = todos.filter((n) => no(n["criado_em"]));
-    const vendas =
-      p["p_empresa"] === V
-        ? pacotes
-            .filter((x) => x["status"] === "pago")
-            .map((x) => ({ id: x["negocio_id"], valor: x["preco_total"], em: x["pago_em"] }))
-        : todos
-            .filter((n) => n["situacao"] === "ganho")
-            .map((n) => ({ id: n["id"], valor: n["valor"], em: n["fechado_em"] }));
+    const vendas = compras(p["p_empresa"]);
     const doPeriodo = vendas.filter((v) => no(v.em));
     const limite = new Date(agora - 5 * DIA).toISOString();
     const hoje = new Date().toISOString();
@@ -804,7 +896,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       const o = n["contato"]["origem"];
       if (!o) return "Sem origem";
       const quantos = contatos.filter((c) => da(c) && c["origem"] === o).length;
-      return quantos > 1 ? o : "Outras";
+      return quantos >= (PERFIL === "consultor" ? 5 : 2) ? o : "Outras";
     };
     const etapa = (n: Linha) => n["etapa"]["nome"];
     const linhas = [
@@ -828,9 +920,14 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         reunioes.filter((r) => da(r) && no(r["inicio"]) && r["inicio"] < hoje).length,
       ),
     ];
-    return PERFIL === "trafego"
-      ? linhas.filter((l) => l.grupo === "leads" || l.grupo === "origem")
-      : linhas;
+    if (["trafego", "social_media"].includes(PERFIL))
+      return linhas.filter((l) => l.grupo === "leads" || l.grupo === "origem");
+    // O consultor da demonstração tem só o Comercial.
+    if (PERFIL === "consultor")
+      return linhas
+        .filter((l) => l.grupo !== "origem")
+        .map((l) => (l.grupo === "vendas" ? { ...l, valor: null } : l));
+    return linhas;
   },
   minhas_empresas: () =>
     empresas
@@ -840,13 +937,22 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
           id === V ||
           PERFIL === "gestor_crm" ||
           (id === S_ &&
-            ["admin", "gestor_comercial", "comercial", "trafego", "estrategista"].includes(PERFIL)),
+            [
+              "admin",
+              "socio",
+              "financeiro",
+              "gestor_comercial",
+              "comercial",
+              "trafego",
+              "estrategista",
+            ].includes(PERFIL)),
       )
       .map(([empresa_id, nome]) => ({
         empresa_id,
         nome,
         tipo: "propria",
         perfil: PERFIL,
+        setores: SETORES[PERFIL] ?? [],
         marca: null,
         modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? [],
       })),
@@ -1067,6 +1173,14 @@ function consulta(tabela: string) {
     if (PERFIL === "instrutor") linhas = linhas.filter((l) => l["instrutor_id"] === INSTRUTOR);
     if (PERFIL === "aluno") linhas = linhas.filter((l) => l["contato_id"] === ALUNO);
   }
+  if (DE_SETOR[PERFIL] || PERFIL === "consultor") {
+    if (["contatos", "negocios", "pacotes", "repasses", "aulas", "conversas"].includes(tabela))
+      linhas = [];
+    if (["tarefas", "reunioes"].includes(tabela)) {
+      const equipe = PERFIL === "supervisor" ? [EU, DE_SETOR["cs"], DE_SETOR["treinador"]] : [EU];
+      linhas = linhas.filter((l) => equipe.includes(l["responsavel"]));
+    }
+  }
   let acao = "",
     corpo: any = null,
     contar = false,
@@ -1175,6 +1289,7 @@ function consulta(tabela: string) {
   const q: Linha = {
     select: (_c?: string, o?: Linha) => ((contar = o?.["head"] === true), q),
     eq: (c: string, v: unknown) => (c.includes(".") ? q : filtra((l) => l[c] === v)),
+    is: (c: string, v: unknown) => filtra((l) => (l[c] ?? null) === v),
     neq: (c: string, v: unknown) => filtra((l) => l[c] !== v),
     in: (c: string, v: unknown[]) => filtra((l) => v.includes(l[c])),
     gte: (c: string, v: any) => filtra((l) => l[c] !== null && l[c] >= v),
@@ -1231,8 +1346,16 @@ export const supabase = {
       return { data, error: null };
     },
   },
-  rpc: async (nome: string, p: Linha = {}) =>
-    funcoes[nome] ? { data: funcoes[nome]!(p), error: null } : { data: null, error: AVISO },
+  rpc: (nome: string, p: Linha = {}) => {
+    const data = funcoes[nome]?.(p) ?? null;
+    const error = funcoes[nome] ? null : AVISO;
+    return Object.assign(Promise.resolve({ data, error }), {
+      range: async (a: number, b: number) => ({
+        data: Array.isArray(data) ? data.slice(a, b + 1) : data,
+        error,
+      }),
+    });
+  },
   auth: {
     getUser: async () => ({ data: { user }, error: null }),
     getSession: async () => ({ data: { session: null }, error: null }),

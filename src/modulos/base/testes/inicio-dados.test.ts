@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { montarAcesso, type LinhaAcesso, type Perfil } from "@/lib/acesso";
+import { montarAcesso, type LinhaAcesso, type Perfil, type Setor } from "@/lib/acesso";
 import { lerQuadro } from "@/modulos/base/dados/inicio";
 import type { Depto } from "@/modulos/base/regras/inicio";
 
@@ -9,6 +9,7 @@ const banco = vi.hoisted(() => ({
   tabelas: {} as Record<string, Record<string, unknown>[]>,
   erros: {} as Record<string, { message: string }>,
   totais: [] as Record<string, unknown>[],
+  funcoes: {} as Record<string, unknown[]>,
   lidas: [] as string[],
   filtros: [] as [string, string, unknown][],
   chamadas: [] as [string, unknown][],
@@ -22,10 +23,14 @@ vi.mock("@/integrations/supabase/client", () => ({
       let linhas = banco.tabelas[tabela] ?? [];
       let faixa: [number, number] = [0, 999];
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "or", "lte", "neq", "is", "order", "limit"]) q[m] = () => q;
+      for (const m of ["select", "or", "lte", "neq", "order", "limit"]) q[m] = () => q;
       q["eq"] = (c: string, v: unknown) => {
         banco.filtros.push([tabela, c, v]);
         if (!c.includes(".")) linhas = linhas.filter((l) => l[c] === v);
+        return q;
+      };
+      q["is"] = (c: string, v: unknown) => {
+        linhas = linhas.filter((l) => (l[c] ?? null) === v);
         return q;
       };
       q["gte"] = (c: string, v: string) => {
@@ -49,9 +54,13 @@ vi.mock("@/integrations/supabase/client", () => ({
         );
       return q;
     },
-    rpc: async (nome: string, p: unknown) => {
+    rpc: (nome: string, p: unknown) => {
       banco.chamadas.push([nome, p]);
-      return { data: nome === "totais_da_empresa" ? banco.totais : [], error: null };
+      const data = nome === "totais_da_empresa" ? banco.totais : (banco.funcoes[nome] ?? []);
+      const tudo = Promise.resolve({ data, error: null });
+      return Object.assign(tudo, {
+        range: async (de: number, ate: number) => ({ data: data.slice(de, ate + 1), error: null }),
+      });
     },
   },
 }));
@@ -75,8 +84,38 @@ const acesso = (perfil: Perfil, ...ids: string[]) =>
       perfil,
       marca: null,
       modulos: MODULOS[empresa_id] ?? [],
+      setores: [],
     })),
   );
+const doSetor = (perfil: Perfil, ...setores: Setor[]) =>
+  montarAcesso(EU, [
+    {
+      empresa_id: "via-direta",
+      nome: "via-direta",
+      tipo: "propria",
+      perfil,
+      marca: null,
+      modulos: ["crm", "aulas"],
+      setores,
+    },
+  ]);
+const tarefa = (responsavel: string, extra: Linha = {}): Linha => ({
+  empresa_id: "via-direta",
+  titulo: "Ligar",
+  responsavel,
+  vence_em: null,
+  feita_em: null,
+  ...extra,
+});
+const cliente = (id: string, compra: number, contato = compra): Linha => ({
+  id,
+  nome: `Cliente ${id}`,
+  telefone: null,
+  email: null,
+  cidade: null,
+  primeira_compra: dias(compra),
+  ultimo_contato: dias(contato),
+});
 const negocio = (id: string, extra: Linha = {}): Linha => ({
   id,
   empresa_id: "via-direta",
@@ -113,6 +152,7 @@ beforeEach(() => {
   banco.tabelas = {};
   banco.erros = {};
   banco.totais = [];
+  banco.funcoes = {};
   banco.lidas = [];
   banco.filtros = [];
   banco.chamadas = [];
@@ -223,7 +263,7 @@ describe("leitura dos números", () => {
       { grupo: "origem", nome: "Google", total: 2, valor: null },
     ];
     const q = await ler("marketing", acesso("trafego", "via-direta"));
-    expect(banco.lidas).toEqual([]);
+    expect([...new Set(banco.lidas)].sort()).toEqual(["reunioes", "tarefas"]);
     expect(numero(q, "origens").itens?.map((i) => i.titulo)).toEqual(["Google", "Outras"]);
     expect(numero(q, "gasto").valor).toBeNull();
   });
@@ -341,6 +381,84 @@ describe("leitura dos números", () => {
     // O banco só mostra ao implantador os pedidos que ele fez.
     expect(numero(q, "liberacao").nota).toBe("seus pedidos de acesso ao cliente");
     expect(q.clientes?.map((c) => c.nome)).toEqual(["Falta", "Pronta"]);
+  });
+
+  it("cs vê clientes novos, sem contato, reuniões e tarefas", async () => {
+    banco.funcoes = {
+      clientes_da_empresa: [cliente("a", 5), cliente("b", 90, 40), cliente("c", 90, 3)],
+    };
+    banco.tabelas = {
+      tarefas: [tarefa(EU), tarefa(EU, { feita_em: dias(1) })],
+      reunioes: [{ empresa_id: "via-direta", titulo: "Visita", inicio: dias(2), responsavel: EU }],
+    };
+    const q = await ler("sucesso", doSetor("cs"));
+    expect(q.numeros.map((n) => [n.id, n.valor])).toEqual([
+      ["clientes_novos", "1"],
+      ["sem_contato", "1"],
+      ["reunioes", "1"],
+      ["tarefas", "1"],
+      ["entrada", null],
+    ]);
+    expect(numero(q, "sem_contato").itens?.map((i) => i.titulo)).toEqual(["Cliente b"]);
+    expect(JSON.stringify(q)).not.toContain("R$");
+    expect([...new Set(banco.lidas)].sort()).toEqual(["reunioes", "tarefas"]);
+  });
+
+  it("mais de mil clientes entram na conta", async () => {
+    banco.funcoes = {
+      clientes_da_empresa: Array.from({ length: 1200 }, (_, n) => cliente(`c${n}`, 5)),
+    };
+    expect(numero(await ler("sucesso", doSetor("cs")), "clientes_novos").valor).toBe("1200");
+  });
+
+  it("operação conta só o que é dela; supervisor e direção contam o setor", async () => {
+    banco.tabelas = { tarefas: [EU, EU, "t1@x", "t2@x", "cs@x"].map((r) => tarefa(r)) };
+    banco.funcoes = {
+      equipe_do_setor: [
+        { email: "t1@x", setor: "treinamento" },
+        { email: "t2@x", setor: "treinamento" },
+        { email: "cs@x", setor: "sucesso" },
+      ],
+    };
+    const q = await ler("treinamento", doSetor("treinador"));
+    expect(numero(q, "tarefas").valor).toBe("2");
+    expect(numero(q, "treinos").valor).toBeNull();
+    for (const a of [doSetor("supervisor", "treinamento"), doSetor("admin"), doSetor("socio")])
+      expect(numero(await ler("treinamento", a), "tarefas").valor).toBe("2");
+    expect(numero(await ler("sucesso", doSetor("admin")), "tarefas").valor).toBe("1");
+  });
+
+  it("consultor não vê faturamento, nem somado com outra empresa", async () => {
+    banco.totais = [{ grupo: "vendas", nome: "", total: 2, valor: null }];
+    const consultor = await ler("comercial", doSetor("consultor", "comercial"));
+    expect(consultor.numeros.map((n) => n.id)).not.toContain("faturamento");
+    expect(numero(consultor, "vendas").valor).toBe("2");
+    expect(JSON.stringify(consultor)).not.toContain("R$");
+
+    const linha = (empresa_id: string, perfil: Perfil, setores: Setor[]): LinhaAcesso => ({
+      empresa_id,
+      nome: empresa_id,
+      tipo: "propria",
+      perfil,
+      marca: null,
+      modulos: MODULOS[empresa_id]!,
+      setores,
+    });
+    const dois = montarAcesso(EU, [
+      linha("via-direta", "consultor", ["comercial"]),
+      linha("soe-sales", "admin", []),
+    ]);
+    const q = await ler("comercial", dois);
+    expect(numero(q, "faturamento").nota).toBe("valor das vendas do período em soe-sales");
+    expect(q.barras.map((b) => b.titulo)).not.toContain("Faturamento por empresa");
+  });
+
+  it("tarefas no Marketing só para quem é do setor", async () => {
+    banco.tabelas = { tarefas: [tarefa(EU)] };
+    for (const a of [doSetor("estrategista"), doSetor("consultor", "marketing")])
+      expect((await ler("marketing", a)).numeros.map((n) => n.id)).not.toContain("tarefas");
+    for (const p of ["social_media", "trafego"] as const)
+      expect(numero(await ler("marketing", doSetor(p)), "tarefas").valor, p).toBe("1");
   });
 
   it("erro do banco chega à tela", async () => {

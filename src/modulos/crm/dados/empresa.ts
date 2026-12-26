@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { useAcesso, type Perfil } from "@/lib/acesso";
 import { executar } from "@/lib/executar";
+import { lerTudo } from "@/lib/ler-tudo";
 import type { Etapa as EtapaBase } from "@/modulos/crm/regras/etapas";
 
 // shortcut: os tipos gerados são do banco antigo, então os daqui são escritos à mão.
@@ -28,6 +30,11 @@ export interface Contato {
   observacao: string | null;
   responsavel: string | null;
   contato_etiquetas: { etiqueta_id: string }[];
+}
+/** Quem já comprou, como o CS recebe: sem valor nem observação. */
+export interface Cliente extends Pick<Contato, "id" | "nome" | "telefone" | "email" | "cidade"> {
+  primeira_compra: string;
+  ultimo_contato: string;
 }
 export interface Negocio {
   id: string;
@@ -163,20 +170,74 @@ export const useNegociosDa = (e: string) =>
       .limit(1000),
   );
 
-export const useContatosDa = (e: string) =>
-  useLista<Contato>(e, "contatos", () => da("contatos", CONTATO, e).order("nome").limit(1000));
+export const useContatosDa = (e: string, ligado = true) =>
+  useLista<Contato>(
+    e,
+    "contatos",
+    () => da("contatos", CONTATO, e).order("nome").limit(1000),
+    ligado,
+  );
+
+export const lerClientes = (empresa: string) =>
+  lerTudo<Cliente>(
+    (de, ate) => banco.rpc("clientes_da_empresa", { p_empresa: empresa }).range(de, ate) as never,
+  );
+
+export const useClientesDa = (e: string, ligado = true) =>
+  useQuery({
+    queryKey: ["crm", e, "clientes"],
+    queryFn: () => lerClientes(e),
+    enabled: ligado,
+  });
+
+const LE_CONTATOS: Perfil[] = ["admin", "gestor_comercial", "comercial", "suporte", "financeiro"];
+
+/** Quem a pessoa pode ligar a uma tarefa. null: o cargo não liga a ninguém, e o campo some. */
+export function useEscolhaDeContato(empresa: string): { id: string; nome: string }[] | null {
+  const { pode } = useAcesso();
+  const vendas = pode(empresa, ...LE_CONTATOS);
+  const soCs = pode(empresa, "cs") && !pode(empresa, "admin");
+  const contatos = useContatosDa(empresa, vendas).data ?? [];
+  const clientes = useClientesDa(empresa, soCs).data ?? [];
+  if (!vendas && !soCs) return null;
+  const vistos = new Set(contatos.map((c) => c.id));
+  return [...contatos, ...clientes.filter((c) => !vistos.has(c.id))].map(({ id, nome }) => ({
+    id,
+    nome,
+  }));
+}
+
+/** O banco não abre os contatos ao CS: o nome do cliente vem da lista dele. */
+export async function comNomes<
+  T extends { contato_id: string | null; contato: { nome: string } | null },
+>(empresa: string, linhas: T[], ehCs: boolean): Promise<T[]> {
+  if (!ehCs || !linhas.some((l) => l.contato_id && !l.contato)) return linhas;
+  const clientes = new Map((await lerClientes(empresa)).map((c) => [c.id, { nome: c.nome }]));
+  return linhas.map((l) => ({
+    ...l,
+    contato: l.contato ?? clientes.get(l.contato_id ?? "") ?? null,
+  }));
+}
 
 export const useEtiquetasDa = (e: string) =>
   useLista<Etiqueta>(e, "etiquetas", () =>
     da("etiquetas", "id,nome,grupo,cor", e).order("grupo").order("nome"),
   );
 
-export const useTarefasDa = (e: string) =>
-  useLista<Tarefa>(e, "tarefas", () =>
-    da("tarefas", "id,titulo,vence_em,responsavel,feita_em,contato_id,contato:contatos(nome)", e)
+export function useTarefasDa(e: string) {
+  const ehCs = useAcesso().pode(e, "cs");
+  return useLista<Tarefa>(e, "tarefas", async () => {
+    const r = await da(
+      "tarefas",
+      "id,titulo,vence_em,responsavel,feita_em,contato_id,contato:contatos(nome)",
+      e,
+    )
       .order("vence_em")
-      .limit(1000),
-  );
+      .limit(1000);
+    if (r.error) return r;
+    return { data: await comNomes(e, r.data as unknown as Tarefa[], ehCs), error: null };
+  });
+}
 
 export const useCanaisDa = (e: string) =>
   useLista<Canal>(e, "canais", () =>

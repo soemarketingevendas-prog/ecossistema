@@ -26,13 +26,26 @@ export const ROTULO_PERFIL: Record<string, string> = {
   admin: "Diretor da empresa",
   gestor_comercial: "Gestor comercial",
   comercial: "Executivo comercial",
-  suporte: "Atendimento e CS",
+  suporte: "Suporte",
   financeiro: "Financeiro",
   trafego: "Gestor de tráfego",
   estrategista: "Estrategista",
   consultor: "Consultor externo",
+  socio: "Sócio",
+  supervisor: "Supervisor de setor",
+  cs: "Sucesso do cliente (CS)",
+  social_media: "Social media",
+  treinador: "Treinador comercial",
   instrutor: "Instrutor",
   aluno: "Aluno",
+};
+
+export const ROTULO_SETOR: Record<string, string> = {
+  comercial: "Comercial",
+  marketing: "Marketing e tráfego",
+  sucesso: "Sucesso do cliente",
+  treinamento: "Treinamento",
+  atendimento: "Atendimento",
 };
 
 export const ROTULO_CAMBIO: Record<string, string> = {
