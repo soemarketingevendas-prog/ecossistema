@@ -1,6 +1,6 @@
 # Cargos e setores, do vendedor à diretoria
 
-Desenho para aprovação do Neto, 25/12/2026. Vem antes da
+Desenho aprovado pelo Neto em 26/12/2026. Vem antes da
 entrada do cliente, que precisa saber quem é o CS, o treinador e o gestor de tráfego de cada empresa.
 
 ## Para quê
