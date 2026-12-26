@@ -28,6 +28,18 @@ const url = segredo("SUPABASE_URL");
 const chave = chavePublica();
 const registrar = (texto: string) => console.error(texto);
 
+// Ao iniciar, diz pelo nome (nunca pelo valor) o que falta: a porta esconde o motivo da falha.
+for (const nome of [
+  "ORKESIO_URL",
+  "ORKESIO_ADMIN_TOKEN",
+  "WHATSAPP_CONTA_EMAIL",
+  "WHATSAPP_CONTA_SENHA",
+]) {
+  if (!Deno.env.get(nome)) registrar(`Falta o segredo ${nome}`);
+}
+if (!(Deno.env.get("ORKESIO_URL") ?? "https://").startsWith("https://"))
+  registrar("O segredo ORKESIO_URL precisa começar com https://");
+
 Deno.serve((pedido) =>
   atender(
     {

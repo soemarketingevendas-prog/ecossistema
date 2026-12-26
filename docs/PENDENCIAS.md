@@ -14,8 +14,8 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Site de teste na Vercel (branch `teste`) | Pronto | |
 | Site de produção na Vercel (branch `producao`) | Parcial | Mostra a demonstração; falta o banco próprio e conferir o plano da Vercel |
 | Lovable fora do caminho por enquanto | Parcial | Desligar o GitHub no Lovable; até lá, nada entra no `main` |
-| Banco de teste gratuito (Supabase) | Pronto | Criar a conta técnica do WhatsApp (passos em `banco/README.md`) |
-| WhatsApp (Orkesio) | Parcial | Serviço pronto e banco preparado; falta a chave nova nos segredos do servidor, publicar e testar com número real |
+| Banco de teste gratuito (Supabase) | Pronto | |
+| WhatsApp (Orkesio) | Parcial | Serviço publicado no banco de teste e conta técnica liberada; faltam os quatro segredos no Supabase e testar com número real |
 | E-mail (Resend) | Falta | Conta e domínio |
 | Google Agenda | Falta | Projeto no Google e autorização de cada pessoa |
 | Asaas | Falta | Conta de teste e decidir como o instrutor recebe (ver Decisões) |
