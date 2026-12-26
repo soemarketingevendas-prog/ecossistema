@@ -236,7 +236,7 @@ describe("Menu lateral", () => {
       'select[aria-label="Trocar de empresa"]',
     );
     expect(seletor).not.toBeNull();
-    expect([...seletor!.options].map((o) => o.textContent)).toEqual(["Ecossistema", "SOE"]);
+    expect([...seletor!.options].map((o) => o.textContent)).toEqual(["ROTA", "SOE"]);
 
     await act(async () => {
       fireEvent.change(seletor!, { target: { value: GRUPO } });

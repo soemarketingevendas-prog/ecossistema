@@ -15,7 +15,7 @@ informação, não ordem.
 - Toda tela trata carregando, erro e vazio, com `Carregando`, `Falha` e `Vazio`, e funciona no celular.
 - Reuse `src/components/base.tsx` e `src/components/ui/`.
 - Textos curtos em português simples. A Via Direta nunca é "autoescola" nem usa "matrícula".
-- Nunca escreva "ROTA" em tela: o sistema se chama Ecossistema.
+- Na tela, o sistema se chama "ROTA". Nunca escreva "Ecossistema".
 - Teste primeiro, em `testes/*.test.tsx`, conferindo o que a pessoa vê.
 
 ## Relatório

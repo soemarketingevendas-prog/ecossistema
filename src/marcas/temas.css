@@ -69,6 +69,24 @@
   --marca-logo: #ffffff;
 }
 
+[data-marca="elevauto"] {
+  --marca: #9afd13;
+  --marca-texto: #1c1c1c;
+  --marca-barra: #1c1c1c;
+  --marca-ativo: #9afd13;
+  --marca-ativo-texto: #1c1c1c;
+  --marca-logo: #1c1c1c;
+}
+
+[data-marca="elevare"] {
+  --marca: #d3a14d;
+  --marca-texto: #11161f;
+  --marca-barra: #11161f;
+  --marca-ativo: #d3a14d;
+  --marca-ativo-texto: #11161f;
+  --marca-logo: #f9be5a;
+}
+
 /* Ligação com os nomes que as telas usam. Não precisa mexer aqui para trocar uma cor. */
 :root,
 [data-marca] {

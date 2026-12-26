@@ -807,6 +807,8 @@ const empresas = [
   ["soe-sales", "SOE Sales"],
   ["studio-ufo", "Studio UFO"],
   ["viagemads", "ViagemAds"],
+  ["elevauto", "ElevAuto"],
+  ["elevare", "Elevare"],
 ];
 const compras = (empresa: string): { contato: string; id: string; valor: number; em: string }[] =>
   empresa === V
@@ -954,7 +956,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         perfil: PERFIL,
         setores: SETORES[PERFIL] ?? [],
         marca: null,
-        modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? [],
+        modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? ["crm"],
       })),
   instrutores_com_pendencia: () => instrutores.slice(3).map((i) => ({ instrutor_id: i["id"] })),
   pendencias_instrutor: (p) =>

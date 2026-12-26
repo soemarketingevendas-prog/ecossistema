@@ -1,4 +1,4 @@
-# Manual técnico do Ecossistema
+# Manual técnico da ROTA
 
 Atualizado a cada entrega. O mapa das pastas está no [README](../README.md).
 
@@ -6,10 +6,10 @@ Atualizado a cada entrega. O mapa das pastas está no [README](../README.md).
 
 Logo e paleta atuais são **provisórias**. Tudo o que é de marca fica em `src/marcas/`:
 
-| Arquivo     | O que guarda                                             |
-| ----------- | -------------------------------------------------------- |
-| `temas.css` | As seis cores de cada empresa e do grupo                 |
-| `index.ts`  | Logo, selo, frase e ordem das empresas                   |
+| Arquivo | O que guarda |
+| --- | --- |
+| `temas.css` | As seis cores de cada empresa e do grupo |
+| `index.ts` | Logo e ordem das empresas |
 | `paleta.ts` | Cores de etapas e etiquetas, iguais em todas as empresas |
 
 **Trocar uma cor:** mude o bloco da empresa em `temas.css`.
@@ -141,6 +141,13 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 - O Financeiro das empresas do grupo passa a ter o poder do diretor. Nas empresas clientes, nada muda.
 - Página inicial com Sucesso do cliente e Treinamento. O consultor vê totais dos departamentos escolhidos.
 - Tela Clientes para o CS e a direção. Só o diretor do grupo muda o próprio acesso.
+
+## 0.8.1 (26/12/2026)
+
+- O sistema passa a se chamar **ROTA** nas telas.
+- ElevAuto e Elevare entram no grupo: agora são sete empresas (`banco/15-elevauto-e-elevare.sql`).
+- Os cartões da página inicial mostram só a logo.
+- As logos das duas novas vieram do Instagram; trocar pelas originais quando chegarem.
 
 ## 0.8.0 (25/12/2026)
 

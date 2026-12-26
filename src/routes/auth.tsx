@@ -12,10 +12,10 @@ import { VERSAO } from "@/lib/versao";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Ecossistema" },
-      { name: "description", content: "Entrada do portal interno Ecossistema." },
-      { property: "og:title", content: "Entrar — Ecossistema" },
-      { property: "og:description", content: "Entrada do portal interno Ecossistema." },
+      { title: "Entrar — ROTA" },
+      { name: "description", content: "Entrada do portal interno ROTA." },
+      { property: "og:title", content: "Entrar — ROTA" },
+      { property: "og:description", content: "Entrada do portal interno ROTA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -121,7 +121,7 @@ function Entrar() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-sm">
-        <p className="mb-4 text-center text-lg font-semibold tracking-tight">Ecossistema</p>
+        <p className="mb-4 text-center text-lg font-semibold tracking-tight">ROTA</p>
         <div className="rounded-lg border bg-card p-6">
           <h1 className="text-xl font-semibold">{TITULO[modo]}</h1>
           <p className="mt-1 text-sm text-muted-foreground">

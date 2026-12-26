@@ -25,7 +25,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 
 | Item | Situação | O que falta |
 | --- | --- | --- |
-| Cinco empresas, cada uma com cor e logo | Pronto | Logos e cores finais |
+| Sete empresas, cada uma com cor e logo | Parcial | Logos originais da ElevAuto e da Elevare |
 | Cargos e permissões | Parcial | Provado no banco de teste (`banco/07` a `09`): cargos novos, prazo do consultor, leads, aulas, repasses e dados do instrutor. Falta provar ali reuniões e tarefas do gestor comercial |
 | Cargos de setor e direção | Parcial | Provado no banco de teste em 26/12/2026 (`banco/12` a `14`). Falta rodar `12` e `13` no `rota-producao` antes de publicar lá e, antes de contas reais, conferir a lista de quem é Financeiro: nas empresas do grupo, passa a poder o mesmo que o diretor |
 | Entrada do cliente (onboarding) | Falta | É o próximo desenho. Dele dependem "Clientes em entrada" e "Treinamentos em andamento" na página inicial |

@@ -78,7 +78,7 @@ function Conteudo() {
   const { empresas } = useAcesso();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const empresa = empresaDoCaminho(path, empresas);
-  const nome = empresas.find((e) => e.id === empresa)?.nome ?? "Ecossistema";
+  const nome = empresas.find((e) => e.id === empresa)?.nome ?? "ROTA";
   // No <html>, e não numa div: janelas e avisos abrem fora da área do conteúdo.
   useLayoutEffect(() => {
     document.documentElement.dataset["marca"] = temaDe(empresa);

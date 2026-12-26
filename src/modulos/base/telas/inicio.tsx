@@ -5,7 +5,6 @@ import { Campo, Escolha, Vazio } from "@/components/base";
 import { Logo } from "@/components/logo";
 import { useAcesso } from "@/lib/acesso";
 import { VIA } from "@/lib/rotulos";
-import { MARCAS } from "@/marcas";
 import { atalhosDe, deptosEmOrdem, empresasDo, usaInicio } from "@/modulos/base/regras/inicio";
 import { QuadroDepto } from "@/modulos/base/telas/quadro";
 
@@ -61,34 +60,23 @@ export function Inicio() {
   return (
     <div className="mx-auto max-w-7xl">
       <header className="rounded-2xl bg-sidebar px-6 py-5 text-center text-sidebar-accent-foreground md:py-6">
-        <h1 className="text-2xl font-bold tracking-[0.18em] uppercase md:text-3xl">Ecossistema</h1>
+        <h1 className="text-2xl font-bold tracking-[0.18em] uppercase md:text-3xl">ROTA</h1>
       </header>
 
       {atalhos.length > 0 && (
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {atalhos.map((e) => {
-            const t = MARCAS[e.id];
-            return (
-              <li key={e.id} className="last:sm:max-xl:odd:col-span-2">
-                <Entrar
-                  id={e.id}
-                  aria-label={`Entrar em ${e.nome}`}
-                  data-marca={e.id}
-                  className="flex h-full flex-col items-start gap-2 rounded-xl border border-t-4 border-t-primary bg-card p-3 text-sm text-foreground transition-shadow hover:shadow-md"
-                >
-                  <Logo id={e.id} nome={e.nome} tamanho="grande" />
-                  {t && (
-                    <>
-                      <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground">
-                        {t.selo}
-                      </span>
-                      <span className="leading-snug break-words">{t.texto}</span>
-                    </>
-                  )}
-                </Entrar>
-              </li>
-            );
-          })}
+        <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-7">
+          {atalhos.map((e) => (
+            <li key={e.id}>
+              <Entrar
+                id={e.id}
+                aria-label={`Entrar em ${e.nome}`}
+                data-marca={e.id}
+                className="flex h-full min-w-0 items-center justify-center rounded-xl border border-t-4 border-t-primary bg-card p-2 text-sm text-foreground transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+              >
+                <Logo id={e.id} nome={e.nome} tamanho="grande" />
+              </Entrar>
+            </li>
+          ))}
         </ul>
       )}
 
