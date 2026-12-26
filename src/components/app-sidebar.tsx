@@ -90,7 +90,7 @@ export function AppSidebar() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const atual = empresaDoCaminho(path, empresas);
   const empresaAtual = empresas.find((e) => e.id === atual);
-  const nome = empresaAtual?.nome ?? "Ecossistema";
+  const nome = empresaAtual?.nome ?? "ROTA";
   const meus = perfis(VIA);
   const temInicio = usaInicio(acesso);
 
@@ -104,7 +104,7 @@ export function AppSidebar() {
   );
   const ordenadas = [...empresas].sort(porOrdemDoGrupo);
   const opcoesTroca = [
-    ...(temInicio ? [{ v: GRUPO, l: "Ecossistema" }] : []),
+    ...(temInicio ? [{ v: GRUPO, l: "ROTA" }] : []),
     ...ordenadas.map((e) => ({ v: e.id, l: e.nome })),
   ];
   const cargosRodape =

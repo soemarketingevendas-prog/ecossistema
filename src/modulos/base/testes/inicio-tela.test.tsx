@@ -443,4 +443,42 @@ describe("tela inicial por cargo", () => {
     expect(texto()).not.toContain("Lead Geral");
     expect(texto()).not.toContain("Lead SOE");
   });
+
+  it("super vê as sete empresas do grupo na ordem e só com a logo", async () => {
+    await abrir([
+      linha("elevare", "Elevare", "super"),
+      linha("viagemads", "ViagemAds", "super"),
+      linha("soe", "SOE", "super"),
+      linha("elevauto", "Elevauto", "super"),
+      linha("via-direta", "Via Direta", "super"),
+      linha("studio-ufo", "Studio UFO", "super"),
+      linha("soe-sales", "SOE Sales", "super"),
+    ]);
+
+    expect(document.querySelector("h1")?.textContent).toBe("ROTA");
+
+    const links = [...document.querySelectorAll("ul a")];
+    expect(links).toHaveLength(7);
+    expect(links.map((a) => a.getAttribute("data-marca"))).toEqual([
+      "via-direta",
+      "soe",
+      "soe-sales",
+      "studio-ufo",
+      "viagemads",
+      "elevauto",
+      "elevare",
+    ]);
+    expect(links.map((a) => a.getAttribute("aria-label"))).toEqual([
+      "Entrar em Via Direta",
+      "Entrar em SOE",
+      "Entrar em SOE Sales",
+      "Entrar em Studio UFO",
+      "Entrar em ViagemAds",
+      "Entrar em Elevauto",
+      "Entrar em Elevare",
+    ]);
+    for (const link of links) {
+      expect(link.textContent?.trim()).toBe("");
+    }
+  });
 });

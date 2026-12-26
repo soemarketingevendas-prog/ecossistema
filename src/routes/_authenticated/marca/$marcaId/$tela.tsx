@@ -15,7 +15,7 @@ import { Tarefas } from "@/modulos/crm/telas/empresa/tarefas";
 export const Route = createFileRoute("/_authenticated/marca/$marcaId/$tela")({
   validateSearch: (s: Record<string, unknown>): { conversa?: string } =>
     typeof s["conversa"] === "string" ? { conversa: s["conversa"] } : {},
-  head: () => ({ meta: [{ title: "CRM — Ecossistema" }] }),
+  head: () => ({ meta: [{ title: "CRM — ROTA" }] }),
   component: Tela,
 });
 
