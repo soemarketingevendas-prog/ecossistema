@@ -1,4 +1,9 @@
-import type { ChavesCanal, SituacaoMensagem, TipoMensagem } from "./contrato.ts";
+import {
+  type ChavesCanal,
+  ErroWhatsapp,
+  type SituacaoMensagem,
+  type TipoMensagem,
+} from "./contrato.ts";
 import type { Armazem } from "./servico.ts";
 
 // Liga as regras ao banco por uma porta só: a função `servidor_whatsapp`.
@@ -155,9 +160,24 @@ export function criarArmazemBanco(
       >("reservar", { p_mensagem: mensagemId });
       const linha = linhas?.[0];
       if (!linha) return null;
-      const link = linha.arquivo
-        ? await ok(banco.storage.from(BALDE).createSignedUrl(linha.arquivo, LINK_VALE_SEGUNDOS))
-        : null;
+      let link: { signedUrl: string } | null = null;
+      if (linha.arquivo) {
+        try {
+          link = await ok(
+            banco.storage.from(BALDE).createSignedUrl(linha.arquivo, LINK_VALE_SEGUNDOS),
+          );
+        } catch {
+          // Nada saiu ainda: solta a reserva, senão a mensagem fica presa na fila.
+          const erro = "O arquivo não está disponível. Tente de novo ou anexe outra vez.";
+          await chamar("concluir", {
+            p_mensagem: mensagemId,
+            p_situacao: "na_fila",
+            p_erro: erro,
+            p_liberar: true,
+          });
+          throw new ErroWhatsapp("sem_arquivo", erro);
+        }
+      }
       return {
         canalId: linha.canal_id,
         mensagem: {
