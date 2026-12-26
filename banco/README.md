@@ -34,7 +34,7 @@ e para a `producao`. Sem ela, a montagem usa a demonstração.
 ## Banco de produção
 
 Projeto `rota-producao` (São Paulo), usado só pela branch `producao`. Recebeu os arquivos 01, 02, 03, 05, 06,
-07, 08 e 10 em 26/12/2026. Os fictícios (04, 09 e 11) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
+07, 08, 10 e 15 em 26/12/2026. Os fictícios (04, 09 e 11) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
 primeiro no banco de teste e depois aqui, antes de publicar a tela que precisa dele.
 
 `node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.

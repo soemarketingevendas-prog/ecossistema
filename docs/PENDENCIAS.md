@@ -25,7 +25,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 
 | Item | Situação | O que falta |
 | --- | --- | --- |
-| Sete empresas, cada uma com cor e logo | Parcial | Rodar o `15` nos bancos; logos originais da ElevAuto e da Elevare |
+| Sete empresas, cada uma com cor e logo | Parcial | Logos originais da ElevAuto e da Elevare |
 | Cargos e permissões | Parcial | Provado no banco de teste (`banco/07` a `09`): cargos novos, prazo do consultor, leads, aulas, repasses e dados do instrutor. Falta provar ali reuniões e tarefas do gestor comercial, e abrir as telas de tráfego, estrategista e consultor |
 | Pipeline com motivo de perda | Pronto | |
 | Página inicial com números por cargo | Parcial | No banco de teste desde 25/12/2026 (`banco/10` e `11`), com a conferência passando. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas; as 16 etapas, da ficha de implantação |
