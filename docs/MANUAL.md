@@ -32,6 +32,18 @@ isso e também confere o contraste. As colunas de cor que existem no banco não 
 Os módulos ligados vêm do banco (`minhas_empresas()`), e o menu segue `temModulo()` e `pode()`.
 Isso só esconde menus: quem protege os dados é o banco.
 
+## Grupo e empresa (0.11.0)
+
+Só o endereço diz de que empresa é a tela (`empresaDoCaminho`, em `src/modulos/base/regras/navegacao.ts`):
+`/inicio`, `/acessos` e `/registros` são do grupo; `/marca/<empresa>/...` é da empresa; o resto é Via Direta.
+
+- Menu do grupo: Início, Acessos e cargos, Registros.
+- Dentro da empresa: Acessos e Registros em `/marca/<empresa>/acessos` e `/registros`, só com os dados dela.
+  A tela de Acessos da empresa só libera para ela e não oferece cargos de grupo; cargos são criados só no grupo.
+- O seletor lista as empresas do grupo. Clientes só aparecem dentro da empresa dona (mesma marca).
+  A volta ao grupo é o link "← ROTA".
+- Quem pode ver Indicadores (antes Relatórios) cai neles ao entrar na empresa.
+
 ## Página inicial (0.8.0)
 
 Toda a equipe do grupo entra em **Início**. Os números aparecem por departamento, conforme o cargo, e
@@ -147,6 +159,12 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.11.0 (26/12/2026)
+
+- Grupo e empresa separados: Acessos e Registros existem dentro de cada empresa e não trocam mais de empresa.
+- Seletor sem "ROTA" e sem clientes fora da empresa dona; link "← ROTA" para voltar ao grupo.
+- Relatórios passa a se chamar Indicadores e é a primeira tela da empresa. Sem mudança no banco.
 
 ## 0.10.0 (26/12/2026)
 
