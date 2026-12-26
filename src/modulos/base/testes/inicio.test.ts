@@ -119,6 +119,16 @@ describe("quem vê o quê", () => {
     expect(soTotais("marketing", "soe", acesso(["soe", "financeiro"]))).toBe(false);
   });
 
+  it("consultor que também vende continua com os próprios números", () => {
+    for (const setores of [[], ["marketing"], ["comercial"]] as Setor[][]) {
+      const a = acesso(["soe", "consultor", "propria", setores], ["soe", "comercial"]);
+      expect(soTotais("comercial", "soe", a)).toBe(false);
+      expect(semDinheiro("soe", a)).toBe(false);
+      expect(soMeu("soe", a)).toBe(true);
+      expect(soTotais("marketing", "soe", a)).toBe(setores.includes("marketing"));
+    }
+  });
+
   it("cliente fica sem contato com 30 dias", () => {
     const c = (ultimo_contato: string) => ({
       id: "c",

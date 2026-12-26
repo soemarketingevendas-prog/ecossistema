@@ -54,7 +54,9 @@ consultor. O [desenho](superpowers/specs/2026-12-25-cargos-e-setores-design.md) 
 - **Direção:** sócio e financeiro podem tudo o que o diretor pode, nas empresas do grupo em que foram
   cadastrados. Só o diretor do grupo cadastra ou desativa diretor, sócio, financeiro e implantador.
 - **Supervisor de setor:** vê o que os cargos do setor veem e cuida das tarefas e reuniões da equipe.
-- **CS:** vê quem já comprou, com contato e datas, sem valores. Não vê leads.
+  Antes de desativar alguém da equipe, passe as tarefas da pessoa: depois, só a direção as vê.
+- **CS:** vê quem já comprou, com contato e datas, sem valores. Não vê leads, nem tarefa
+  ligada a um lead.
 - **Social media, tráfego e treinador:** agenda e tarefas próprias.
 - **Consultor externo:** só totais dos departamentos escolhidos, sem faturamento e com data para acabar.
 

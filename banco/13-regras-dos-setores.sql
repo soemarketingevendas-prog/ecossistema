@@ -39,6 +39,17 @@ drop policy admin_muda on public.acessos;
 create policy admin_inclui on public.acessos for insert to authenticated with check (public.libera_acesso(empresa_id,perfil,email));
 create policy admin_muda on public.acessos for update to authenticated using (public.libera_acesso(empresa_id,perfil,email)) with check (public.libera_acesso(empresa_id,perfil,email));
 
+-- Sócio e financeiro do grupo liberam e encerram o suporte como o diretor. Não usa pode(): o super não libera o próprio alcance.
+create or replace function public.liberar_suporte(p_pedido uuid, p_horas int default 24) returns timestamptz language plpgsql security definer set search_path='' as $$ declare s public.acessos_suporte; begin
+  select * into s from public.acessos_suporte where id=p_pedido for update;
+  if s.id is null or not exists(select 1 from public.acessos where email=public.meu_email() and ativo and (perfil='admin' or (perfil in ('socio','financeiro') and exists(select 1 from public.empresas where id=s.empresa_id and tipo='propria'))) and empresa_id=s.empresa_id) or s.pedido_por=public.meu_email() then raise exception 'Só o administrador da empresa libera'; end if;
+  if s.liberado_em is not null then raise exception 'Este pedido já foi liberado'; end if;
+  if p_horas is null or p_horas not between 1 and 72 then raise exception 'Escolha de 1 a 72 horas'; end if;
+  update public.acessos_suporte set liberado_por=public.meu_email(), liberado_em=now(), vale_ate=now()+make_interval(hours=>p_horas) where id=s.id returning vale_ate into s.vale_ate; return s.vale_ate; end $$;
+create or replace function public.encerrar_suporte(p_pedido uuid) returns void language plpgsql security definer set search_path='' as $$ begin
+  update public.acessos_suporte s set vale_ate=now() where id=p_pedido and vale_ate>now() and (s.pedido_por=public.meu_email() or exists(select 1 from public.acessos where email=public.meu_email() and ativo and (perfil='admin' or (perfil in ('socio','financeiro') and exists(select 1 from public.empresas where id=s.empresa_id and tipo='propria'))) and empresa_id=s.empresa_id));
+  if not found then raise exception 'Nenhum acesso aberto para encerrar'; end if; end $$;
+
 -- Só cuido de quem está inteiro nos meus setores: ninguém da direção nem quem também tem cargo em outra área.
 create function public.supervisiona(p_empresa text, p_email text) returns boolean language sql stable security definer set search_path='' as $$
   select exists(select 1 from public.acessos s join public.empresas e on e.id=s.empresa_id and e.ativa and e.tipo='propria'
@@ -112,5 +123,7 @@ declare tudo boolean := public.pode_mod(p_empresa,'crm','estrategista'); marketi
 
 do $$ declare f text; begin foreach f in array array['cargos_dos(text[])','minhas_empresas()','libera_acesso(text,public.perfil,text)','supervisiona(text,text)','compras_da(text)','e_cliente(text,uuid)','cuida_do_setor(text,text,uuid)','equipe_do_setor(text)','clientes_da_empresa(text)'] loop
   execute format('revoke all on function public.%s from public, anon, authenticated',f); execute format('grant execute on function public.%s to authenticated',f); end loop; end $$;
+-- A função foi recriada: volta com a mesma permissão que o 01 deu.
+do $$ begin if exists(select 1 from pg_roles where rolname='service_role') then execute 'grant execute on function public.minhas_empresas() to service_role'; end if; end $$;
 -- Ajudantes de dentro: leem sem conferir quem pergunta.
 revoke execute on function public.compras_da(text) from authenticated;

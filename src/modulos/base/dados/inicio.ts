@@ -797,7 +797,7 @@ export async function lerQuadro(
   const fora = todas.filter((e) => !ligada(depto, e)).map((e) => e.nome);
   let q: Conteudo;
   if (depto === "comercial" || depto === "marketing") {
-    const doMarketing = empresas.filter((e) => a.pode(e.id, "trafego", "social_media"));
+    const doMarketing = empresas.filter((e) => a.pode(e.id, "admin", "trafego", "social_media"));
     const [partes, tarefas] = await Promise.all([
       Promise.all(empresas.map((e) => lerVendas(depto, e, a, p))),
       depto === "marketing" && doMarketing.length

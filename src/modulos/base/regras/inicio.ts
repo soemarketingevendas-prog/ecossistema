@@ -171,7 +171,9 @@ export function soTotais(depto: Depto, empresa: string, a: Acesso): boolean {
   const meus = a.perfis(empresa);
   return (
     meus.includes("estrategista") ||
-    meus.includes("consultor") ||
+    // Quem também vende continua com os próprios números no Comercial.
+    (a.setores(empresa, "consultor").includes(depto as Setor) &&
+      !(depto === "comercial" && meus.includes("comercial"))) ||
     (depto === "marketing" && a.pode(empresa, "trafego", "social_media"))
   );
 }
@@ -179,7 +181,7 @@ export function soTotais(depto: Depto, empresa: string, a: Acesso): boolean {
 /** O consultor recebe as contagens sem valores. */
 export const semDinheiro = (empresa: string, a: Acesso) =>
   a.perfis(empresa).includes("consultor") &&
-  !a.pode(empresa, "admin", "gestor_comercial", "estrategista");
+  !a.pode(empresa, "admin", "gestor_comercial", "estrategista", "comercial");
 
 /** O executivo comercial vê só o que está no nome dele. */
 export function soMeu(empresa: string, a: Acesso): boolean {

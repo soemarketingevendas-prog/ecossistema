@@ -459,6 +459,9 @@ describe("leitura dos números", () => {
       expect((await ler("marketing", a)).numeros.map((n) => n.id)).not.toContain("tarefas");
     for (const p of ["social_media", "trafego"] as const)
       expect(numero(await ler("marketing", doSetor(p)), "tarefas").valor, p).toBe("1");
+    banco.funcoes = { equipe_do_setor: [{ email: EU, setor: "marketing" }] };
+    for (const p of ["admin", "socio", "financeiro"] as const)
+      expect(numero(await ler("marketing", doSetor(p)), "tarefas").valor, p).toBe("1");
   });
 
   it("erro do banco chega à tela", async () => {
