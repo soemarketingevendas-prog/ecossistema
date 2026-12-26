@@ -110,7 +110,12 @@ describe("navegação entre grupo e empresa", () => {
     expect(destinosDoAcesso({ ...base, doGrupo: true })).toEqual([null]);
     expect(destinosDoAcesso({ ...base, doGrupo: false })).toEqual(["soe-sales"]);
     expect(
-      destinosDoAcesso({ doGrupo: false, precisaVinculo: true, empresa: "via-direta", selecionadas: [] }),
+      destinosDoAcesso({
+        doGrupo: false,
+        precisaVinculo: true,
+        empresa: "via-direta",
+        selecionadas: [],
+      }),
     ).toEqual(["via-direta"]);
   });
 

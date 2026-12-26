@@ -77,7 +77,7 @@ function Conteudo() {
   const { state, isMobile } = useSidebar();
   const { empresas } = useAcesso();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const empresa = empresaDoCaminho(path, empresas);
+  const empresa = empresaDoCaminho(path);
   const nome = empresas.find((e) => e.id === empresa)?.nome ?? "ROTA";
   // No <html>, e não numa div: janelas e avisos abrem fora da área do conteúdo.
   useLayoutEffect(() => {

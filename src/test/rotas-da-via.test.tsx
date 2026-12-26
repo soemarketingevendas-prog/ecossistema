@@ -68,3 +68,17 @@ it("treinador não abre os clientes da SOE", () => {
 it("consultor na Via Direta vê o aviso de acesso liberado", () => {
   expect(ver(<Painel />, "consultor")).toContain("Seu acesso está liberado");
 });
+
+it("Acessos e Registros da Via Direta abrem só para quem pode", () => {
+  expect(abrir("admin", "acessos")).toBe("abriu a tela");
+  expect(abrir("admin", "registros")).toBe("abriu a tela");
+  expect(abrir("gestor_crm", "registros")).toBe("abriu a tela");
+  expect(abrir("gestor_crm", "acessos")).toBe("foi para /painel");
+  expect(abrir("comercial", "acessos")).toBe("foi para /painel");
+});
+
+it("endereço de Acessos de empresa cliente dá sem permissão", () => {
+  vi.spyOn(RotaTela, "useParams").mockReturnValue({ marcaId: "soe", tela: "acessos" } as never);
+  const Tela = RotaTela.options.component as () => ReactNode;
+  expect(ver(<Tela />, "comercial", "soe")).toContain("não tem acesso");
+});
