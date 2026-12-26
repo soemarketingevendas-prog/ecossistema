@@ -80,6 +80,8 @@ export interface Empresa {
   nome: string;
   tipo: string;
   modulos: string[];
+  /** Id da marca dona. Cliente da SOE Sales tem a marca soe-sales. */
+  marca: string | null;
 }
 
 export interface Acesso {
@@ -135,7 +137,13 @@ export function montarAcesso(email: string, linhas: LinhaAcesso[]): Acesso {
     ...new Map(
       linhas.map((l) => [
         l.empresa_id,
-        { id: l.empresa_id, nome: l.nome, tipo: l.tipo, modulos: l.modulos },
+        {
+          id: l.empresa_id,
+          nome: l.nome,
+          tipo: l.tipo,
+          modulos: l.modulos,
+          marca: (l.marca as { id?: string } | null)?.id ?? null,
+        },
       ]),
     ).values(),
   ];

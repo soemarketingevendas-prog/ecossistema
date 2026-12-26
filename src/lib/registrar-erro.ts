@@ -9,7 +9,7 @@ export type TipoDeErro = "tela" | "leitura" | "gravacao";
 const TELAS: [RegExp, Setor][] = [
   [/^\/(vendas|repasses)/, "financeiro"],
   [/^\/(aulas|instrutores|agenda|encontrar-instrutor|minhas-aulas)/, "operacao"],
-  [/^\/(acessos|registros)|\/conexoes/, "tecnologia"],
+  [/^(\/marca\/[^/]+)?\/(acessos|registros)|\/conexoes/, "tecnologia"],
   [/\/(inbox|ligacoes)/, "atendimento"],
   [/\/clientes/, "sucesso"],
   [/^\/funil|\/(pipeline|contatos|agenda|tarefas|relatorios)/, "comercial"],

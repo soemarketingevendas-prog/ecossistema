@@ -7,6 +7,13 @@ const DE_SETOR: Perfil[] = ["cs", "social_media", "trafego", "treinador", "gesto
 
 /** Telas do CRM em /marca/<empresa>/<tela>. Valem para toda empresa com o módulo ligado. */
 const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[] = [
+  // Primeiro: quem pode ver cai nos indicadores ao entrar na empresa.
+  {
+    tela: "relatorios",
+    rotulo: "Indicadores",
+    modulo: "crm",
+    perfis: ["admin", "gestor_comercial"],
+  },
   { tela: "pipeline", rotulo: "Pipeline", modulo: "crm", perfis: VENDAS },
   { tela: "inbox", rotulo: "Inbox", modulo: "conversas", perfis: EQUIPE },
   { tela: "ligacoes", rotulo: "Ligações", modulo: "conversas", perfis: EQUIPE },
@@ -14,12 +21,6 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
   { tela: "clientes", rotulo: "Clientes", modulo: "crm", perfis: ["admin", "cs"] },
   { tela: "agenda", rotulo: "Agenda", modulo: "crm", perfis: [...VENDAS, ...DE_SETOR] },
   { tela: "tarefas", rotulo: "Tarefas", modulo: "crm", perfis: [...EQUIPE, ...DE_SETOR] },
-  {
-    tela: "relatorios",
-    rotulo: "Relatórios",
-    modulo: "crm",
-    perfis: ["admin", "gestor_comercial"],
-  },
   { tela: "conexoes", rotulo: "Conexões", modulo: "conversas", perfis: ["admin", "gestor_crm"] },
 ];
 
