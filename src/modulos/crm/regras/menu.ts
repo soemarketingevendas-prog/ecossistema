@@ -3,7 +3,7 @@ import { VIA } from "@/lib/rotulos";
 
 const VENDAS: Perfil[] = ["admin", "comercial", "suporte"];
 const EQUIPE: Perfil[] = [...VENDAS, "financeiro"];
-const DE_SETOR: Perfil[] = ["cs", "social_media", "trafego", "treinador"];
+const DE_SETOR: Perfil[] = ["cs", "social_media", "trafego", "treinador", "gestor_crm"];
 
 /** Telas do CRM em /marca/<empresa>/<tela>. Valem para toda empresa com o módulo ligado. */
 const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[] = [
@@ -20,16 +20,16 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
     modulo: "crm",
     perfis: ["admin", "gestor_comercial"],
   },
-  { tela: "conexoes", rotulo: "Conexões", modulo: "conversas", perfis: ["admin"] },
+  { tela: "conexoes", rotulo: "Conexões", modulo: "conversas", perfis: ["admin", "gestor_crm"] },
 ];
 
-export function telasDa(empresa: string, { pode, temModulo }: Acesso) {
-  return TELAS.filter((t) => temModulo(empresa, t.modulo) && pode(empresa, ...t.perfis));
+export function telasDa(empresa: string, { ve, temModulo }: Acesso) {
+  return TELAS.filter((t) => temModulo(empresa, t.modulo) && ve(empresa, ...t.perfis));
 }
 
 /** A Via Direta tem menu próprio. Do CRM, só estas, e só para os cargos de setor e a direção. */
 export const telasDaVia = (a: Acesso) =>
-  a.pode(VIA, "admin", ...DE_SETOR)
+  a.ve(VIA, "admin", ...DE_SETOR)
     ? telasDa(VIA, a)
         .filter((t) => ["clientes", "agenda", "tarefas"].includes(t.tela))
         // "Agenda" já é a dos instrutores.

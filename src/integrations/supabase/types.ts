@@ -1,10 +1,4 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -17,8 +11,10 @@ export type Database = {
       acessos: {
         Row: {
           ativo: boolean;
+          cargo_id: string | null;
           contato_id: string | null;
           criado_em: string;
+          departamentos: NonNullable<Json>;
           email: string;
           empresa_id: string | null;
           id: string;
@@ -30,8 +26,10 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           ativo?: boolean;
+          cargo_id?: string | null;
           contato_id?: string | null;
           criado_em?: string;
+          departamentos?: NonNullable<Json>;
           email: string;
           empresa_id?: string | null;
           id?: string;
@@ -42,8 +40,10 @@ export type Database = {
         };
         Update: {
           ativo?: boolean;
+          cargo_id?: string | null;
           contato_id?: string | null;
           criado_em?: string;
+          departamentos?: NonNullable<Json>;
           email?: string;
           empresa_id?: string | null;
           id?: string;
@@ -53,6 +53,13 @@ export type Database = {
           vale_ate?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "acessos_cargo_id_fkey";
+            columns: ["cargo_id"];
+            isOneToOne: false;
+            referencedRelation: "cargos";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "acessos_contato_id_fkey";
             columns: ["contato_id"];
@@ -521,6 +528,37 @@ export type Database = {
           },
         ];
       };
+      cargos: {
+        Row: {
+          area: string;
+          ativo: boolean;
+          criado_em: string;
+          departamentos: NonNullable<Json>;
+          id: string;
+          nivel: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          area: string;
+          ativo?: boolean;
+          criado_em?: string;
+          departamentos: NonNullable<Json>;
+          id?: string;
+          nivel: string;
+          nome: string;
+        };
+        Update: {
+          area?: string;
+          ativo?: boolean;
+          criado_em?: string;
+          departamentos?: NonNullable<Json>;
+          id?: string;
+          nivel?: string;
+          nome?: string;
+        };
+        Relationships: [];
+      };
       contas_servidor: {
         Row: {
           ativa: boolean;
@@ -859,6 +897,54 @@ export type Database = {
             columns: ["marca_id"];
             isOneToOne: false;
             referencedRelation: "marcas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      erros: {
+        Row: {
+          autor: string;
+          codigo: string | null;
+          criado_em: string;
+          departamento: string | null;
+          empresa_id: string | null;
+          id: number;
+          mensagem: string;
+          tela: string;
+          tipo: string;
+          versao: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor: string;
+          codigo?: string | null;
+          criado_em?: string;
+          departamento?: string | null;
+          empresa_id?: string | null;
+          id?: never;
+          mensagem: string;
+          tela: string;
+          tipo: string;
+          versao?: string | null;
+        };
+        Update: {
+          autor?: string;
+          codigo?: string | null;
+          criado_em?: string;
+          departamento?: string | null;
+          empresa_id?: string | null;
+          id?: never;
+          mensagem?: string;
+          tela?: string;
+          tipo?: string;
+          versao?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "erros_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
             referencedColumns: ["id"];
           },
         ];
@@ -2558,6 +2644,14 @@ export type Database = {
           inicio: string;
         }[];
       };
+      area_do: {
+        Args: {
+          p_cargo: string;
+          p_perfil: Database["public"]["Enums"]["perfil"];
+          p_setores: string[];
+        };
+        Returns: string[];
+      };
       assumir_conversa: { Args: { p_conversa: string }; Returns: undefined };
       avancar_repasse: {
         Args: { p_comprovante?: string; p_repasse: string };
@@ -2653,6 +2747,7 @@ export type Database = {
         Args: { p_cobranca?: string; p_pacote: string };
         Returns: undefined;
       };
+      coordena: { Args: { p_empresa: string }; Returns: string[] };
       criar_empresa_cliente: {
         Args: {
           p_admin_email: string;
@@ -2671,6 +2766,8 @@ export type Database = {
         Args: { p_contato: string; p_empresa: string; p_responsavel: string };
         Returns: boolean;
       };
+      departamentos_validos: { Args: { p: Json }; Returns: boolean };
+      dirige: { Args: { p_empresa: string }; Returns: boolean };
       e_cliente: {
         Args: { p_contato: string; p_empresa: string };
         Returns: boolean;
@@ -2751,9 +2848,13 @@ export type Database = {
       minhas_empresas: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          area: string;
+          cargo: string;
+          departamentos: Json;
           empresa_id: string;
           marca: Json;
           modulos: string[];
+          nivel: string;
           nome: string;
           perfil: Database["public"]["Enums"]["perfil"];
           setores: string[];
@@ -2782,6 +2883,10 @@ export type Database = {
         Returns: string;
       };
       pendencias_instrutor: { Args: { p: string }; Returns: string[] };
+      perfis_liberados: {
+        Args: { p_cargo: string; p_departamentos: Json; p_ver: boolean };
+        Returns: Database["public"]["Enums"]["perfil"][];
+      };
       pode: {
         Args: {
           p_empresa: string;
@@ -2814,6 +2919,18 @@ export type Database = {
         Returns: string;
       };
       proximo_livre: { Args: { p_instrutor: string }; Returns: string };
+      registrar_erro: {
+        Args: {
+          p_codigo?: string;
+          p_departamento: string;
+          p_empresa: string;
+          p_mensagem: string;
+          p_tela: string;
+          p_tipo: string;
+          p_versao?: string;
+        };
+        Returns: undefined;
+      };
       registrar_ocorrencia: {
         Args: { p_aula: string; p_motivo: string; p_status: string };
         Returns: undefined;
@@ -2839,6 +2956,7 @@ export type Database = {
         };
         Returns: string;
       };
+      sem_dados: { Args: { p: string }; Returns: string };
       servidor_whatsapp: { Args: { p: Json; p_acao: string }; Returns: Json };
       sou_da_empresa: { Args: { p_empresa: string }; Returns: boolean };
       sou_equipe: { Args: { p_empresa: string }; Returns: boolean };
@@ -2985,7 +3103,8 @@ export type Database = {
         | "supervisor"
         | "cs"
         | "social_media"
-        | "treinador";
+        | "treinador"
+        | "personalizado";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2995,10 +3114,7 @@ export type Database = {
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<
-  keyof Database,
-  "public"
->];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
@@ -3019,10 +3135,8 @@ export type Tables<
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R
@@ -3095,8 +3209,7 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
@@ -3131,6 +3244,7 @@ export const Constants = {
         "cs",
         "social_media",
         "treinador",
+        "personalizado",
       ],
     },
   },

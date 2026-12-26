@@ -28,17 +28,19 @@ const DO_CARGO: Partial<Record<Perfil, Depto[]>> = {
   gestor_comercial: ["comercial", "operacao"],
   comercial: ["comercial"],
   socio: DO_DIRETOR,
-  financeiro: DO_DIRETOR,
+  financeiro: ["financeiro"],
   suporte: DO_SUPORTE,
   cs: ["sucesso"],
   social_media: ["marketing"],
   treinador: ["treinamento"],
   trafego: ["marketing"],
   estrategista: ["comercial", "marketing"],
-  gestor_crm: ["implantacao"],
+  gestor_crm: DEPTOS,
 };
 
-const doSetor = (s: Setor): Depto[] => (s === "atendimento" ? DO_SUPORTE : [s]);
+// Operação e Atendimento abrem as mesmas telas. Tecnologia configura e não tem números no Início.
+const doSetor = (s: Setor): Depto[] =>
+  s === "tecnologia" ? [] : s === "atendimento" || s === "operacao" ? DO_SUPORTE : [s];
 
 export interface Item {
   titulo: string;
@@ -114,7 +116,8 @@ export function deptosNa(empresa: string, a: Acesso): Depto[] {
   const meus = [
     ...a.perfis(empresa).flatMap((p) => DO_CARGO[p] ?? []),
     ...a.setores(empresa, "supervisor").flatMap(doSetor),
-    ...a.setores(empresa, "consultor"),
+    ...a.setores(empresa, "consultor").flatMap(doSetor),
+    ...a.departamentos(empresa).flatMap(doSetor),
   ];
   return DEPTOS.filter((d) => meus.includes(d));
 }
@@ -147,47 +150,43 @@ export function empresasDo(depto: Depto, a: Acesso, escolhida: string | null): E
     .sort(porOrdemDoGrupo);
 }
 
-/** Empresas do grupo em que a pessoa tem o que abrir. Instrutor, aluno e implantador ficam de fora. */
+/** Empresas do grupo em que a pessoa tem o que abrir. Instrutor e aluno ficam de fora. */
 export function atalhosDe(a: Acesso): Empresa[] {
   return a.empresas
     .filter(
       (e) =>
-        e.tipo === "propria" &&
-        a.perfis(e.id).some((p) => !["instrutor", "aluno", "gestor_crm"].includes(p)),
+        e.tipo === "propria" && a.perfis(e.id).some((p) => !["instrutor", "aluno"].includes(p)),
     )
     .sort(porOrdemDoGrupo);
 }
 
 /** Quem usa a página inicial do grupo. Os outros seguem para a própria empresa. */
-export const usaInicio = (a: Acesso) =>
-  atalhosDe(a).length > 0 || a.empresas.some((e) => a.perfis(e.id).includes("gestor_crm"));
+export const usaInicio = (a: Acesso) => atalhosDe(a).length > 0;
 
 /**
  * Tráfego, social media, estrategista e consultor recebem contagens. Só quem lê a empresa inteira usa as linhas:
  * com outro cargo junto, a conta por linha sairia menor do que a verdade.
  */
 export function soTotais(depto: Depto, empresa: string, a: Acesso): boolean {
-  if (a.pode(empresa, "admin", "gestor_comercial")) return false;
+  if (a.ve(empresa, "admin", "gestor_comercial")) return false;
   const meus = a.perfis(empresa);
   return (
     meus.includes("estrategista") ||
     // Quem também vende continua com os próprios números no Comercial.
     (a.setores(empresa, "consultor").includes(depto as Setor) &&
       !(depto === "comercial" && meus.includes("comercial"))) ||
-    (depto === "marketing" && a.pode(empresa, "trafego", "social_media"))
+    (depto === "marketing" && a.ve(empresa, "trafego", "social_media"))
   );
 }
 
 /** O consultor recebe as contagens sem valores. */
 export const semDinheiro = (empresa: string, a: Acesso) =>
   a.perfis(empresa).includes("consultor") &&
-  !a.pode(empresa, "admin", "gestor_comercial", "estrategista", "comercial");
+  !a.ve(empresa, "admin", "gestor_comercial", "estrategista", "comercial");
 
 /** O executivo comercial vê só o que está no nome dele. */
 export function soMeu(empresa: string, a: Acesso): boolean {
-  return (
-    a.pode(empresa, "comercial") && !a.pode(empresa, "admin", "gestor_comercial", "estrategista")
-  );
+  return a.ve(empresa, "comercial") && !a.ve(empresa, "admin", "gestor_comercial", "estrategista");
 }
 
 export interface ClienteDoCs {

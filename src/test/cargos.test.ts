@@ -7,6 +7,7 @@ import {
   montarAcesso,
   podeLiberar,
   type Acesso,
+  type Departamentos,
   type LinhaAcesso,
   type Perfil,
   type Setor,
@@ -57,11 +58,54 @@ describe("cargos", () => {
     for (const p of Constants.public.Enums.perfil) expect(ROTULO_PERFIL[p], p).toBeTruthy();
     expect([...agrupados].sort()).toEqual([...Constants.public.Enums.perfil].sort());
   });
-  it("sócio e financeiro podem o que o diretor pode, só no grupo", () => {
-    for (const p of ["socio", "financeiro"] as const) {
-      expect(de(p).pode(E, "admin"), p).toBe(true);
-      expect(com(p, [], "cliente").pode(E, "admin"), p).toBe(false);
-    }
+  it("sócio pode o que o diretor pode, só no grupo; financeiro, só o financeiro", () => {
+    expect(de("socio").pode(E, "admin")).toBe(true);
+    expect(com("socio", [], "cliente").pode(E, "admin")).toBe(false);
+    expect(de("financeiro").pode(E, "financeiro")).toBe(true);
+    expect(de("financeiro").ve(E, "admin")).toBe(false);
+  });
+  it("implantador mexe em tudo no grupo, sem liberar acesso, e não entra no cliente", () => {
+    const a = de("gestor_crm");
+    for (const p of ["admin", "financeiro", "comercial"] as const)
+      expect(a.pode(E, p), p).toBe(true);
+    expect(a.dirige(E)).toBe(false);
+    expect(podeLiberar(a, E, "comercial", "outro@exemplo.com")).toBe(false);
+    expect(com("gestor_crm", [], "cliente").ve(E, "admin", "comercial")).toBe(false);
+  });
+  it("departamento liberado: só ver não mexe, e nenhum dos dois dirige", () => {
+    const liberado = (departamentos: Departamentos, tipo = "propria") =>
+      montarAcesso("a@exemplo.com", [{ ...linha("treinador"), tipo, departamentos }]);
+    const v = liberado({ financeiro: "ver" });
+    expect(v.ve(E, "financeiro")).toBe(true);
+    expect(v.pode(E, "financeiro")).toBe(false);
+    expect(v.pode(E, "treinador")).toBe(true);
+    const m = liberado({ financeiro: "mexer" });
+    expect(m.pode(E, "financeiro")).toBe(true);
+    expect(m.ve(E, "admin", "comercial")).toBe(false);
+    expect(m.dirige(E)).toBe(false);
+    expect(liberado({ financeiro: "mexer" }, "cliente").ve(E, "financeiro")).toBe(false);
+  });
+  it("cargo criado: a equipe vende só a carteira dela, e o gestor vê o time", () => {
+    const criado = (nivel: string, area: Setor, departamentos: Departamentos) =>
+      montarAcesso("a@exemplo.com", [
+        { ...linha("personalizado"), cargo: "Pré-vendas", nivel, area, departamentos },
+      ]);
+    const equipe = criado("equipe", "comercial", { comercial: "mexer" });
+    expect(equipe.pode(E, "comercial")).toBe(true);
+    expect(equipe.ve(E, "gestor_comercial")).toBe(false);
+    expect(equipe.coordena(E)).toEqual([]);
+    expect(equipe.cargos(E)).toEqual(["Pré-vendas"]);
+    const gestor = criado("gestor", "comercial", { comercial: "mexer" });
+    expect(gestor.pode(E, "gestor_comercial")).toBe(true);
+    expect(gestor.coordena(E)).toEqual(["comercial"]);
+    // Fora da própria área, o departamento abre inteiro.
+    const designer = criado("equipe", "marketing", { marketing: "mexer", comercial: "ver" });
+    expect(designer.ve(E, "gestor_comercial")).toBe(true);
+    expect(designer.pode(E, "comercial")).toBe(false);
+    expect(telas(designer)).toContain("pipeline");
+  });
+  it("coordenador de tecnologia abre só as conexões e a própria agenda", () => {
+    expect(telas(com("supervisor", ["tecnologia"]))).toEqual(["agenda", "tarefas", "conexoes"]);
   });
   it("supervisor pode só os cargos dos setores dele", () => {
     const a = com("supervisor", ["sucesso"]);
@@ -79,19 +123,21 @@ describe("cargos", () => {
   });
   it("só o diretor do grupo libera a direção e o implantador", () => {
     const outro = "b@exemplo.com";
-    for (const quem of ["admin", "socio", "financeiro"] as const) {
+    for (const quem of ["admin", "socio"] as const) {
       const a = de(quem);
       expect(podeLiberar(a, E, "cs", outro), quem).toBe(true);
       expect(podeLiberar(a, E, "cs", a.email), quem).toBe(false);
       expect(podeLiberar(a, "soe", "cs", outro), quem).toBe(false);
-      for (const p of ["admin", "socio", "financeiro"] as const)
+      for (const p of ["admin", "socio"] as const)
         expect(podeLiberar(a, E, p, outro), `${quem} ${p}`).toBe(false);
+      // O diretor designa quem vê o financeiro.
+      expect(podeLiberar(a, E, "financeiro", outro), quem).toBe(true);
       expect(podeLiberar(a, null, "gestor_crm", outro), quem).toBe(false);
     }
     for (const p of ["admin", "socio", "financeiro"] as const)
       expect(podeLiberar(de("super"), E, p, outro)).toBe(true);
     expect(podeLiberar(de("super"), null, "gestor_crm", outro)).toBe(true);
-    for (const p of ["comercial", "gestor_comercial"] as const)
+    for (const p of ["comercial", "gestor_comercial", "financeiro"] as const)
       expect(podeLiberar(de(p), E, "comercial", outro)).toBe(false);
     expect(podeLiberar(com("supervisor", ["sucesso"]), E, "cs", outro)).toBe(false);
   });
@@ -108,8 +154,8 @@ describe("cargos", () => {
         (t) => t.tela,
       );
     expect(via("cs")).toEqual(["clientes", "agenda", "tarefas"]);
-    expect(via("financeiro")).toEqual(["clientes", "agenda", "tarefas"]);
     expect(via("treinador")).toEqual(["agenda", "tarefas"]);
-    for (const p of ["comercial", "suporte", "consultor"] as const) expect(via(p), p).toEqual([]);
+    for (const p of ["comercial", "suporte", "financeiro", "consultor"] as const)
+      expect(via(p), p).toEqual([]);
   });
 });

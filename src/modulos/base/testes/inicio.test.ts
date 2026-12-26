@@ -78,14 +78,14 @@ describe("quem vê o quê", () => {
       ["gestor_comercial", ["comercial", "operacao"]],
       ["comercial", ["comercial"]],
       ["socio", diretor],
-      ["financeiro", diretor],
+      ["financeiro", ["financeiro"]],
       ["cs", ["sucesso"]],
       ["social_media", ["marketing"]],
       ["treinador", ["treinamento"]],
       ["suporte", ["operacao", "atendimento"]],
       ["trafego", ["marketing"]],
       ["estrategista", ["comercial", "marketing"]],
-      ["gestor_crm", ["implantacao"]],
+      ["gestor_crm", [...diretor, "implantacao"]],
       ["consultor", []],
       ["instrutor", []],
       ["aluno", []],
@@ -116,7 +116,7 @@ describe("quem vê o quê", () => {
     expect(soTotais("marketing", "soe", acesso(["soe", "social_media"]))).toBe(true);
     const supervisor = acesso(["soe", "supervisor", "propria", ["marketing"]]);
     expect(soTotais("marketing", "soe", supervisor)).toBe(true);
-    expect(soTotais("marketing", "soe", acesso(["soe", "financeiro"]))).toBe(false);
+    expect(soTotais("marketing", "soe", acesso(["soe", "socio"]))).toBe(false);
   });
 
   it("consultor que também vende continua com os próprios números", () => {
@@ -156,8 +156,7 @@ describe("quem vê o quê", () => {
     const ids = (a: ReturnType<typeof acesso>) => atalhosDe(a).map((e) => e.id);
     expect(ids(acesso(["soe", "comercial"], ["cfc", "admin", "cliente"]))).toEqual(["soe"]);
     expect(ids(acesso(["soe", "consultor"]))).toEqual(["soe"]);
-    // O implantador vê a configuração de todas, mas não tem tela dentro delas.
-    expect(ids(acesso(["soe", "gestor_crm"]))).toEqual([]);
+    expect(ids(acesso(["soe", "gestor_crm"]))).toEqual(["soe"]);
     expect(ids(acesso(["soe", "instrutor"], ["soe-sales", "aluno"]))).toEqual([]);
   });
 

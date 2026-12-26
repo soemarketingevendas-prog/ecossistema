@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { msgErro } from "./formato";
+import { registrarErro } from "./registrar-erro";
 
 interface Resposta {
   data?: unknown;
@@ -10,6 +11,7 @@ interface Resposta {
 export function traduzirErro(e: { message: string; code?: string }): string {
   if (e.code === "23505") {
     if (e.message.includes("telefone_chave")) return "Este telefone já está em outro cadastro.";
+    if (e.message.includes("cargos_nome")) return "Já existe um cargo com este nome.";
     if (e.message.includes("acessos_email"))
       return "Este e-mail já tem esse cargo em uma das empresas escolhidas. Nada foi liberado.";
     return "Já existe um cadastro igual a este.";
@@ -28,6 +30,7 @@ export async function executar(acao: () => PromiseLike<Resposta>, ok?: string): 
   try {
     const { data, error } = await acao();
     if (error) {
+      registrarErro("gravacao", error);
       toast.error(traduzirErro(error));
       return false;
     }
@@ -38,6 +41,7 @@ export async function executar(acao: () => PromiseLike<Resposta>, ok?: string): 
     if (ok) toast.success(ok);
     return true;
   } catch (e) {
+    registrarErro("gravacao", e);
     toast.error(msgErro(e));
     return false;
   }

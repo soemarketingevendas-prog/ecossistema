@@ -32,7 +32,8 @@ export const ROTULO_PERFIL: Record<string, string> = {
   estrategista: "Estrategista",
   consultor: "Consultor externo",
   socio: "Sócio",
-  supervisor: "Supervisor de setor",
+  supervisor: "Coordenador de área",
+  personalizado: "Cargo criado",
   cs: "Sucesso do cliente (CS)",
   social_media: "Social media",
   treinador: "Treinador comercial",
@@ -46,6 +47,14 @@ export const ROTULO_SETOR: Record<string, string> = {
   sucesso: "Sucesso do cliente",
   treinamento: "Treinamento",
   atendimento: "Atendimento",
+  financeiro: "Financeiro",
+  operacao: "Operação",
+  tecnologia: "Tecnologia",
+};
+
+export const ROTULO_NIVEL: Record<string, string> = {
+  gestor: "Coordenador ou gestor",
+  equipe: "Equipe",
 };
 
 export const ROTULO_CAMBIO: Record<string, string> = {

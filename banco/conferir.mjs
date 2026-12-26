@@ -15,7 +15,7 @@ const novo = () =>
     auth: { persistSession: false },
   });
 const p = {};
-for (const perfil of [
+const contas = [
   "super",
   "admin",
   "comercial",
@@ -38,14 +38,25 @@ for (const perfil of [
   "parceiro",
   "dois_cargos",
   "financeiro.cliente",
-]) {
-  p[perfil] = novo();
-  const { error } = await p[perfil].auth.signInWithPassword({
-    email: `${perfil}@teste.example`,
-    password: env.VITE_TESTE_SENHA,
-  });
-  assert.equal(error, null, `${perfil} não entrou: ${error?.message}`);
-}
+  "designer",
+  "prevendas",
+  "projetos",
+  "ve_financeiro",
+  "mexe_financeiro",
+  "tecnologia",
+];
+// Sete por vez: rápido, sem esbarrar no limite de entradas do Supabase.
+for (let i = 0; i < contas.length; i += 7)
+  await Promise.all(
+    contas.slice(i, i + 7).map(async (perfil) => {
+      p[perfil] = novo();
+      const { error } = await p[perfil].auth.signInWithPassword({
+        email: `${perfil}@teste.example`,
+        password: env.VITE_TESTE_SENHA,
+      });
+      assert.equal(error, null, `${perfil} não entrou: ${error?.message}`);
+    }),
+  );
 const certo = async (q) => {
   const { data, error } = await q;
   assert.equal(error, null, error?.message);
@@ -57,6 +68,10 @@ const recusa = async (q, trecho) => {
   assert.match(error.message, new RegExp(trecho));
 };
 const conta = async (c, t) => (await certo(c.from(t).select("*"))).length;
+/** Só para leituras e recusas que não dependem umas das outras. */
+const cada = async (lista, f) => {
+  for (let i = 0; i < lista.length; i += 8) await Promise.all(lista.slice(i, i + 8).map(f));
+};
 const ok = (t) => console.log("ok -", t);
 
 // Quem não entrou não lê nada
@@ -95,7 +110,7 @@ await recusa(p.admin.rpc("ler_chave", { p_integracao: crypto.randomUUID() }), "p
 ok("contato, Pix e documentos só para quem precisa; chaves não saem nem para o administrador");
 
 // WhatsApp: só a conta técnica passa
-for (const perfil of Object.keys(p)) {
+await cada(Object.keys(p), async (perfil) => {
   await recusa(
     p[perfil].rpc("servidor_whatsapp", {
       p_acao: "ler_chaves",
@@ -104,7 +119,7 @@ for (const perfil of Object.keys(p)) {
     "Sem permissão",
   );
   await recusa(p[perfil].from("contas_servidor").select("*"), "permission denied");
-}
+});
 await recusa(fora.rpc("servidor_whatsapp", { p_acao: "ler_chaves", p: {} }), "permission denied");
 ok("nenhum perfil usa a porta do WhatsApp");
 
@@ -126,8 +141,9 @@ for (const [perfil, total] of Object.entries({
   admin: 2,
   comercial: 1,
   suporte: 1,
-  // Direção desde o 13
-  financeiro: 2,
+  // Desde o 17 o financeiro não é mais direção, e o implantador vê tudo no grupo
+  financeiro: 0,
+  gestor_crm: 2,
   socio: 2,
   supervisor: 0,
   cs: 0,
@@ -330,9 +346,21 @@ assert.equal(
   Number(total("vendas").valor),
   pagos.reduce((t, v) => t + v.preco_total, 0),
 );
-for (const c of Object.keys(p))
-  if (!["super", "trafego", "estrategista", "social_media", "parceiro"].includes(c))
-    await recusa(totais(p[c]), "Sem permissão");
+await cada(
+  Object.keys(p).filter(
+    (c) =>
+      ![
+        "super",
+        "gestor_crm",
+        "trafego",
+        "estrategista",
+        "social_media",
+        "parceiro",
+        "designer",
+      ].includes(c),
+  ),
+  (c) => recusa(totais(p[c]), "Sem permissão"),
+);
 await recusa(totais(p.estrategista, { p_empresa: "soe-sales" }), "Sem permissão");
 await recusa(totais(p.estrategista, { p_de: ate, p_ate: de }), "Informe o período");
 await recusa(totais(p.estrategista, { p_de: diaSP(0) }), "Use dias inteiros");
@@ -352,8 +380,17 @@ for (const nome of ["Auto Escola Exemplo", "CFC Modelo"])
   );
 assert.ok((await conta(p.gestor_crm, "canais")) > 0);
 assert.ok((await conta(p.gestor_crm, "acessos_suporte")) > 0);
-for (const t of ["contatos", "negocios", "conversas", "mensagens", "pacotes"])
-  assert.equal(await conta(p.gestor_crm, t), 0, `implantador em ${t}`);
+for (const t of ["contatos", "negocios", "pacotes", "repasses", "instrutor_pagamento"])
+  assert.equal(await conta(p.gestor_crm, t), await conta(p.super, t), `implantador em ${t}`);
+const idsCliente = (
+  await certo(p.gestor_crm.from("empresas").select("id").eq("tipo", "cliente"))
+).map((e) => e.id);
+for (const t of ["contatos", "negocios", "conversas"])
+  assert.deepEqual(
+    await certo(p.gestor_crm.from(t).select("id").in("empresa_id", idsCliente)),
+    [],
+    `implantador em ${t} de cliente`,
+  );
 // As mesmas consultas da página inicial: provam que o banco entende as ligações entre as tabelas
 const implantacao = await certo(
   p.gestor_crm
@@ -387,11 +424,11 @@ await certo(
     .order("criado_em", { referencedTable: "negocio_historico", ascending: false })
     .limit(1, { referencedTable: "negocio_historico" }),
 );
-ok("implantador vê a configuração dos clientes, sem leads, conversas nem vendas");
+ok("implantador vê tudo no grupo e, no cliente, só a configuração");
 
-// Direção: sócio e financeiro leem o que o diretor lê, só na empresa deles
+// Direção: o sócio lê o que o diretor lê, só na empresa dele. O financeiro não é mais direção
 const V = "via-direta";
-for (const c of ["socio", "financeiro"])
+for (const c of ["socio"])
   for (const t of ["contatos", "pacotes", "repasses", "acessos"])
     assert.equal(await conta(p[c], t), await conta(p.admin, t), `${c} em ${t}`);
 const cargo = (perfil, extra = {}) => ({
@@ -401,9 +438,15 @@ const cargo = (perfil, extra = {}) => ({
   ...extra,
 });
 const fecha = "row-level security";
-for (const c of ["socio", "financeiro", "admin"]) {
-  for (const x of ["admin", "socio", "financeiro"])
-    await recusa(p[c].from("acessos").insert(cargo(x)), fecha);
+assert.equal(await conta(p.financeiro, "acessos"), 1);
+await cada(
+  ["financeiro", "gestor_crm", "supervisor", "mexe_financeiro", "projetos"].flatMap((c) =>
+    ["comercial", "financeiro", "cs"].map((x) => [c, x]),
+  ),
+  ([c, x]) => recusa(p[c].from("acessos").insert(cargo(x)), fecha),
+);
+for (const c of ["socio", "admin"]) {
+  for (const x of ["admin", "socio"]) await recusa(p[c].from("acessos").insert(cargo(x)), fecha);
   await recusa(p[c].from("acessos").insert(cargo("gestor_crm", { empresa_id: null })), fecha);
   await recusa(p[c].from("acessos").insert(cargo("cs", { empresa_id: "soe" })), fecha);
   await recusa(
@@ -414,11 +457,14 @@ for (const c of ["socio", "financeiro", "admin"]) {
 await recusa(p["financeiro.cliente"].from("acessos").insert(cargo("comercial")), fecha);
 assert.equal(await conta(p["financeiro.cliente"], "acessos"), 1);
 await recusa(p.admin.from("acessos").insert(cargo("supervisor")), "setores_do_cargo");
-ok("sócio e financeiro agem como diretor; só o diretor do grupo cadastra a direção");
+ok("financeiro e implantador não liberam acesso; só o diretor do grupo cadastra a direção");
 
-for (const c of ["cs", "social_media", "treinador", "supervisor", "parceiro"])
-  for (const t of ["contatos", "negocios", "pacotes", "repasses", "aulas"])
-    assert.equal(await conta(p[c], t), 0, `${c} em ${t}`);
+await cada(
+  ["cs", "social_media", "treinador", "supervisor", "parceiro"].flatMap((c) =>
+    ["contatos", "negocios", "pacotes", "repasses", "aulas"].map((t) => [c, t]),
+  ),
+  async ([c, t]) => assert.equal(await conta(p[c], t), 0, `${c} em ${t}`),
+);
 const daCs = await certo(p.cs.rpc("clientes_da_empresa", { p_empresa: V }));
 const pagantes = new Set(
   (await certo(p.admin.from("pacotes").select("contato_id,status")))
@@ -455,6 +501,156 @@ assert.ok(!grupos(doParceiro).includes("origem"));
 assert.equal(doParceiro.find((l) => l.grupo === "vendas").valor, null);
 assert.deepEqual(grupos(await certo(totais(p.social_media))), ["leads", "origem"]);
 ok("consultor recebe só totais do que foi escolhido, sem faturamento");
+// Departamentos liberados e cargos criados
+const financas = ["repasses", "instrutor_pagamento", "pacotes"];
+for (const c of ["ve_financeiro", "mexe_financeiro", "projetos"])
+  for (const t of financas)
+    assert.equal(await conta(p[c], t), await conta(p.admin, t), `${c} em ${t}`);
+for (const t of financas) assert.equal(await conta(p.treinador, t), 0, `treinador em ${t}`);
+const [pix] = await certo(p.admin.from("instrutor_pagamento").select("*").limit(1));
+const mesmoPix = (c) =>
+  p[c]
+    .from("instrutor_pagamento")
+    .update({ chave_pix: pix.chave_pix })
+    .eq("instrutor_id", pix.instrutor_id)
+    .select("instrutor_id");
+for (const c of ["ve_financeiro", "projetos"]) {
+  assert.deepEqual(await certo(mesmoPix(c)), [], `${c} não muda Pix`);
+  await recusa(p[c].rpc("avancar_repasse", { p_repasse: renata.id }), "Sem permissão");
+  await recusa(
+    p[c].rpc("confirmar_pagamento", { p_pacote: venda.id, p_cobranca: "X" }),
+    "Sem permissão",
+  );
+}
+assert.equal((await certo(mesmoPix("mexe_financeiro"))).length, 1);
+await recusa(p.mexe_financeiro.rpc("avancar_repasse", { p_repasse: renata.id }), "sem a validação");
+ok("financeiro liberado só para ver lê tudo e não grava nada; para mexer, grava");
+
+assert.equal(await conta(p.designer, "negocios"), await conta(p.admin, "negocios"));
+assert.deepEqual(
+  await certo(
+    p.designer
+      .from("negocios")
+      .update({ responsavel: "designer@teste.example" })
+      .eq("id", lead.id)
+      .select("id"),
+  ),
+  [],
+);
+await recusa(
+  p.designer.rpc("salvar_contato", { p_empresa: V, p_nome: "Não devia entrar" }),
+  "Sem permissão",
+);
+for (const t of financas.slice(0, 2)) assert.equal(await conta(p.designer, t), 0, t);
+const daPre = await certo(p.prevendas.from("negocios").select("responsavel"));
+assert.ok(
+  daPre.every((n) => n.responsavel === null || n.responsavel === "prevendas@teste.example"),
+);
+assert.deepEqual(await donos("projetos"), ["cs"]);
+await recusa(p.projetos.from("tarefas").insert(tarefa("social_media")), fecha);
+ok("cargo criado: abre só os departamentos dele, com só ver, carteira própria e a equipe da área");
+
+assert.equal(await conta(p.tecnologia, "contatos"), 0);
+const nota = `Prova ${crypto.randomUUID().slice(0, 8)}`;
+const [etiqueta] = await certo(
+  p.tecnologia
+    .from("etiquetas")
+    .insert({ empresa_id: V, nome: nota, grupo: "Prova", cor: "#111111" })
+    .select("id"),
+);
+await certo(p.tecnologia.from("etiquetas").delete().eq("id", etiqueta.id));
+await recusa(
+  p.tecnologia
+    .from("etiquetas")
+    .insert({ empresa_id: "soe", nome: nota, grupo: "Prova", cor: "#111111" }),
+  fecha,
+);
+ok("tecnologia configura a própria empresa e não abre contatos");
+
+const cargoNovo = {
+  nome: nota,
+  nivel: "equipe",
+  area: "marketing",
+  departamentos: { marketing: "ver" },
+};
+for (const c of ["admin", "socio", "gestor_crm", "financeiro", "projetos"])
+  await recusa(p[c].from("cargos").insert(cargoNovo), fecha);
+await recusa(p.super.from("cargos").insert({ ...cargoNovo, area: "financeiro" }), "area_liberada");
+await recusa(
+  p.super.from("cargos").insert({ ...cargoNovo, departamentos: { marketing: "tudo" } }),
+  "check constraint",
+);
+assert.deepEqual(
+  await certo(
+    p.designer
+      .from("acessos")
+      .update({ departamentos: { financeiro: "mexer" } })
+      .eq("email", "designer@teste.example")
+      .select("id"),
+  ),
+  [],
+);
+await recusa(p.admin.from("acessos").insert(cargo("personalizado")), "cargo_do_perfil");
+await recusa(
+  p.admin.from("acessos").insert(cargo("instrutor", { departamentos: { financeiro: "ver" } })),
+  "check constraint",
+);
+assert.equal(await conta(p.designer, "cargos"), 0);
+ok("só o diretor do grupo cria cargo, e ninguém aumenta o próprio acesso");
+// Registros
+const avisar = (c, extra = {}) =>
+  p[c].rpc("registrar_erro", {
+    p_empresa: V,
+    p_departamento: "comercial",
+    p_tela: "/funil?lead=ana@exemplo.com",
+    p_tipo: "gravacao",
+    p_mensagem: `${nota}: ana@exemplo.com, (11) 98888-7777, 123.456.789-00: "Ana Souza"`,
+    ...extra,
+  });
+await certo(avisar("comercial"));
+await certo(avisar("comercial", { p_empresa: "soe" }));
+const lidos = (c) => certo(p[c].from("erros").select("*").like("mensagem", `${nota}%`));
+const [doErro] = (await lidos("admin")).filter((e) => e.empresa_id === V);
+assert.equal(doErro.autor, "comercial@teste.example");
+assert.equal(doErro.tela, "/funil");
+assert.doesNotMatch(doErro.mensagem, /ana@|98888|456|Souza/);
+assert.equal((await lidos("admin")).length, 1);
+// O segundo erro disse ser de uma empresa que não é da pessoa: fica sem empresa.
+for (const c of ["super", "gestor_crm"]) assert.equal((await lidos(c)).length, 2, c);
+assert.equal((await lidos("tecnologia")).length, 1);
+await cada(
+  ["comercial", "financeiro", "gestor_comercial", "designer", "instrutor", "aluno"],
+  async (c) => {
+    assert.equal(await conta(p[c], "erros"), 0, c);
+    assert.equal(await conta(p[c], "auditoria"), 0, c);
+  },
+);
+await recusa(
+  p.admin.from("erros").insert({ autor: "x", tela: "x", tipo: "tela", mensagem: "x" }),
+  "permission denied",
+);
+await recusa(
+  fora.rpc("registrar_erro", {
+    p_empresa: V,
+    p_departamento: null,
+    p_tela: "/",
+    p_tipo: "tela",
+    p_mensagem: "x",
+  }),
+  "permission denied",
+);
+const doImplantador = await certo(
+  p.gestor_crm.from("auditoria").select("empresa_id").in("empresa_id", idsCliente).limit(5),
+);
+assert.deepEqual(doImplantador, []);
+assert.ok(
+  (await certo(p.gestor_crm.from("auditoria").select("id").eq("empresa_id", V).limit(5))).length >
+    0,
+);
+ok(
+  "registros: direção e implantador leem; erro guardado sem e-mail, telefone, CPF nem valor digitado",
+);
+
 console.log(
   temAulas && perto
     ? "Tudo certo."

@@ -358,7 +358,7 @@ async function doSetor(setor: Setor, empresas: Empresa[], a: Acesso, p: Periodo)
   const partes = await Promise.all(
     empresas.map(async (e) => {
       let equipe = [a.email];
-      if (a.pode(e.id, "admin") || a.setores(e.id, "supervisor").includes(setor)) {
+      if (a.ve(e.id, "admin") || a.coordena(e.id).includes(setor)) {
         const { data, error } = await banco.rpc("equipe_do_setor", { p_empresa: e.id });
         if (error) throw error;
         equipe = (data as { email: string; setor: string }[])
@@ -797,7 +797,7 @@ export async function lerQuadro(
   const fora = todas.filter((e) => !ligada(depto, e)).map((e) => e.nome);
   let q: Conteudo;
   if (depto === "comercial" || depto === "marketing") {
-    const doMarketing = empresas.filter((e) => a.pode(e.id, "admin", "trafego", "social_media"));
+    const doMarketing = empresas.filter((e) => a.ve(e.id, "admin", "trafego", "social_media"));
     const [partes, tarefas] = await Promise.all([
       Promise.all(empresas.map((e) => lerVendas(depto, e, a, p))),
       depto === "marketing" && doMarketing.length

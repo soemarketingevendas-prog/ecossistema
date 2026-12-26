@@ -194,9 +194,9 @@ const LE_CONTATOS: Perfil[] = ["admin", "gestor_comercial", "comercial", "suport
 
 /** Quem a pessoa pode ligar a uma tarefa. null: o cargo não liga a ninguém, e o campo some. */
 export function useEscolhaDeContato(empresa: string): { id: string; nome: string }[] | null {
-  const { pode } = useAcesso();
-  const vendas = pode(empresa, ...LE_CONTATOS);
-  const soCs = pode(empresa, "cs") && !pode(empresa, "admin");
+  const { ve } = useAcesso();
+  const vendas = ve(empresa, ...LE_CONTATOS);
+  const soCs = ve(empresa, "cs") && !ve(empresa, "admin");
   const contatos = useContatosDa(empresa, vendas).data ?? [];
   const clientes = useClientesDa(empresa, soCs).data ?? [];
   if (!vendas && !soCs) return null;
@@ -225,7 +225,7 @@ export const useEtiquetasDa = (e: string) =>
   );
 
 export function useTarefasDa(e: string) {
-  const ehCs = useAcesso().pode(e, "cs");
+  const ehCs = useAcesso().ve(e, "cs");
   return useLista<Tarefa>(e, "tarefas", async () => {
     const r = await da(
       "tarefas",

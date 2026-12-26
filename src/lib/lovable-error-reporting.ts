@@ -1,3 +1,5 @@
+import { registrarErro } from "./registrar-erro";
+
 type LovableErrorOptions = {
   mechanism?: "manual" | "onerror" | "unhandledrejection" | "react_error_boundary";
   handled?: boolean;
@@ -26,6 +28,7 @@ declare global {
 
 export function reportLovableError(error: unknown, context: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
+  registrarErro("tela", error);
   window.__lovableEvents?.captureException?.(
     error,
     {

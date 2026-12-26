@@ -16,9 +16,9 @@ const REUNIAO =
 /** Reuniões, tarefas e próximos contatos. O vendedor recebe só os dele; o administrador e o gestor comercial, os de todos;
  * o supervisor, os da equipe que o banco entrega. */
 export function useAgendaDa(empresa: string) {
-  const { email, pode, perfis } = useAcesso();
-  const daCasa = pode(empresa, "admin", "gestor_comercial");
-  const supervisor = !daCasa && perfis(empresa).includes("supervisor");
+  const { email, ve, coordena } = useAcesso();
+  const daCasa = ve(empresa, "admin", "gestor_comercial");
+  const supervisor = !daCasa && coordena(empresa).length > 0;
   const veTodos = daCasa || supervisor;
   const reunioes = useQuery({
     queryKey: ["crm", empresa, "reunioes"],
@@ -30,7 +30,7 @@ export function useAgendaDa(empresa: string) {
         .order("inicio", { ascending: false })
         .limit(1000);
       if (error) throw error;
-      return comNomes(empresa, data as unknown as Reuniao[], pode(empresa, "cs"));
+      return comNomes(empresa, data as unknown as Reuniao[], ve(empresa, "cs"));
     },
   });
   const equipe = useQuery({

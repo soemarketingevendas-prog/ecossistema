@@ -16,9 +16,13 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `10-totais.sql` | Contagens para tráfego e estrategista, sem nome nem telefone |
 | `11-implantacao-ficticia.sql` | O Implantador e duas empresas clientes inventadas. Nunca rodar em banco real |
 | `12-cargos-de-setor.sql` | Sócio, supervisor, CS, social media e treinador. Rode **sozinho**, antes do `13` |
-| `13-regras-dos-setores.sql` | O que cada um deles vê, quem libera quem, e o Financeiro com poder de direção nas empresas do grupo |
+| `13-regras-dos-setores.sql` | O que cada um deles vê e quem libera quem. O poder de direção que ele dá ao Financeiro sai no `17`: não pare no meio |
 | `14-setores-ficticios.sql` | Uma pessoa inventada por cargo do `12`. Nunca rodar em banco real |
 | `15-elevauto-e-elevare.sql` | As duas empresas que faltavam no grupo, com CRM e funis. Vale para teste e produção |
+| `16-cargo-criado.sql` | O cargo criado pela direção. Rode **sozinho**, antes do `17` |
+| `17-hierarquia-e-departamentos.sql` | Cargos criados, departamentos liberados por pessoa ("só ver" ou "ver e mexer"), Implantador total no grupo e Financeiro sem poder de direção |
+| `18-hierarquia-ficticia.sql` | Pessoas e cargos inventados para o `17`. Nunca rodar em banco real |
+| `19-registros.sql` | Tabela de erros das telas e quem lê os Registros. Precisa do `17` |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
@@ -37,7 +41,7 @@ e para a `producao`. Sem ela, a montagem usa a demonstração.
 ## Banco de produção
 
 Projeto `rota-producao` (São Paulo), usado só pela branch `producao`. Recebeu os arquivos 01, 02, 03, 05, 06,
-07, 08, 10 e 15 em 26/12/2026. Os fictícios (04, 09 e 11) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
+07, 08, 10 e 15 em 26/12/2026. Os fictícios (04, 09, 11, 14 e 18) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
 primeiro no banco de teste e depois aqui, antes de publicar a tela que precisa dele.
 
 `node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.
