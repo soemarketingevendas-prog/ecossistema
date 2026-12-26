@@ -10,7 +10,7 @@ export function destinosDoAcesso(p: {
   precisaVinculo: boolean;
   empresa: string;
   selecionadas: string[];
-  fixa?: string;
+  fixa?: string | undefined;
 }): (string | null)[] {
   if (p.fixa) return [p.fixa];
   if (p.doGrupo) return [null];

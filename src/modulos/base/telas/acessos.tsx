@@ -36,6 +36,9 @@ import { dataSP, fmtData, instanteSP } from "@/lib/formato";
 import { ROTULO_PERFIL, ROTULO_SETOR, VIA, rotulo } from "@/lib/rotulos";
 import { liberarDepartamentos, useCargos, type Cargo } from "@/modulos/base/dados/cargos";
 
+import { destinosDoAcesso, linhasDaEmpresa } from "@/modulos/base/regras/acessos";
+import { veAcessosDa, veAcessosDoGrupo } from "@/modulos/base/regras/navegacao";
+
 import { SecaoCargos } from "./cargos";
 import { SeletorDepartamentos, resumoDepartamentos } from "./seletor-departamentos";
 
@@ -63,15 +66,16 @@ function jaVemDoCargo(
   return setoresDoCargo(perfil).map((s) => rotulo(ROTULO_SETOR, s));
 }
 
-export function Acessos() {
-  const { empresas, dirige } = useAcesso();
-  if (!empresas.some((e) => e.tipo === "propria" && dirige(e.id))) {
+/** Sem empresa: acessos do grupo. Com empresa: só os dela, e só libera para ela. */
+export function Acessos({ empresa }: { empresa?: string } = {}) {
+  const acesso = useAcesso();
+  if (empresa ? !veAcessosDa(empresa, acesso) : !veAcessosDoGrupo(acesso)) {
     return <SemPermissao />;
   }
-  return <Tela />;
+  return <Tela fixa={empresa} />;
 }
 
-function Tela() {
+function Tela({ fixa }: { fixa: string | undefined }) {
   const acesso = useAcesso();
   const { email: eu, empresas, dirige, souSuper } = acesso;
   const qc = useQueryClient();
@@ -103,7 +107,10 @@ function Tela() {
   });
 
   // Aqui só as empresas do grupo. As de cliente final têm administrador próprio.
-  const minhas = empresas.filter((e) => e.tipo === "propria" && dirige(e.id));
+  const minhas = empresas.filter(
+    (e) => e.tipo === "propria" && dirige(e.id) && (!fixa || e.id === fixa),
+  );
+  const lista = fixa ? linhasDaEmpresa(q.data?.acessos ?? [], fixa) : (q.data?.acessos ?? []);
   const empresaUnica = minhas.length === 1 ? (minhas[0]?.id ?? "") : "";
   const empresasIniciais = empresaUnica ? [empresaUnica] : [];
   const hoje = dataSP(new Date());
@@ -140,7 +147,7 @@ function Tela() {
   const vemDoCargoNovo = perfil !== "" ? jaVemDoCargo(perfil, cargoSelecionado, setores) : [];
   const podeCargo = (p: Perfil) =>
     DO_GRUPO.includes(p)
-      ? podeLiberar(acesso, null, p, "")
+      ? !fixa && podeLiberar(acesso, null, p, "")
       : minhas.some((m) => podeLiberar(acesso, m.id, p, ""));
   const opcoesCargo = GRUPOS_DE_CARGO.flatMap((g) =>
     g.perfis.flatMap((p) => {
@@ -175,11 +182,7 @@ function Tela() {
   async function incluir(e: FormEvent) {
     e.preventDefault();
     if (!pronto) return;
-    const destinos: (string | null)[] = doGrupo
-      ? [null]
-      : precisaVinculo
-        ? [empresa]
-        : selecionadas;
+    const destinos = destinosDoAcesso({ doGrupo, precisaVinculo, empresa, selecionadas, fixa });
     const fim = consultor ? instanteSP(valeAte, "23:59").toISOString() : null;
     const setoresOrdenados = (opcoesSetorNovo ?? []).filter((s) => setores.includes(s));
     const deptosGravar = podeDepartamentos ? departamentos : {};
@@ -287,8 +290,12 @@ function Tela() {
   return (
     <div>
       <Cabecalho
-        titulo="Acessos"
-        descricao="Só entra quem tem um e-mail confirmado liberado aqui."
+        titulo={fixa ? "Acessos" : "Acessos e cargos"}
+        descricao={
+          fixa
+            ? `Quem pode entrar em ${minhas[0]?.nome ?? fixa}. Só entra quem tem um e-mail confirmado liberado aqui.`
+            : "Só entra quem tem um e-mail confirmado liberado aqui."
+        }
       />
       <Cartao className="mb-6">
         <h2 className="mb-3 text-base font-semibold">Liberar acesso</h2>
@@ -448,16 +455,19 @@ function Tela() {
         <Carregando />
       ) : q.isError ? (
         <Falha erro={q.error} />
-      ) : q.data.acessos.length === 0 ? (
+      ) : lista.length === 0 ? (
         <Vazio>Nenhum acesso liberado ainda.</Vazio>
       ) : (
         <ul className="grid gap-2">
-          {q.data.acessos.map((a) => {
+          {lista.map((a) => {
             const ligado =
               q.data.instrutores.find((i) => i.id === a.instrutor_id)?.nome ??
               q.data.contatos.find((c) => c.id === a.contato_id)?.nome;
             const possoMudar =
-              a.email !== eu && podeLiberar(acesso, a.empresa_id, a.perfil, a.email);
+              // Na tela da empresa, quem entra em todas aparece só para leitura.
+              (!fixa || a.empresa_id !== null) &&
+              a.email !== eu &&
+              podeLiberar(acesso, a.empresa_id, a.perfil, a.email);
             const vencido = a.vale_ate !== null && new Date(a.vale_ate).getTime() < agora;
             const opcoesSetores = SETORES_DE[a.perfil];
             const setoresLinha = (a.setores ?? []) as Setor[];
@@ -648,7 +658,7 @@ function Tela() {
           })}
         </ul>
       )}
-      {souSuper && <SecaoCargos />}
+      {souSuper && !fixa && <SecaoCargos />}
     </div>
   );
 }
