@@ -5,12 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { supabase } from "@/demonstracao/banco";
 import { montarAcesso, type LinhaAcesso, type Perfil } from "@/lib/acesso";
-import { MARCAS } from "@/marcas";
 import { banco } from "@/modulos/crm/dados/empresa";
-import { idDe, paraQuemEntrou, paraVisitante } from "@/modulos/base/regras/entrada";
+import { idDe, paraQuemEntrou } from "@/modulos/base/regras/entrada";
 import { Entrada } from "@/modulos/base/telas/entrada";
 
-const navegar = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client", async () => await import("@/demonstracao/banco"));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({
@@ -20,10 +18,14 @@ vi.mock("@tanstack/react-router", () => ({
   }: {
     children: ReactNode;
     to: string;
-    params?: { marcaId: string };
-  }) => <a href={to.replace("$marcaId", params?.marcaId ?? "")}>{children}</a>,
+    params?: { marcaId: string; tela?: string };
+  }) => (
+    <a href={to.replace("$marcaId", params?.marcaId ?? "").replace("$tela", params?.tela ?? "")}>
+      {children}
+    </a>
+  ),
   Navigate: () => null,
-  useNavigate: () => navegar,
+  useNavigate: () => vi.fn(),
 }));
 
 const linha = (
@@ -58,12 +60,10 @@ async function entrar() {
   fireEvent.change(await screen.findByLabelText("E-mail"), { target: { value: " Eu@T.co " } });
   fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "x" } });
   fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
-  await waitFor(() => expect(navegar).toHaveBeenCalled());
-  return navegar.mock.calls[0]?.[0];
+  await screen.findByRole("region", { name: "Empresas" });
 }
 
 beforeEach(async () => {
-  navegar.mockReset();
   await supabase.auth.signOut();
 });
 afterEach(() => {
@@ -83,12 +83,6 @@ describe("Nomes dos documentos e ids do banco", () => {
     ["Elevalto", "elevauto"],
     ["  Clínica São José ", "clinica-sao-jose"],
   ])("%s vira %s", (nome, id) => expect(idDe(nome)).toBe(id));
-
-  it("o visitante vê todas as marcas do sistema, com nome", () => {
-    const lista = paraVisitante();
-    expect(lista.map((e) => e.id)).toEqual(Object.keys(MARCAS));
-    expect(lista.filter((e) => e.nome === e.id)).toEqual([]);
-  });
 
   it("cliente não aparece para quem tem a empresa que o atende", () => {
     const linhas = [
@@ -128,27 +122,45 @@ describe("Chave da entrada", () => {
 });
 
 describe("Tela de entrada", () => {
-  it("abre a empresa escolhida quando o banco libera", async () => {
-    liberar(linha("soe", "comercial"));
+  it("antes do login aparece só a ROTA, sem empresa nenhuma, nem pelo endereço", async () => {
     abrir("soe");
-    expect(await entrar()).toMatchObject({ to: "/marca/$marcaId", params: { marcaId: "soe" } });
+    await screen.findByLabelText("Senha");
+    expect(screen.getByRole("heading", { name: "ROTA" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Empresas" })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/SOE|Via Direta|Studio|Viagem|Elev/);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
-  it("empresa escolhida sem acesso não abre: vai para o Início", async () => {
-    liberar(linha("soe", "comercial"));
+  it("depois do login aparecem só as empresas liberadas", async () => {
+    liberar(linha("soe", "comercial"), linha("studio-ufo", "comercial"));
     abrir("soe-sales");
-    expect(await entrar()).toMatchObject({ to: "/inicio" });
+    await entrar();
+    const nomes = within(screen.getByRole("region", { name: "Empresas" })).getAllByRole("button");
+    expect(nomes.map((b) => b.getAttribute("aria-label")).sort()).toEqual(["soe", "studio-ufo"]);
+    expect(screen.queryByRole("link", { name: "Pessoas e permissões" })).toBeNull();
   });
 
-  it("a Via Direta abre no painel dela; sem escolher, vai para o Início", async () => {
-    liberar(linha("via-direta", "admin"));
-    abrir("via-direta");
-    expect(await entrar()).toMatchObject({ to: "/painel" });
-    cleanup();
-    navegar.mockReset();
-    await supabase.auth.signOut();
+  it("quem tem uma empresa só já a encontra escolhida; a Via Direta abre no painel dela", async () => {
+    liberar(linha("via-direta", "comercial"));
     abrir();
-    expect(await entrar()).toMatchObject({ to: "/inicio" });
+    await entrar();
+    expect(screen.getByRole("link", { name: "Abrir via-direta" }).getAttribute("href")).toBe(
+      "/painel",
+    );
+  });
+
+  it("quem libera acesso vai direto às permissões da empresa", async () => {
+    liberar(
+      linha("soe", "comercial", { departamentos: { acessos: "mexer" } }),
+      linha("studio-ufo", "comercial"),
+    );
+    abrir("soe");
+    await entrar();
+    expect(screen.getByRole("link", { name: "Pessoas e permissões" }).getAttribute("href")).toBe(
+      "/marca/soe/acessos",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "studio-ufo" }));
+    expect(screen.queryByRole("link", { name: "Pessoas e permissões" })).toBeNull();
   });
 
   it("senha errada avisa e não sai da tela", async () => {
@@ -161,14 +173,7 @@ describe("Tela de entrada", () => {
     const botao = screen.getByRole<HTMLButtonElement>("button", { name: "Entrar" });
     fireEvent.click(botao);
     await waitFor(() => expect(botao.disabled).toBe(false));
-    expect(navegar).not.toHaveBeenCalled();
-  });
-
-  it("o visitante não escolhe cargo nem cria empresa", async () => {
-    abrir("soe");
-    await screen.findByLabelText("Senha");
-    expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Nova empresa do grupo" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Empresas" })).toBeNull();
   });
 
   it("só o diretor do grupo vê o cadastro de empresa", async () => {

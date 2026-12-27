@@ -1,6 +1,5 @@
 import type { Acesso } from "@/lib/acesso";
 import { VIA } from "@/lib/rotulos";
-import { MARCAS } from "@/marcas";
 
 import { opcoesDeTroca } from "./navegacao";
 
@@ -24,16 +23,6 @@ export function idDe(nome: string): string {
   return APELIDOS[id] ?? id;
 }
 
-const NOMES: Record<string, string> = {
-  [VIA]: "Via Direta",
-  soe: "SOE",
-  "soe-sales": "SOE Sales",
-  "studio-ufo": "Studio UFO",
-  viagemads: "ViagemAds",
-  elevauto: "ElevAuto",
-  elevare: "Elevare",
-};
-
 export const NOME_MODULO: Record<string, string> = {
   crm: "CRM",
   conversas: "Conversas",
@@ -54,16 +43,8 @@ export interface EmpresaDaEntrada {
   doGrupo?: boolean;
 }
 
-/** Antes de entrar, o banco não responde: aparece só o que toda empresa tem de base. */
-export const paraVisitante = (): EmpresaDaEntrada[] =>
-  Object.keys(MARCAS).map((id) => ({
-    id,
-    nome: NOMES[id] ?? id,
-    modulos: id === VIA ? ["crm", "aulas"] : ["crm"],
-  }));
-
 /**
- * Depois de entrar: só as empresas do grupo liberadas para a pessoa. Cliente fica dentro da empresa que o atende,
+ * Só depois do login: as empresas do grupo liberadas para a pessoa. Cliente fica dentro da empresa que o atende,
  * e só aparece aqui para quem não tem outro caminho até ele, como a equipe do próprio cliente.
  */
 export function paraQuemEntrou(acesso: Acesso): EmpresaDaEntrada[] {

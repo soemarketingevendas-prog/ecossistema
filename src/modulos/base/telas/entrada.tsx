@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -12,19 +12,20 @@ import { Input } from "@/components/ui/input";
 import { useSair } from "@/hooks/use-sair";
 import { supabase } from "@/integrations/supabase/client";
 import { montarAcesso } from "@/lib/acesso";
-import { VIA } from "@/lib/rotulos";
 import { VERSAO } from "@/lib/versao";
 import { SEM_COR } from "@/marcas/paleta";
 import { useGravarCrm } from "@/modulos/base/dados/crms";
+import { useVerComo } from "@/modulos/base/dados/ver-como";
 import {
   NOME_MODULO,
   idDe,
   paraQuemEntrou,
-  paraVisitante,
   type EmpresaDaEntrada,
 } from "@/modulos/base/regras/entrada";
+import { veAcessosDa, veAcessosDoGrupo } from "@/modulos/base/regras/navegacao";
 import { Desativadas, EditarEmpresa } from "@/modulos/base/telas/editar-empresa";
 import { Entrar } from "@/modulos/base/telas/inicio";
+import { VerComo } from "@/modulos/base/telas/ver-como";
 
 async function minhasEmpresas() {
   const { data, error } = await supabase.rpc("minhas_empresas");
@@ -32,7 +33,7 @@ async function minhasEmpresas() {
   return data;
 }
 
-/** Entrada por empresa. A escolha muda a aparência e o destino; quem dá acesso é o banco. */
+/** Antes do login, só a ROTA. As empresas aparecem depois, e só as que o banco libera para a pessoa. */
 export function Entrada({ inicial = "" }: { inicial?: string }) {
   // undefined enquanto não se sabe; null para quem não entrou.
   const [email, setEmail] = useState<string | null>();
@@ -44,6 +45,7 @@ export function Entrada({ inicial = "" }: { inicial?: string }) {
       .catch(() => setEmail(null));
   }, []);
 
+  if (email === null) return <Login aoEntrar={setEmail} />;
   return (
     <div className="min-h-screen bg-background px-4 py-8">
       <div className="mx-auto max-w-5xl">
@@ -53,8 +55,6 @@ export function Entrada({ inicial = "" }: { inicial?: string }) {
         </header>
         {email === undefined ? (
           <Carregando />
-        ) : email === null ? (
-          <Visitante inicial={inicial} />
         ) : (
           <QuemEntrou
             email={email}
@@ -128,16 +128,7 @@ function Seletor({
   );
 }
 
-function Visitante({ inicial }: { inicial: string }) {
-  return (
-    <Seletor empresas={paraVisitante()} inicial={inicial}>
-      {(e) => <Login empresa={e} />}
-    </Seletor>
-  );
-}
-
-function Login({ empresa }: { empresa: EmpresaDaEntrada | undefined }) {
-  const navigate = useNavigate();
+function Login({ aoEntrar }: { aoEntrar: (email: string) => void }) {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -160,17 +151,7 @@ function Login({ empresa }: { empresa: EmpresaDaEntrada | undefined }) {
         );
         return;
       }
-      // Escolher a empresa não dá acesso a ela: o banco diz em quais a pessoa entra.
-      const libera = empresa && (await minhasEmpresas()).some((l) => l.empresa_id === empresa.id);
-      if (empresa && !libera) toast.info(`Seu acesso não inclui a empresa ${empresa.nome}.`);
-      if (!empresa || !libera) await navigate({ to: "/inicio", replace: true });
-      else if (empresa.id === VIA) await navigate({ to: "/painel", replace: true });
-      else
-        await navigate({
-          to: "/marca/$marcaId",
-          params: { marcaId: empresa.id },
-          replace: true,
-        });
+      aoEntrar(email.trim().toLowerCase());
     } catch {
       toast.error("Sem conexão. Tente de novo.");
     } finally {
@@ -179,48 +160,48 @@ function Login({ empresa }: { empresa: EmpresaDaEntrada | undefined }) {
   }
 
   return (
-    <>
-      <p className="mt-3 text-sm text-muted-foreground">
-        {empresa
-          ? "Os outros módulos aparecem depois de entrar, conforme o seu acesso."
-          : "Escolha uma empresa ao lado ou entre direto. É cliente? Entre direto."}
-      </p>
-      <form onSubmit={enviar} className="mt-4 grid gap-4">
-        <Campo rotulo="E-mail">
-          <Input
-            type="email"
-            autoComplete="email"
-            required
-            maxLength={255}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            aria-label="E-mail"
-          />
-        </Campo>
-        <Campo rotulo="Senha">
-          <Input
-            type="password"
-            autoComplete="current-password"
-            required
-            maxLength={72}
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            aria-label="Senha"
-          />
-        </Campo>
-        <Button type="submit" disabled={enviando}>
-          Entrar
-        </Button>
-      </form>
-      <Link to="/auth" className="mt-4 inline-block text-sm underline">
-        Criar senha ou esqueci a senha
-      </Link>
-    </>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8">
+      <h1 className="mb-6 text-3xl font-semibold tracking-tight">ROTA</h1>
+      <div className="w-full max-w-sm rounded-xl border border-t-4 border-t-primary bg-card p-6">
+        <p className="text-sm text-muted-foreground">Entre com o seu e-mail e a sua senha.</p>
+        <form onSubmit={enviar} className="mt-4 grid gap-4">
+          <Campo rotulo="E-mail">
+            <Input
+              type="email"
+              autoComplete="email"
+              required
+              maxLength={255}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              aria-label="E-mail"
+            />
+          </Campo>
+          <Campo rotulo="Senha">
+            <Input
+              type="password"
+              autoComplete="current-password"
+              required
+              maxLength={72}
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              aria-label="Senha"
+            />
+          </Campo>
+          <Button type="submit" disabled={enviando}>
+            Entrar
+          </Button>
+        </form>
+        <Link to="/auth" className="mt-4 inline-block text-sm underline">
+          Criar senha ou esqueci a senha
+        </Link>
+      </div>
+      <p className="mt-6 text-xs text-muted-foreground">{VERSAO}</p>
+    </main>
   );
 }
 
 function QuemEntrou({
-  email,
+  email: login,
   inicial,
   sair,
 }: {
@@ -230,13 +211,15 @@ function QuemEntrou({
 }) {
   const [nova, setNova] = useState(false);
   const [editar, setEditar] = useState<EmpresaDaEntrada>();
+  const nivel = useVerComo();
+  const email = nivel.data?.find((n) => n.atual)?.email ?? login;
   const q = useQuery({ queryKey: ["meu-acesso", email], queryFn: minhasEmpresas });
   const botaoSair = (
     <Button variant="outline" onClick={() => void sair()}>
       Sair
     </Button>
   );
-  if (q.isPending) return <Carregando />;
+  if (q.isPending || nivel.isLoading) return <Carregando />;
   if (q.isError || q.data.length === 0)
     return (
       <div className="grid gap-4">
@@ -251,11 +234,15 @@ function QuemEntrou({
       </div>
     );
   const acesso = montarAcesso(email, q.data);
+  const empresas = paraQuemEntrou(acesso);
   return (
     <>
+      <div className="mb-4 empty:hidden">
+        <VerComo />
+      </div>
       <Seletor
-        empresas={paraQuemEntrou(acesso)}
-        inicial={inicial}
+        empresas={empresas}
+        inicial={empresas.length === 1 ? (empresas[0]?.id ?? "") : inicial}
         acao={
           acesso.souSuper && (
             <>
@@ -280,6 +267,17 @@ function QuemEntrou({
                   <Link to="/inicio">Abrir o Início</Link>
                 )}
               </Button>
+              {(e ? veAcessosDa(e.id, acesso) : veAcessosDoGrupo(acesso)) && (
+                <Button asChild variant="outline">
+                  {e ? (
+                    <Link to="/marca/$marcaId/$tela" params={{ marcaId: e.id, tela: "acessos" }}>
+                      Pessoas e permissões
+                    </Link>
+                  ) : (
+                    <Link to="/acessos">Pessoas e permissões</Link>
+                  )}
+                </Button>
+              )}
               {e?.doGrupo && acesso.souSuper && (
                 <Button variant="outline" onClick={() => setEditar(e)}>
                   Editar empresa

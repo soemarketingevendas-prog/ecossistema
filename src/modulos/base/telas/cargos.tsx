@@ -37,7 +37,8 @@ export function SecaoCargos() {
             Cargos
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Quem tem um cargo criado aqui não pode liberar acesso para outras pessoas.
+            O cargo sozinho não libera acesso para outras pessoas. Esse poder é marcado na pessoa,
+            em cada empresa.
           </p>
         </div>
         <Button type="button" onClick={() => setForm("novo")}>
@@ -153,7 +154,7 @@ function FormCargo({ atual, fechar }: { atual: Cargo | null; fechar: () => void 
       descricao={
         atual
           ? "A mudança vale na hora para quem já tem este cargo."
-          : "Quem tem um cargo criado aqui não pode liberar acesso para outras pessoas."
+          : "O cargo sozinho não libera acesso para outras pessoas. Esse poder é marcado na pessoa, em cada empresa."
       }
       fechar={fechar}
     >

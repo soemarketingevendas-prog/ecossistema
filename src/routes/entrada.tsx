@@ -14,7 +14,7 @@ export const Route = createFileRoute("/entrada")({
   head: () => ({
     meta: [
       { title: "Entrar — ROTA" },
-      { name: "description", content: "Entrada do portal interno ROTA, por empresa." },
+      { name: "description", content: "Entrada do portal interno ROTA." },
     ],
   }),
   component: Pagina,

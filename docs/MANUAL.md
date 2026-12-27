@@ -122,7 +122,9 @@ tem a regra completa.
   tarefas da pessoa: depois, só a direção as vê.
 - **Equipe:** o próprio trabalho. CS vê quem já comprou, sem valores.
 - **Financeiro:** só o financeiro. Não libera acesso nem age como diretor.
-- **Implantador:** mexe em tudo nas empresas do grupo, mas não libera acesso.
+- **Implantador:** mexe em tudo nas empresas do grupo e libera acesso, menos direção e financeiro.
+- **Pode liberar acessos:** marca que a direção põe numa pessoa, em cada empresa. Quem a tem cadastra gente e
+  dá permissões ali, menos direção, financeiro e essa mesma marca. Também não muda quem já tem um deles.
 - **Consultor externo:** só totais dos departamentos escolhidos, sem faturamento e com data para acabar.
 - **Departamento liberado:** "só ver" ou "ver e mexer", por pessoa, só nas empresas do grupo. No "só ver",
   é o banco que recusa a gravação, não só a tela. A tela de quem só vê não se atualiza sozinha.
@@ -212,6 +214,24 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## Site de teste: "Ver como"
+
+O login do Diretor do grupo tem uma faixa no topo com todos os níveis. Ao trocar, o **banco** passa a responder
+como a pessoa inventada daquele nível: o que se vê e o que se consegue gravar é o real, não uma imitação da tela.
+
+- **Ligar:** `banco/25` no banco de teste e `VITE_VER_COMO=1` na Vercel, só na branch `teste`.
+- A troca vale para aquela entrada: outra pessoa com o mesmo login não é afetada, e sair volta ao normal.
+- **Nunca em banco real:** o arquivo muda `meu_email()`, de onde saem todas as permissões, e se recusa a rodar
+  onde não há o login de teste.
+- O envio pelo WhatsApp usa o login de verdade, não o nível escolhido.
+
+## 0.16.0 (27/12/2026)
+
+- Antes do login aparece só a ROTA. As empresas aparecem depois, e só as liberadas para a pessoa.
+- O Implantador e quem a direção marcar também liberam acessos. Precisa do `banco/24`.
+- Botão "Pessoas e permissões" na escolha da empresa.
+- No site de teste, "Ver como" navega pela hierarquia com um login só.
 
 ## 0.15.0 (27/12/2026)
 

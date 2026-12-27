@@ -64,13 +64,29 @@ describe("cargos", () => {
     expect(de("financeiro").pode(E, "financeiro")).toBe(true);
     expect(de("financeiro").ve(E, "admin")).toBe(false);
   });
-  it("implantador mexe em tudo no grupo, sem liberar acesso, e não entra no cliente", () => {
+  it("implantador mexe em tudo no grupo, libera acesso sem dirigir, e não entra no cliente", () => {
     const a = de("gestor_crm");
     for (const p of ["admin", "financeiro", "comercial"] as const)
       expect(a.pode(E, p), p).toBe(true);
     expect(a.dirige(E)).toBe(false);
-    expect(podeLiberar(a, E, "comercial", "outro@exemplo.com")).toBe(false);
+    expect(podeLiberar(a, E, "comercial", "outro@exemplo.com")).toBe(true);
+    expect(podeLiberar(a, E, "comercial", a.email)).toBe(false);
+    for (const p of ["super", "gestor_crm", "admin", "socio", "financeiro"] as const)
+      expect(podeLiberar(a, E, p, "outro@exemplo.com"), p).toBe(false);
+    expect(com("gestor_crm", [], "cliente").libera(E)).toBe(false);
     expect(com("gestor_crm", [], "cliente").ve(E, "admin", "comercial")).toBe(false);
+  });
+  it("quem recebeu o poder libera só na empresa dele, sem financeiro nem o próprio poder", () => {
+    const a = montarAcesso("a@exemplo.com", [
+      { ...linha("comercial"), departamentos: { acessos: "mexer" } },
+    ]);
+    const outro = "b@exemplo.com";
+    expect(a.dirige(E)).toBe(false);
+    expect(a.departamentos(E)).toEqual([]);
+    expect(podeLiberar(a, E, "cs", outro, { marketing: "ver" })).toBe(true);
+    expect(podeLiberar(a, "soe", "cs", outro)).toBe(false);
+    expect(podeLiberar(a, E, "cs", outro, { financeiro: "ver" })).toBe(false);
+    expect(podeLiberar(a, E, "cs", outro, { acessos: "mexer" })).toBe(false);
   });
   it("departamento liberado: só ver não mexe, e nenhum dos dois dirige", () => {
     const liberado = (departamentos: Departamentos, tipo = "propria") =>

@@ -36,6 +36,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Funil completo em cada empresa (0.12.0) | Parcial | No site de teste desde 27/12/2026. Falta o Neto validar, comparar o visual com a SOE Sales e dar o sim para a produção |
 | Clientes e CRMs na SOE Sales (0.13.0) | Parcial | No site de teste desde 27/12/2026, com o `20` e o `21` no banco de teste. Falta o Neto validar, informar os limites de cada plano, dar o sim para a produção, e a conta no Asaas para cobrar sozinho |
 | Editar e excluir empresa, e conversas para o Sucesso do cliente (0.15.0) | Parcial | No site de teste desde 27/12/2026, com o `23` no banco de teste. Falta o Neto validar e dar o sim para a produção |
+| Entrada só com a ROTA e quem libera acessos (0.16.0) | Parcial | Com "Ver como" no site de teste (`24` e `25`). Falta o Neto validar e dar o sim para a produção, que recebe só o `24` |
 | Venda com responsáveis e painel de atividades | Falta | Desenho aprovado em 27/12/2026: segunda entrega |
 | Gestor de tráfego: clientes ativos e botão para a BM | Falta | Desenho aprovado em 27/12/2026: terceira entrega |
 | Entrada por empresa (0.14.0) | Parcial | No site de teste desde 27/12/2026, com o `22` no banco de teste e a chave ligada só lá. Falta o Neto validar e dar o sim para a produção |

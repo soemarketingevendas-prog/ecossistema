@@ -627,28 +627,61 @@ describe("tela de acessos", () => {
     expect(itemSoe?.textContent).toContain("Desativar");
   });
 
-  it("financeiro e implantador não abrem a tela", async () => {
-    for (const p of ["financeiro", "gestor_crm"] as const) {
-      await montar(<Acessos />, [linha("soe", "SOE", p)]);
-      expect(texto(), p).toContain("Seu perfil não tem acesso a esta tela.");
-      await act(async () => raiz.unmount());
-      document.body.innerHTML = "";
-    }
+  it("implantador libera acesso, sem direção nem financeiro, e não mexe em quem os tem", async () => {
+    banco.respostas["acessos"] = {
+      data: [
+        acesso("equipe@exemplo.com", "comercial"),
+        acesso("caixa@exemplo.com", "financeiro"),
+        acesso("ve.caixa@exemplo.com", "comercial", [], { departamentos: { financeiro: "ver" } }),
+        acesso("tem.poder@exemplo.com", "comercial", [], { departamentos: { acessos: "mexer" } }),
+      ],
+      error: null,
+    };
+    await montar(<Acessos />, [linha("soe", "SOE", "gestor_crm")]);
+    await vi.waitFor(() => expect(texto()).toContain("equipe@exemplo.com"));
+    const cargos = opcoesDeCargo().map(([, v]) => v);
+    expect(cargos).toContain("cs");
+    for (const c of ["super", "gestor_crm", "admin", "socio", "financeiro"])
+      expect(cargos).not.toContain(c);
+    expect(naLinha("equipe@exemplo.com", "Desativar")).toBeDefined();
+    for (const e of ["caixa", "ve.caixa", "tem.poder"])
+      expect(naLinha(`${e}@exemplo.com`, "Desativar"), e).toBeUndefined();
+    await clicar(naLinha("equipe@exemplo.com", "Mudar permissões")!);
+    expect(texto()).not.toContain("Pode liberar acessos");
+    expect(document.querySelectorAll('[id$="-financeiro-ver"]')).toHaveLength(0);
+    expect(document.querySelectorAll('[id$="-marketing-ver"]')).toHaveLength(1);
+  });
+
+  it("a direção marca quem pode liberar acessos na empresa", async () => {
+    banco.respostas["acessos"] = {
+      data: [acesso("equipe@exemplo.com", "comercial")],
+      error: null,
+    };
+    await montar(<Acessos empresa="soe" />, [linha("soe", "SOE", "admin")]);
+    await vi.waitFor(() => expect(texto()).toContain("equipe@exemplo.com"));
+    await clicar(naLinha("equipe@exemplo.com", "Mudar permissões")!);
+    await clicar(document.querySelector<HTMLButtonElement>('[id$="-acessos"]')!);
+    await clicar(botao("Salvar permissões"));
+    await vi.waitFor(() => expect(banco.updates).toHaveLength(1));
+    expect(banco.updates[0]?.dados).toEqual({ departamentos: { acessos: "mexer" } });
+  });
+
+  it("financeiro não abre a tela", async () => {
+    await montar(<Acessos />, [linha("soe", "SOE", "financeiro")]);
+    expect(texto()).toContain("Seu perfil não tem acesso a esta tela.");
+    await act(async () => raiz.unmount());
+    document.body.innerHTML = "";
     await montar(<Acessos />, empresasSuper);
   });
 
   it("diretor do grupo cria, edita e desativa cargo; outros diretores não veem a área", async () => {
     await montar(<Acessos />, [linha("soe", "SOE", "admin")]);
-    expect(texto()).not.toContain(
-      "Quem tem um cargo criado aqui não pode liberar acesso para outras pessoas.",
-    );
+    expect(texto()).not.toContain("O cargo sozinho não libera acesso para outras pessoas.");
     await act(async () => raiz.unmount());
     document.body.innerHTML = "";
 
     await montar(<Acessos />, empresasSuper);
-    expect(texto()).toContain(
-      "Quem tem um cargo criado aqui não pode liberar acesso para outras pessoas.",
-    );
+    expect(texto()).toContain("O cargo sozinho não libera acesso para outras pessoas.");
 
     await clicar(botao("Criar cargo"));
     await definirValor(campo<HTMLInputElement>("Nome"), "Designer");
@@ -784,7 +817,7 @@ describe("tela de acessos", () => {
 
     await definirValor(campo<HTMLInputElement>("E-mail"), "cs@exemplo.com");
     await definirValor(campo<HTMLSelectElement>("Cargo"), "cs");
-    await clicar(botao("Liberar outros departamentos"));
+    await clicar(botao("Permissões por departamento"));
 
     const finVer = document.getElementById(
       "novo-acesso-financeiro-ver",
@@ -802,13 +835,13 @@ describe("tela de acessos", () => {
       },
     ]);
 
-    await clicar(naLinha("treinador@exemplo.com", "Mudar departamentos")!);
+    await clicar(naLinha("treinador@exemplo.com", "Mudar permissões")!);
     const finMexer = document.getElementById(
       "acesso-id-treinador@exemplo.com-financeiro-mexer",
     ) as HTMLButtonElement | null;
     expect(finMexer).not.toBeNull();
     await clicar(finMexer!);
-    await clicar(botao("Salvar departamentos"));
+    await clicar(botao("Salvar permissões"));
 
     await vi.waitFor(() => expect(banco.updates).toHaveLength(1));
     expect(banco.updates[0]).toEqual({
@@ -818,7 +851,7 @@ describe("tela de acessos", () => {
     });
   });
 
-  it("não mostra Mudar departamentos em acesso de empresa cliente", async () => {
+  it("não mostra Mudar permissões em acesso de empresa cliente", async () => {
     banco.respostas["acessos"] = {
       data: [
         acesso("grupo@exemplo.com", "comercial", [], { empresa_id: "soe" }),
@@ -833,8 +866,8 @@ describe("tela de acessos", () => {
     ]);
     await vi.waitFor(() => expect(texto()).toContain("cliente@exemplo.com"));
 
-    expect(naLinha("grupo@exemplo.com", "Mudar departamentos")).toBeDefined();
-    expect(naLinha("cliente@exemplo.com", "Mudar departamentos")).toBeUndefined();
+    expect(naLinha("grupo@exemplo.com", "Mudar permissões")).toBeDefined();
+    expect(naLinha("cliente@exemplo.com", "Mudar permissões")).toBeUndefined();
     expect(naLinha("cliente@exemplo.com", "Desativar")).toBeDefined();
   });
 
@@ -866,37 +899,37 @@ describe("tela de acessos", () => {
     await vi.waitFor(() => expect(texto()).toContain("Projetos"));
 
     await definirValor(campo<HTMLSelectElement>("Cargo"), "cs");
-    await clicar(botao("Liberar outros departamentos"));
+    await clicar(botao("Permissões por departamento"));
     expect(texto()).toContain("Já vem do cargo: Sucesso do cliente");
 
     await definirValor(campo<HTMLSelectElement>("Cargo"), "estrategista");
-    await clicar(botao("Liberar outros departamentos"));
+    await clicar(botao("Permissões por departamento"));
     expect(texto()).not.toContain("Já vem do cargo:");
 
     await definirValor(campo<HTMLSelectElement>("Cargo"), "supervisor");
-    await clicar(botao("Liberar outros departamentos"));
+    await clicar(botao("Permissões por departamento"));
     expect(texto()).not.toContain("Já vem do cargo:");
     await clicar(caixaEmpresa("Sucesso do cliente"));
     await clicar(caixaEmpresa("Treinamento"));
     expect(texto()).toContain("Já vem do cargo: Sucesso do cliente, Treinamento");
 
     await definirValor(campo<HTMLSelectElement>("Cargo"), "cargo:c-proj");
-    await clicar(botao("Liberar outros departamentos"));
+    await clicar(botao("Permissões por departamento"));
     expect(texto()).toContain(
       "Já vem do cargo: Sucesso do cliente (ver e mexer), Financeiro (só ver)",
     );
 
     await definirValor(campo<HTMLSelectElement>("Cargo"), "");
 
-    await clicar(naLinha("coord@exemplo.com", "Mudar departamentos")!);
+    await clicar(naLinha("coord@exemplo.com", "Mudar permissões")!);
     expect(texto()).toContain("Já vem do cargo: Sucesso do cliente");
 
-    await clicar(naLinha("proj@exemplo.com", "Mudar departamentos")!);
+    await clicar(naLinha("proj@exemplo.com", "Mudar permissões")!);
     expect(texto()).toContain(
       "Já vem do cargo: Sucesso do cliente (ver e mexer), Financeiro (só ver)",
     );
 
-    await clicar(naLinha("est@exemplo.com", "Mudar departamentos")!);
+    await clicar(naLinha("est@exemplo.com", "Mudar permissões")!);
     expect(texto()).not.toContain("Já vem do cargo:");
   });
 

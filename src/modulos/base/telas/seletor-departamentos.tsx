@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { SETORES, type Departamentos, type NivelDeAcesso, type Setor } from "@/lib/acesso";
 import { ROTULO_SETOR, rotulo } from "@/lib/rotulos";
@@ -9,10 +10,11 @@ export const ROTULO_NIVEL_ACESSO: Record<NivelDeAcesso, string> = {
 
 export function resumoDepartamentos(d: Departamentos | null | undefined): string[] {
   if (!d) return [];
-  return SETORES.flatMap((s) => {
+  const setores = SETORES.flatMap((s) => {
     const nivel = d[s];
     return nivel ? [`${rotulo(ROTULO_SETOR, s)} (${ROTULO_NIVEL_ACESSO[nivel]})`] : [];
   });
+  return d.acessos ? [...setores, "pode liberar acessos"] : setores;
 }
 
 /**
@@ -24,16 +26,22 @@ export function SeletorDepartamentos({
   aoMudar,
   obrigatorio,
   prefixo,
+  semFinanceiro,
+  comPoder,
 }: {
   valor: Departamentos;
   aoMudar: (proximo: Departamentos) => void;
   /** Departamento que não pode ficar em "Sem acesso". */
   obrigatorio?: Setor | undefined;
   prefixo: string;
+  /** Quem não é da direção não libera o financeiro. */
+  semFinanceiro?: boolean;
+  /** Mostra a marca "Pode liberar acessos", que só a direção dá. */
+  comPoder?: boolean;
 }) {
   return (
     <div className="grid gap-3">
-      {SETORES.map((s) => {
+      {SETORES.filter((s) => !semFinanceiro || s !== "financeiro").map((s) => {
         const nome = rotulo(ROTULO_SETOR, s);
         const atual = valor[s] ?? "nenhum";
         const trava = obrigatorio === s;
@@ -80,6 +88,27 @@ export function SeletorDepartamentos({
           </div>
         );
       })}
+      {comPoder && (
+        <label
+          htmlFor={`${prefixo}-acessos`}
+          className="flex cursor-pointer items-start gap-2 text-sm"
+        >
+          <Checkbox
+            id={`${prefixo}-acessos`}
+            checked={valor.acessos === "mexer"}
+            onCheckedChange={(v) => {
+              const { acessos: _, ...resto } = valor;
+              aoMudar(v === true ? { ...resto, acessos: "mexer" } : resto);
+            }}
+          />
+          <span>
+            <span className="font-medium">Pode liberar acessos</span>
+            <span className="block text-xs text-muted-foreground">
+              Cadastra pessoas e dá permissões nesta empresa, menos financeiro e direção.
+            </span>
+          </span>
+        </label>
+      )}
     </div>
   );
 }

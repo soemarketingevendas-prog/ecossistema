@@ -73,7 +73,7 @@ it("Acessos e Registros da Via Direta abrem só para quem pode", () => {
   expect(abrir("admin", "acessos")).toBe("abriu a tela");
   expect(abrir("admin", "registros")).toBe("abriu a tela");
   expect(abrir("gestor_crm", "registros")).toBe("abriu a tela");
-  expect(abrir("gestor_crm", "acessos")).toBe("foi para /painel");
+  expect(abrir("gestor_crm", "acessos")).toBe("abriu a tela");
   expect(abrir("comercial", "acessos")).toBe("foi para /painel");
 });
 

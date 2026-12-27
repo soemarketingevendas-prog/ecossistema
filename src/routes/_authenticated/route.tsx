@@ -11,6 +11,8 @@ import { AcessoProvider, montarAcesso, useAcesso } from "@/lib/acesso";
 import { PORTA } from "@/lib/chaves";
 import { DEMONSTRACAO } from "@/lib/demonstracao";
 import { temaDe } from "@/marcas";
+import { useVerComo } from "@/modulos/base/dados/ver-como";
+import { VerComo } from "@/modulos/base/telas/ver-como";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -38,7 +40,8 @@ function Aviso({ texto }: { texto: string }) {
 
 function Layout() {
   const { user } = Route.useRouteContext();
-  const email = (user.email ?? "").toLowerCase();
+  const nivel = useVerComo();
+  const email = nivel.data?.find((n) => n.atual)?.email ?? (user.email ?? "").toLowerCase();
   const q = useQuery({
     queryKey: ["meu-acesso", email],
     queryFn: async () => {
@@ -48,7 +51,7 @@ function Layout() {
     },
   });
 
-  if (q.isPending) {
+  if (q.isPending || nivel.isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
         Carregando…
@@ -96,6 +99,7 @@ function Conteudo() {
           <span className="truncate text-sm font-semibold">{nome}</span>
         </header>
       )}
+      <VerComo />
       {DEMONSTRACAO && (
         <p className="bg-accent px-4 py-2 text-center text-sm text-accent-foreground">
           Demonstração com dados fictícios. Ao recarregar a página, tudo volta ao começo.

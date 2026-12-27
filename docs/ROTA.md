@@ -41,7 +41,7 @@ Agenda da equipe e Tarefas aparecem para `cs`, `social_media`, `trafego`, `trein
 | --------------------- | ----------------------------- | --------------------------------------------------------------------------- | --------- |
 | **Grupo**             |                               |                                                                             |           |
 | Início                | `/inicio`                     | toda a equipe do grupo; cada cargo vê os próprios números                   |           |
-| Entrada por empresa   | `/entrada`                    | todos, antes e depois de entrar; só com a chave ligada                      |           |
+| Entrada da ROTA       | `/entrada`                    | todos: login e, depois dele, as empresas da pessoa; só com a chave ligada   |           |
 | **Via Direta**        |                               |                                                                             |           |
 | Painel da central     | `/painel`                     | admin, comercial, suporte, financeiro                                       |           |
 | Funil comercial       | `/funil`                      | admin, comercial, suporte                                                   | crm       |

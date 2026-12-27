@@ -52,7 +52,8 @@ for (let i = 0; i < contas.length; i += 7)
       p[perfil] = novo();
       const { error } = await p[perfil].auth.signInWithPassword({
         email: `${perfil}@teste.example`,
-        password: env.VITE_TESTE_SENHA,
+        // O super é o login do site de teste e tem senha própria.
+        password: (perfil === "super" && env.VITE_TESTE_SENHA_SUPER) || env.VITE_TESTE_SENHA,
       });
       assert.equal(error, null, `${perfil} não entrou: ${error?.message}`);
     }),
@@ -440,7 +441,7 @@ const cargo = (perfil, extra = {}) => ({
 const fecha = "row-level security";
 assert.equal(await conta(p.financeiro, "acessos"), 1);
 await cada(
-  ["financeiro", "gestor_crm", "supervisor", "mexe_financeiro", "projetos"].flatMap((c) =>
+  ["financeiro", "supervisor", "mexe_financeiro", "projetos"].flatMap((c) =>
     ["comercial", "financeiro", "cs"].map((x) => [c, x]),
   ),
   ([c, x]) => recusa(p[c].from("acessos").insert(cargo(x)), fecha),
@@ -457,7 +458,10 @@ for (const c of ["socio", "admin"]) {
 await recusa(p["financeiro.cliente"].from("acessos").insert(cargo("comercial")), fecha);
 assert.equal(await conta(p["financeiro.cliente"], "acessos"), 1);
 await recusa(p.admin.from("acessos").insert(cargo("supervisor")), "setores_do_cargo");
-ok("financeiro e implantador não liberam acesso; só o diretor do grupo cadastra a direção");
+await cada(["admin", "socio", "financeiro"], (x) =>
+  recusa(p.gestor_crm.from("acessos").insert(cargo(x)), fecha),
+);
+ok("financeiro não libera acesso; implantador não libera direção nem financeiro");
 
 await cada(
   ["cs", "social_media", "treinador", "supervisor", "parceiro"].flatMap((c) =>

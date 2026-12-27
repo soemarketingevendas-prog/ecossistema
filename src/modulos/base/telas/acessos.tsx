@@ -78,7 +78,7 @@ export function Acessos({ empresa, acao }: { empresa?: string; acao?: ReactNode 
 
 function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
   const acesso = useAcesso();
-  const { email: eu, empresas, dirige, souSuper } = acesso;
+  const { email: eu, empresas, dirige, libera, souSuper } = acesso;
   const qc = useQueryClient();
   const cargosQ = useCargos();
   const q = useQuery({
@@ -109,8 +109,9 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
 
   // No grupo, só as empresas dele. A de cliente final abre na tela dela, para o administrador dela.
   const minhas = empresas.filter(
-    (e) => dirige(e.id) && (fixa ? e.id === fixa : e.tipo === "propria"),
+    (e) => libera(e.id) && (fixa ? e.id === fixa : e.tipo === "propria"),
   );
+  const daDirecao = minhas.some((e) => dirige(e.id));
   const deCliente = minhas.some((e) => e.tipo === "cliente");
   const lista = fixa ? linhasDaEmpresa(q.data?.acessos ?? [], fixa) : (q.data?.acessos ?? []);
   const empresaUnica = minhas.length === 1 ? (minhas[0]?.id ?? "") : "";
@@ -155,11 +156,9 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
     g.perfis.flatMap((p) => {
       if (!podeCargo(p) || (deCliente && !CARGOS_DE_CLIENTE.includes(p))) return [];
       if (p === "personalizado") {
-        return cargosAtivos.map((c) => ({
-          v: `${PREFIXO_CARGO}${c.id}`,
-          l: c.nome,
-          grupo: g.nome,
-        }));
+        return cargosAtivos
+          .filter((c) => minhas.some((m) => podeLiberar(acesso, m.id, p, "", c.departamentos)))
+          .map((c) => ({ v: `${PREFIXO_CARGO}${c.id}`, l: c.nome, grupo: g.nome }));
       }
       return [{ v: p, l: rotulo(ROTULO_PERFIL, p), grupo: g.nome }];
     }),
@@ -432,7 +431,7 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
                     aria-hidden
                     className={`size-4 transition-transform ${abrirDeptos ? "rotate-180" : ""}`}
                   />
-                  <span>Liberar outros departamentos{qtdDeptos > 0 ? ` (${qtdDeptos})` : ""}</span>
+                  <span>Permissões por departamento{qtdDeptos > 0 ? ` (${qtdDeptos})` : ""}</span>
                 </Button>
               </CollapsibleTrigger>
               <CollapsibleContent className="mt-3 rounded-md border p-3">
@@ -445,6 +444,8 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
                   valor={departamentos}
                   aoMudar={setDepartamentos}
                   prefixo="novo-acesso"
+                  semFinanceiro={!daDirecao}
+                  comPoder={daDirecao}
                 />
               </CollapsibleContent>
             </Collapsible>
@@ -467,18 +468,21 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
             const ligado =
               q.data.instrutores.find((i) => i.id === a.instrutor_id)?.nome ??
               q.data.contatos.find((c) => c.id === a.contato_id)?.nome;
-            const possoMudar =
-              // Na tela da empresa, quem entra em todas aparece só para leitura.
-              (!fixa || a.empresa_id !== null) &&
-              a.email !== eu &&
-              podeLiberar(acesso, a.empresa_id, a.perfil, a.email);
-            const vencido = a.vale_ate !== null && new Date(a.vale_ate).getTime() < agora;
-            const opcoesSetores = SETORES_DE[a.perfil];
-            const setoresLinha = (a.setores ?? []) as Setor[];
             const cargoLinha =
               a.perfil === "personalizado"
                 ? cargosLista.find((c) => c.id === a.cargo_id)
                 : undefined;
+            const possoMudar =
+              // Na tela da empresa, quem entra em todas aparece só para leitura.
+              (!fixa || a.empresa_id !== null) &&
+              a.email !== eu &&
+              podeLiberar(acesso, a.empresa_id, a.perfil, a.email, {
+                ...cargoLinha?.departamentos,
+                ...(a.departamentos as Departamentos),
+              });
+            const vencido = a.vale_ate !== null && new Date(a.vale_ate).getTime() < agora;
+            const opcoesSetores = SETORES_DE[a.perfil];
+            const setoresLinha = (a.setores ?? []) as Setor[];
             const nomeCargo = cargoLinha?.nome ?? rotulo(ROTULO_PERFIL, a.perfil);
             const cargoTexto =
               setoresLinha.length > 0
@@ -537,7 +541,7 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
                       size="sm"
                       onClick={() => abrirDeptosLinha(a)}
                     >
-                      Mudar departamentos
+                      Mudar permissões
                     </Button>
                   )}
                   {possoMudar && a.perfil === "consultor" && (
@@ -567,10 +571,12 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
                       valor={novosDeptos}
                       aoMudar={setNovosDeptos}
                       prefixo={`acesso-${a.id}`}
+                      semFinanceiro={!dirige(a.empresa_id ?? "")}
+                      comPoder={dirige(a.empresa_id ?? "")}
                     />
                     <div className="flex flex-wrap items-center gap-2">
                       <Button type="button" size="sm" onClick={() => void salvarDeptosLinha(a)}>
-                        Salvar departamentos
+                        Salvar permissões
                       </Button>
                       <Button
                         type="button"

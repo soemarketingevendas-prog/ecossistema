@@ -27,6 +27,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `21-licencas-ficticias.sql`               | Contrato e cobranças inventados para um cliente do `11`. Nunca rodar em banco real                                                                                                        |
 | `22-empresa-do-grupo.sql`                 | Criar empresa do grupo pela tela de entrada, só para o Diretor do grupo. Precisa do `20`. Vale para teste e produção                                                                      |
 | `23-editar-empresa-e-conversas-do-cs.sql` | Editar, desativar e excluir empresa do grupo, só para o Diretor do grupo, e leitura das conversas de quem já comprou pelo Sucesso do cliente. Precisa do `22`. Vale para teste e produção |
+| `24-quem-libera-acesso.sql` | O Implantador e quem a direção marcar liberam acesso nas empresas do grupo, menos direção e financeiro. Precisa do `23`. Vale para teste e produção |
+| `25-ver-como-ficticio.sql` | **Só no teste, nunca em banco real:** o login de teste navega como cada nível da hierarquia. Inclui pessoas e leads inventados. Precisa do `24` |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
@@ -45,7 +47,7 @@ e para a `producao`. Sem ela, a montagem usa a demonstração.
 ## Banco de produção
 
 Projeto `rota-producao` (São Paulo), usado só pela branch `producao`. Recebeu os arquivos 01, 02, 03, 05, 06,
-07, 08, 10, 12, 13, 15, 16, 17 e 19 em 26/12/2026. Os fictícios (04, 09, 11, 14, 18 e 21) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
+07, 08, 10, 12, 13, 15, 16, 17 e 19 em 26/12/2026. Os fictícios (04, 09, 11, 14, 18, 21 e 25) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
 primeiro no banco de teste e depois aqui, antes de publicar a tela que precisa dele.
 
 `node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.

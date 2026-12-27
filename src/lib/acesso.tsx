@@ -30,7 +30,8 @@ export const SETORES = [
 ] as const;
 export type Setor = (typeof SETORES)[number];
 export type NivelDeAcesso = "ver" | "mexer";
-export type Departamentos = Partial<Record<Setor, NivelDeAcesso>>;
+/** "acessos" não é departamento: é o poder de liberar acesso na empresa, que só a direção dá. */
+export type Departamentos = Partial<Record<Setor | "acessos", NivelDeAcesso>>;
 /** Espelho de public.cargos_dos(): o que cada departamento abre. */
 const CARGOS_DO_SETOR: Record<Setor, Perfil[]> = {
   comercial: ["gestor_comercial", "comercial"],
@@ -96,8 +97,10 @@ export interface Acesso {
   pode: (empresa: string, ...perfis: Perfil[]) => boolean;
   /** O mesmo ao ler: soma os departamentos que a pessoa "só vê". Use em menus, telas e consultas. */
   ve: (empresa: string, ...perfis: Perfil[]) => boolean;
-  /** Espelho de public.dirige(): quem libera acesso. O Implantador mexe em tudo, mas não libera. */
+  /** Espelho de public.dirige(): a direção, que libera qualquer acesso abaixo dela. */
   dirige: (empresa: string) => boolean;
+  /** A direção, o Implantador e quem recebeu o poder de liberar acesso. Ver podeLiberar(). */
+  libera: (empresa: string) => boolean;
   /** Departamentos do cargo criado e os liberados para a pessoa. Com nível, só os liberados nele. */
   departamentos: (empresa: string, nivel?: NivelDeAcesso) => Setor[];
   /** Áreas em que a pessoa acompanha a equipe. */
@@ -161,17 +164,26 @@ export function montarAcesso(email: string, linhas: LinhaAcesso[]): Acesso {
     ).values(),
   ];
   const da = (empresa: string) => linhas.filter((l) => l.empresa_id === empresa);
+  const dirige = (empresa: string) =>
+    da(empresa).some(
+      (l) =>
+        l.perfil === "admin" ||
+        (l.tipo === "propria" && (l.perfil === "super" || l.perfil === "socio")),
+    );
   return {
     email,
     empresas,
     souSuper: linhas.some((l) => l.perfil === "super"),
     pode: (empresa, ...perfis) => da(empresa).some((l) => cobre(l, perfis, false)),
     ve: (empresa, ...perfis) => da(empresa).some((l) => cobre(l, perfis, true)),
-    dirige: (empresa) =>
+    dirige,
+    libera: (empresa) =>
+      dirige(empresa) ||
       da(empresa).some(
         (l) =>
-          l.perfil === "admin" ||
-          (l.tipo === "propria" && (l.perfil === "super" || l.perfil === "socio")),
+          l.tipo === "propria" &&
+          (l.perfil === "gestor_crm" ||
+            (l.departamentos as Departamentos | undefined)?.acessos === "mexer"),
       ),
     departamentos: (empresa, nivel) => {
       const meus = da(empresa).flatMap((l) =>
@@ -207,13 +219,25 @@ export function montarAcesso(email: string, linhas: LinhaAcesso[]): Acesso {
 }
 
 /** Espelho de quem pode cadastrar ou mudar um acesso das empresas do grupo. */
-export function podeLiberar(a: Acesso, empresa: string | null, perfil: Perfil, email: string) {
+export function podeLiberar(
+  a: Acesso,
+  empresa: string | null,
+  perfil: Perfil,
+  email: string,
+  /** Os da pessoa e os do cargo criado. */
+  departamentos: Departamentos = {},
+) {
   if (a.souSuper) return empresa === null || a.pode(empresa, "admin") || email !== a.email;
   return (
     empresa !== null &&
     email !== a.email &&
     !SO_O_SUPER_LIBERA.includes(perfil) &&
-    a.dirige(empresa)
+    (a.dirige(empresa) ||
+      // O financeiro e o próprio poder de liberar são só da direção.
+      (a.libera(empresa) &&
+        perfil !== "financeiro" &&
+        !departamentos.financeiro &&
+        !departamentos.acessos))
   );
 }
 

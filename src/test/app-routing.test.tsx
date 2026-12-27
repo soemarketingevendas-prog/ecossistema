@@ -200,7 +200,7 @@ describe("Menu lateral", () => {
     ).toEqual(["/marca/via-direta/acessos", "/marca/via-direta/registros"]);
   });
 
-  it("sócio vê Acessos e Registros; financeiro não vê; implantador vê só Registros", async () => {
+  it("sócio e implantador veem Acessos e Registros; financeiro não vê", async () => {
     await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", "socio", ["crm"])]);
     const doSocio = itensMenu().map((i) => i.rotulo);
     expect(doSocio).toContain("Acessos");
@@ -213,7 +213,7 @@ describe("Menu lateral", () => {
 
     await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", "gestor_crm", ["crm"])]);
     const doImp = itensMenu().map((i) => i.rotulo);
-    expect(doImp).not.toContain("Acessos");
+    expect(doImp).toContain("Acessos");
     expect(doImp).toContain("Registros");
   });
 
