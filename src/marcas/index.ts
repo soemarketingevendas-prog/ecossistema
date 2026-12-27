@@ -8,6 +8,7 @@ import logoViagem from "@/assets/marcas/viagemads.webp";
 import { VIA } from "@/lib/rotulos";
 
 export interface Marca {
+  nome: string;
   logo: string;
   /** Logo toda branca e sem fundo: vai direto na barra e pode ser pintada com a cor da marca. */
   branca?: true;
@@ -15,14 +16,18 @@ export interface Marca {
 
 /** Logo de cada empresa, na ordem em que aparecem. As cores ficam em temas.css. */
 export const MARCAS: Record<string, Marca> = {
-  [VIA]: { logo: logoVia, branca: true },
-  soe: { logo: logoSoe },
-  "soe-sales": { logo: logoSoeSales },
-  "studio-ufo": { logo: logoUfo },
-  viagemads: { logo: logoViagem },
-  elevauto: { logo: logoElevauto },
-  elevare: { logo: logoElevare },
+  [VIA]: { nome: "Via Direta", logo: logoVia, branca: true },
+  soe: { nome: "SOE", logo: logoSoe },
+  "soe-sales": { nome: "SOE Sales", logo: logoSoeSales },
+  "studio-ufo": { nome: "Studio UFO", logo: logoUfo },
+  viagemads: { nome: "ViagemAds", logo: logoViagem },
+  elevauto: { nome: "ElevAuto", logo: logoElevauto },
+  elevare: { nome: "Elevare", logo: logoElevare },
 };
+
+/** Nome público da empresa, para telas de antes do login. Vazio para a que não é das originais. */
+export const nomeDaMarca = (id: string) =>
+  Object.hasOwn(MARCAS, id) ? (MARCAS[id]?.nome ?? "") : "";
 
 /** VITE_TEMA_UNICO=1 volta ao visual da 0.1.0, com todas as empresas nas cores da Via Direta. */
 export function temaDe(empresa: string): string {

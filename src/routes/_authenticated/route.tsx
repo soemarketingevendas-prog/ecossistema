@@ -1,24 +1,25 @@
-import { useQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
 import { useLayoutEffect } from "react";
 
-import { AppSidebar, empresaDoCaminho } from "@/components/app-sidebar";
+import { AppSidebar, GRUPO, empresaDoCaminho } from "@/components/app-sidebar";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { useSair } from "@/hooks/use-sair";
 import { supabase } from "@/integrations/supabase/client";
-import { AcessoProvider, montarAcesso, useAcesso } from "@/lib/acesso";
-import { PORTA } from "@/lib/chaves";
+import { AcessoProvider, useAcesso } from "@/lib/acesso";
+import { portaDeSaida } from "@/lib/chaves";
 import { DEMONSTRACAO } from "@/lib/demonstracao";
 import { temaDe } from "@/marcas";
-import { useVerComo } from "@/modulos/base/dados/ver-como";
+import { useMeuAcesso } from "@/modulos/base/dados/meu-acesso";
+import { casaDe, coresDe } from "@/modulos/base/regras/navegacao";
+import { IrPara } from "@/modulos/base/telas/inicio";
 import { VerComo } from "@/modulos/base/telas/ver-como";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: PORTA });
+    if (!data.user) throw redirect({ to: portaDeSaida() });
     return { user: data.user };
   },
   component: Layout,
@@ -40,33 +41,26 @@ function Aviso({ texto }: { texto: string }) {
 
 function Layout() {
   const { user } = Route.useRouteContext();
-  const nivel = useVerComo();
-  const email = nivel.data?.find((n) => n.atual)?.email ?? (user.email ?? "").toLowerCase();
-  const q = useQuery({
-    queryKey: ["meu-acesso", email],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("minhas_empresas");
-      if (error) throw error;
-      return data;
-    },
-  });
+  const { carregando, erro, acesso } = useMeuAcesso((user.email ?? "").toLowerCase());
+  const path = useRouterState({ select: (s) => s.location.pathname });
 
-  if (q.isPending || nivel.isLoading) {
+  if (carregando) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
         Carregando…
       </div>
     );
   }
-  if (q.isError) return <Aviso texto="Não foi possível carregar seu acesso. Tente de novo." />;
-  if (q.data.length === 0) {
+  if (erro) return <Aviso texto="Não foi possível carregar seu acesso. Tente de novo." />;
+  if (!acesso) {
     return (
       <Aviso texto="Seu acesso ainda não foi liberado ou já terminou. Fale com o diretor da empresa." />
     );
   }
+  if (empresaDoCaminho(path) === GRUPO && !acesso.rota) return <IrPara id={casaDe(acesso)} />;
 
   return (
-    <AcessoProvider value={montarAcesso(email, q.data)}>
+    <AcessoProvider value={acesso}>
       <SidebarProvider>
         <div className="flex min-h-screen w-full bg-background">
           <AppSidebar />
@@ -79,17 +73,18 @@ function Layout() {
 
 function Conteudo() {
   const { state, isMobile } = useSidebar();
-  const { empresas } = useAcesso();
+  const { empresas, rota } = useAcesso();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const empresa = empresaDoCaminho(path);
-  const nome = empresas.find((e) => e.id === empresa)?.nome ?? "ROTA";
+  const nome = empresas.find((e) => e.id === empresa)?.nome ?? (rota ? "ROTA" : "");
+  const cores = coresDe(empresa, empresas);
   // No <html>, e não numa div: janelas e avisos abrem fora da área do conteúdo.
   useLayoutEffect(() => {
-    document.documentElement.dataset["marca"] = temaDe(empresa);
+    document.documentElement.dataset["marca"] = temaDe(cores);
     return () => {
       delete document.documentElement.dataset["marca"];
     };
-  }, [empresa]);
+  }, [cores]);
   const mostrarBarra = isMobile || state === "collapsed";
   return (
     <div className="flex min-w-0 flex-1 flex-col">

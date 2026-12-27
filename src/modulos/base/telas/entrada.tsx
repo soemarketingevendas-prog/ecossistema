@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -11,30 +10,32 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSair } from "@/hooks/use-sair";
 import { supabase } from "@/integrations/supabase/client";
-import { montarAcesso } from "@/lib/acesso";
 import { VERSAO } from "@/lib/versao";
+import { nomeDaMarca } from "@/marcas";
 import { SEM_COR } from "@/marcas/paleta";
 import { useGravarCrm } from "@/modulos/base/dados/crms";
-import { useVerComo } from "@/modulos/base/dados/ver-como";
+import { useMeuAcesso } from "@/modulos/base/dados/meu-acesso";
 import {
   NOME_MODULO,
   idDe,
   paraQuemEntrou,
   type EmpresaDaEntrada,
 } from "@/modulos/base/regras/entrada";
-import { veAcessosDa, veAcessosDoGrupo } from "@/modulos/base/regras/navegacao";
+import {
+  casaDe,
+  destinoDoLink,
+  veAcessosDa,
+  veAcessosDoGrupo,
+} from "@/modulos/base/regras/navegacao";
 import { Desativadas, EditarEmpresa } from "@/modulos/base/telas/editar-empresa";
-import { Entrar } from "@/modulos/base/telas/inicio";
+import { Entrar, IrPara } from "@/modulos/base/telas/inicio";
 import { VerComo } from "@/modulos/base/telas/ver-como";
 
-async function minhasEmpresas() {
-  const { data, error } = await supabase.rpc("minhas_empresas");
-  if (error) throw error;
-  return data;
-}
-
-/** Antes do login, só a ROTA. As empresas aparecem depois, e só as que o banco libera para a pessoa. */
-export function Entrada({ inicial = "" }: { inicial?: string }) {
+/**
+ * Antes do login, só a ROTA. As empresas aparecem depois, e só as que o banco libera para a pessoa.
+ * Com `empresa`, é o link próprio dela: nada nesta tela pode citar a ROTA nem as outras.
+ */
+export function Entrada({ inicial = "", empresa }: { inicial?: string; empresa?: string }) {
   // undefined enquanto não se sabe; null para quem não entrou.
   const [email, setEmail] = useState<string | null>();
   const sair = useSair();
@@ -45,20 +46,17 @@ export function Entrada({ inicial = "" }: { inicial?: string }) {
       .catch(() => setEmail(null));
   }, []);
 
-  if (email === null) return <Login aoEntrar={setEmail} />;
+  if (email === null) return <Login aoEntrar={setEmail} empresa={empresa} />;
   return (
     <div className="min-h-screen bg-background px-4 py-8">
       <div className="mx-auto max-w-5xl">
-        <header className="mb-6">
-          <p className="text-lg font-semibold tracking-tight">ROTA</p>
-          <h1 className="mt-1 text-2xl font-semibold">Em qual empresa você vai entrar?</h1>
-        </header>
         {email === undefined ? (
           <Carregando />
         ) : (
           <QuemEntrou
-            email={email}
+            login={email}
             inicial={inicial}
+            empresa={empresa}
             sair={async () => {
               await sair();
               setEmail(null);
@@ -128,7 +126,14 @@ function Seletor({
   );
 }
 
-function Login({ aoEntrar }: { aoEntrar: (email: string) => void }) {
+function Login({
+  aoEntrar,
+  empresa = "",
+}: {
+  aoEntrar: (email: string) => void;
+  empresa?: string | undefined;
+}) {
+  const marca = nomeDaMarca(empresa);
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -160,8 +165,13 @@ function Login({ aoEntrar }: { aoEntrar: (email: string) => void }) {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8">
-      <h1 className="mb-6 text-3xl font-semibold tracking-tight">ROTA</h1>
+    <main
+      data-marca={marca ? empresa : undefined}
+      className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8"
+    >
+      <h1 className="mb-6 w-full max-w-60 text-center text-3xl font-semibold tracking-tight">
+        {marca ? <Logo id={empresa} nome={marca} tamanho="grande" /> : empresa ? "Entrar" : "ROTA"}
+      </h1>
       <div className="w-full max-w-sm rounded-xl border border-t-4 border-t-primary bg-card p-6">
         <p className="text-sm text-muted-foreground">Entre com o seu e-mail e a sua senha.</p>
         <form onSubmit={enviar} className="mt-4 grid gap-4">
@@ -191,7 +201,11 @@ function Login({ aoEntrar }: { aoEntrar: (email: string) => void }) {
             Entrar
           </Button>
         </form>
-        <Link to="/auth" className="mt-4 inline-block text-sm underline">
+        <Link
+          to="/auth"
+          search={empresa ? { empresa } : {}}
+          className="mt-4 inline-block text-sm underline"
+        >
           Criar senha ou esqueci a senha
         </Link>
       </div>
@@ -201,30 +215,34 @@ function Login({ aoEntrar }: { aoEntrar: (email: string) => void }) {
 }
 
 function QuemEntrou({
-  email: login,
+  login,
   inicial,
+  empresa,
   sair,
 }: {
-  email: string;
+  login: string;
   inicial: string;
+  empresa: string | undefined;
   sair: () => Promise<void>;
 }) {
   const [nova, setNova] = useState(false);
   const [editar, setEditar] = useState<EmpresaDaEntrada>();
-  const nivel = useVerComo();
-  const email = nivel.data?.find((n) => n.atual)?.email ?? login;
-  const q = useQuery({ queryKey: ["meu-acesso", email], queryFn: minhasEmpresas });
+  const { carregando, erro, acesso } = useMeuAcesso(login);
   const botaoSair = (
     <Button variant="outline" onClick={() => void sair()}>
       Sair
     </Button>
   );
-  if (q.isPending || nivel.isLoading) return <Carregando />;
-  if (q.isError || q.data.length === 0)
+  if (carregando) return <Carregando />;
+  const destino =
+    acesso && (empresa ? destinoDoLink(empresa, acesso) : acesso.rota ? "" : casaDe(acesso));
+  if (destino) return <IrPara id={destino} />;
+  if (!acesso || empresa)
     return (
       <div className="grid gap-4">
-        {q.isError ? (
-          <Falha erro={q.error} />
+        <VerComo />
+        {erro ? (
+          <Falha erro={erro} />
         ) : (
           <Vazio>
             Seu acesso ainda não foi liberado ou já terminou. Fale com o diretor da empresa.
@@ -233,10 +251,13 @@ function QuemEntrou({
         <div>{botaoSair}</div>
       </div>
     );
-  const acesso = montarAcesso(email, q.data);
   const empresas = paraQuemEntrou(acesso);
   return (
     <>
+      <header className="mb-6">
+        <p className="text-lg font-semibold tracking-tight">ROTA</p>
+        <h1 className="mt-1 text-2xl font-semibold">Em qual empresa você vai entrar?</h1>
+      </header>
       <div className="mb-4 empty:hidden">
         <VerComo />
       </div>
@@ -257,7 +278,9 @@ function QuemEntrou({
         {(e) => (
           <>
             <p className="mt-3 text-sm break-words text-muted-foreground">
-              {e ? `Seu cargo: ${acesso.cargos(e.id).join(", ")}` : `Você entrou como ${email}.`}
+              {e
+                ? `Seu cargo: ${acesso.cargos(e.id).join(", ")}`
+                : `Você entrou como ${acesso.email}.`}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild>

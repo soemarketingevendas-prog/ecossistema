@@ -93,6 +93,8 @@ export interface Acesso {
   email: string;
   empresas: Empresa[];
   souSuper: boolean;
+  /** Enxerga a ROTA, a visão de todas as empresas. Quem não enxerga nem deve saber que ela existe. */
+  rota: boolean;
   /** Espelho de public.pode() ao gravar: use em botões. Quem decide é o banco. */
   pode: (empresa: string, ...perfis: Perfil[]) => boolean;
   /** O mesmo ao ler: soma os departamentos que a pessoa "só vê". Use em menus, telas e consultas. */
@@ -139,7 +141,8 @@ function cobre(l: LinhaAcesso, perfis: Perfil[], lendo: boolean): boolean {
   );
 }
 
-export function montarAcesso(email: string, linhas: LinhaAcesso[]): Acesso {
+/** `rota` é a resposta de public.ve_rota(). */
+export function montarAcesso(email: string, linhas: LinhaAcesso[], rota = false): Acesso {
   const empresas = [
     ...new Map(
       linhas.map((l) => {
@@ -174,6 +177,7 @@ export function montarAcesso(email: string, linhas: LinhaAcesso[]): Acesso {
     email,
     empresas,
     souSuper: linhas.some((l) => l.perfil === "super"),
+    rota: rota || linhas.some((l) => l.perfil === "super" || l.perfil === "gestor_crm"),
     pode: (empresa, ...perfis) => da(empresa).some((l) => cobre(l, perfis, false)),
     ve: (empresa, ...perfis) => da(empresa).some((l) => cobre(l, perfis, true)),
     dirige,

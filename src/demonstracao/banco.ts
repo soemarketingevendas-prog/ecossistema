@@ -814,6 +814,7 @@ const tabelas: Record<string, Linha[]> = {
     repasse("r4", 2, 1, [67.5], "aberto"),
     repasse("r3", 0, 2, [67.5], "pago"),
   ],
+  rota_pessoas: [],
   acessos: [
     [PREVIA, "super", null],
     [VENDEDORES[0], "comercial", V],
@@ -1088,6 +1089,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         .map((l) => (l.grupo === "vendas" ? { ...l, valor: null } : l));
     return linhas;
   },
+  ve_rota: () => PERFIL === "super" || PERFIL === "gestor_crm",
   minhas_empresas: () =>
     empresas
       .filter(

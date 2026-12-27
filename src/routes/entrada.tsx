@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { ENTRADA_POR_EMPRESA } from "@/lib/chaves";
+import { ENTRADA_POR_EMPRESA, lembrarPorta } from "@/lib/chaves";
 import { idDe } from "@/modulos/base/regras/entrada";
 import { Entrada } from "@/modulos/base/telas/entrada";
 
@@ -10,6 +10,7 @@ export const Route = createFileRoute("/entrada")({
     typeof s["empresa"] === "string" ? { empresa: idDe(s["empresa"]) } : {},
   beforeLoad: () => {
     if (!ENTRADA_POR_EMPRESA) throw redirect({ to: "/auth" });
+    lembrarPorta(null);
   },
   head: () => ({
     meta: [

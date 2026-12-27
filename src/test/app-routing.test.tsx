@@ -85,7 +85,7 @@ function linha(
   return { empresa_id, nome, tipo, perfil, modulos, marca: null, setores: [], ...extra };
 }
 
-async function abrirMenu(caminho: string, linhas: LinhaAcesso[]) {
+async function abrirMenu(caminho: string, linhas: LinhaAcesso[], veRota = true) {
   if (raiz) {
     const antiga = raiz;
     raiz = null;
@@ -100,7 +100,7 @@ async function abrirMenu(caminho: string, linhas: LinhaAcesso[]) {
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <AcessoProvider value={montarAcesso("a@exemplo.com", linhas)}>
+        <AcessoProvider value={montarAcesso("a@exemplo.com", linhas, veRota)}>
           <SidebarProvider>
             <AppSidebar />
           </SidebarProvider>
@@ -269,6 +269,21 @@ describe("Menu lateral", () => {
     ]);
     const rodape = document.querySelector('[data-sidebar="footer"]')?.textContent ?? "";
     expect(rodape).toContain("Diretor da empresa");
+  });
+
+  it("quem não enxerga a ROTA troca de empresa, mas não vê o nome nem o caminho de volta", async () => {
+    await abrirMenu(
+      "/marca/viagemads/pipeline",
+      [
+        linha("soe-sales", "SOE Sales", "comercial", ["crm"]),
+        linha("viagemads", "ViagemAds", "comercial", ["crm"]),
+      ],
+      false,
+    );
+    expect(seletor()?.options).toHaveLength(2);
+    expect(voltar()).toBeUndefined();
+    expect(document.body.textContent).not.toContain("ROTA");
+    expect(document.querySelector('a[href="/inicio"]')).toBeNull();
   });
 
   it("equipe de cliente com uma empresa só não vê seletor nem volta ao grupo", async () => {

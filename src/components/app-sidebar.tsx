@@ -118,9 +118,9 @@ export function AppSidebar() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const atual = empresaDoCaminho(path);
   const empresaAtual = empresas.find((e) => e.id === atual);
-  const nome = empresaAtual?.nome ?? "ROTA";
+  const nome = empresaAtual?.nome ?? (acesso.rota ? "ROTA" : "");
   const meus = perfis(VIA);
-  const temInicio = usaInicio(acesso);
+  const temInicio = acesso.rota && usaInicio(acesso);
   const veAcessos = veAcessosDoGrupo(acesso);
   const veRegistros = veRegistrosDoGrupo(acesso);
 
@@ -168,6 +168,9 @@ export function AppSidebar() {
         <span className="text-lg font-semibold tracking-tight text-sidebar-accent-foreground">
           <Logo id={atual} nome={nome} imagem={empresaAtual?.logo} tamanho="barra" />
         </span>
+        {empresaAtual?.tipo === "cliente" && (
+          <p className="-mt-3 text-xs text-sidebar-foreground/70">CRM SOE Sales</p>
+        )}
         {opcoesTroca.length > (noGrupo ? 0 : 1) && (
           <Escolha
             rotulo={noGrupo ? "Ir para empresa" : "Trocar de empresa"}

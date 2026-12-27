@@ -8,14 +8,19 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { ROTULO_PERFIL, rotulo } from "@/lib/rotulos";
 import { VERSAO } from "@/lib/versao";
+import { nomeDaMarca } from "@/marcas";
+import { idDe } from "@/modulos/base/regras/entrada";
 
 export const Route = createFileRoute("/auth")({
+  // De que link a pessoa veio: ela não deve ler ROTA aqui.
+  validateSearch: (s: Record<string, unknown>): { empresa?: string } =>
+    typeof s["empresa"] === "string" ? { empresa: idDe(s["empresa"]) } : {},
   head: () => ({
     meta: [
-      { title: "Entrar — ROTA" },
-      { name: "description", content: "Entrada do portal interno ROTA." },
-      { property: "og:title", content: "Entrar — ROTA" },
-      { property: "og:description", content: "Entrada do portal interno ROTA." },
+      { title: "Entrar" },
+      { name: "description", content: "Acesso restrito." },
+      { property: "og:title", content: "Entrar" },
+      { property: "og:description", content: "Acesso restrito." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -51,6 +56,7 @@ const TITULO: Record<Modo, string> = {
 
 function Entrar() {
   const navigate = useNavigate();
+  const { empresa } = Route.useSearch();
   const [modo, setModo] = useState<Modo>("entrar");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -87,7 +93,9 @@ function Entrar() {
         const { error } = await supabase.auth.signUp({
           email: mail,
           password: senha,
-          options: { emailRedirectTo: window.location.origin },
+          options: {
+            emailRedirectTo: window.location.origin + (empresa ? `/entrar/${empresa}` : ""),
+          },
         });
         if (error) toast.error(traduzir(error.message));
         else {
@@ -121,7 +129,9 @@ function Entrar() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-sm">
-        <p className="mb-4 text-center text-lg font-semibold tracking-tight">ROTA</p>
+        <p className="mb-4 text-center text-lg font-semibold tracking-tight">
+          {empresa ? nomeDaMarca(empresa) : "ROTA"}
+        </p>
         <div className="rounded-lg border bg-card p-6">
           <h1 className="text-xl font-semibold">{TITULO[modo]}</h1>
           <p className="mt-1 text-sm text-muted-foreground">

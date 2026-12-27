@@ -215,11 +215,24 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.17.0 (27/12/2026)
+
+- **Quem enxerga a ROTA:** o Diretor do grupo, o Implantador e quem um dos dois marcar em "Acessos e cargos",
+  "Quem enxerga a ROTA". Os outros entram direto na própria empresa e trocam de uma para outra pelo menu, sem ver o
+  nome ROTA. Cliente, instrutor e aluno nunca podem ser marcados. A regra é de `banco/26`, na função `ve_rota()`.
+- **Link por empresa:** `/entrar/via-direta`, `/entrar/soe`, `/entrar/soe-sales`, `/entrar/studio-ufo`,
+  `/entrar/viagemads`, `/entrar/elevauto` e `/entrar/elevare`. Só a logo e as cores dela, inclusive no título da aba e
+  na prévia do WhatsApp. Sair volta para o mesmo link.
+- **CRM do cliente:** o mesmo sistema da SOE Sales, com as cores da empresa que vendeu.
+- **Limite:** o endereço do site ainda é um só. Para o cliente não ver o nome do projeto no endereço, cada empresa
+  precisa de domínio próprio na produção.
+
 ## Site de teste: "Ver como"
 
 O login do Diretor do grupo tem uma faixa no topo com todos os níveis. Ao trocar, o **banco** passa a responder
 como a pessoa inventada daquele nível: o que se vê e o que se consegue gravar é o real, não uma imitação da tela.
 
+- Os nomes da equipe e os dois clientes de exemplo vêm do `banco/27`.
 - **Ligar:** `banco/25` no banco de teste e `VITE_VER_COMO=1` na Vercel, só na branch `teste`.
 - A troca vale para aquela entrada: outra pessoa com o mesmo login não é afetada, e sair volta ao normal.
 - **Nunca em banco real:** o arquivo muda `meu_email()`, de onde saem todas as permissões, e se recusa a rodar

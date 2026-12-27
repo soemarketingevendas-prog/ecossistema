@@ -1,7 +1,12 @@
 import { Escolha } from "@/components/base";
 import { GRUPOS_DE_CARGO } from "@/lib/acesso";
 import { ROTULO_PERFIL, rotulo } from "@/lib/rotulos";
-import { mudarNivel, useVerComo } from "@/modulos/base/dados/ver-como";
+import { mudarNivel, useVerComo, type Nivel } from "@/modulos/base/dados/ver-como";
+
+const opcao = (n: Nivel, grupo: string) => {
+  const cargo = `${rotulo(ROTULO_PERFIL, n.perfil)} (${n.empresas})`;
+  return { v: n.email, l: n.nome ? `${n.nome}: ${cargo}` : cargo, grupo };
+};
 
 /** Faixa do site de teste para navegar pela hierarquia. Não aparece para os outros logins. */
 export function VerComo() {
@@ -15,17 +20,14 @@ export function VerComo() {
           rotulo="Ver como"
           value={niveis.find((n) => n.atual)?.email ?? ""}
           onChange={(email) => void mudarNivel(email)}
-          opcoes={GRUPOS_DE_CARGO.flatMap((g) =>
-            g.perfis.flatMap((p) =>
-              niveis
-                .filter((n) => n.perfil === p)
-                .map((n) => ({
-                  v: n.email,
-                  l: `${rotulo(ROTULO_PERFIL, p)} (${n.empresas})`,
-                  grupo: g.nome,
-                })),
+          opcoes={[
+            ...GRUPOS_DE_CARGO.flatMap((g) =>
+              g.perfis.flatMap((p) =>
+                niveis.filter((n) => !n.cliente && n.perfil === p).map((n) => opcao(n, g.nome)),
+              ),
             ),
-          )}
+            ...niveis.filter((n) => n.cliente).map((n) => opcao(n, "Cliente que comprou o CRM")),
+          ]}
         />
       </div>
     </div>

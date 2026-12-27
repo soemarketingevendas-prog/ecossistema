@@ -23,7 +23,9 @@ const abrir = () =>
 const nivel = (email: string, perfil: string, atual = false) => ({
   email,
   perfil,
+  nome: perfil === "comercial" ? "Luiz Fernando" : null,
   empresas: "SOE",
+  cliente: false,
   atual,
 });
 
@@ -41,7 +43,7 @@ it("mostra o nível atual", async () => {
   });
   abrir();
   const campo = await screen.findByRole("combobox", { name: "Ver como" });
-  expect(campo.textContent).toContain("Executivo comercial (SOE)");
+  expect(campo.textContent).toContain("Luiz Fernando: Executivo comercial (SOE)");
 });
 
 it("fora do teste não pergunta ao banco, e para os outros logins não aparece", async () => {

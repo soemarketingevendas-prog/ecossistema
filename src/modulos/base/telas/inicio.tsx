@@ -31,6 +31,13 @@ export function Entrar({ id, ...resto }: PropsEntrar) {
   );
 }
 
+export const IrPara = ({ id }: { id: string }) =>
+  id === VIA ? (
+    <Navigate to="/painel" replace />
+  ) : (
+    <Navigate to="/marca/$marcaId" params={{ marcaId: id }} replace />
+  );
+
 /** Página inicial da equipe do grupo. Quem só tem aulas ou empresa cliente segue para a dele. */
 export function Inicio() {
   const acesso = useAcesso();

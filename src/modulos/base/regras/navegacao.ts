@@ -26,6 +26,28 @@ export const veAcessosDoGrupo = (a: Acesso) =>
   a.empresas.some((e) => e.tipo === "propria" && a.libera(e.id));
 export const veRegistrosDoGrupo = (a: Acesso) => a.empresas.some((e) => veRegistrosDa(e.id, a));
 
+/** Para onde vai quem não enxerga a ROTA: a primeira empresa dele. */
+export function casaDe({ empresas }: Acesso): string {
+  const { grupo, clientes } = opcoesDeTroca("", empresas);
+  return (grupo[0] ?? clientes[0])?.id ?? "";
+}
+
+/** O link de uma empresa abre ela ou o CRM que ela vendeu para a pessoa. Vazio: a pessoa não é de lá. */
+export function destinoDoLink(empresa: string, { empresas }: Acesso): string {
+  return (
+    (
+      empresas.find((e) => e.id === empresa) ??
+      empresas.find((e) => e.tipo === "cliente" && e.marca === empresa)
+    )?.id ?? ""
+  );
+}
+
+/** O CRM do cliente usa as cores da empresa que vendeu. */
+export function coresDe(empresa: string, empresas: Empresa[]): string {
+  const e = empresas.find((x) => x.id === empresa);
+  return (e?.tipo === "cliente" && e.marca) || empresa;
+}
+
 /** O seletor: empresas do grupo sempre; clientes só de dentro da empresa dona deles. */
 export function opcoesDeTroca(
   atual: string,

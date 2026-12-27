@@ -36,11 +36,12 @@ import { dataSP, fmtData, instanteSP } from "@/lib/formato";
 import { ROTULO_PERFIL, ROTULO_SETOR, VIA, rotulo } from "@/lib/rotulos";
 import { liberarDepartamentos, useCargos, type Cargo } from "@/modulos/base/dados/cargos";
 
-import { destinosDoAcesso, linhasDaEmpresa } from "@/modulos/base/regras/acessos";
+import { destinosDoAcesso, equipeDoGrupo, linhasDaEmpresa } from "@/modulos/base/regras/acessos";
 import { CARGOS_DE_CLIENTE } from "@/modulos/base/regras/crms";
 import { veAcessosDa, veAcessosDoGrupo } from "@/modulos/base/regras/navegacao";
 
 import { SecaoCargos } from "./cargos";
+import { QuemVeRota } from "./quem-ve-rota";
 import { SeletorDepartamentos, resumoDepartamentos } from "./seletor-departamentos";
 
 const DO_GRUPO: Perfil[] = ["super", "gestor_crm"];
@@ -79,6 +80,8 @@ export function Acessos({ empresa, acao }: { empresa?: string; acao?: ReactNode 
 function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
   const acesso = useAcesso();
   const { email: eu, empresas, dirige, libera, souSuper } = acesso;
+  const vePapeisDoGrupo =
+    souSuper || empresas.some((e) => acesso.perfis(e.id).includes("gestor_crm"));
   const qc = useQueryClient();
   const cargosQ = useCargos();
   const q = useQuery({
@@ -455,6 +458,10 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
           </Button>
         </form>
       </Cartao>
+
+      {!fixa && vePapeisDoGrupo && q.data && (
+        <QuemVeRota equipe={equipeDoGrupo(q.data.acessos, empresas)} />
+      )}
 
       {q.isPending ? (
         <Carregando />

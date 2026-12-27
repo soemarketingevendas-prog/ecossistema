@@ -24,7 +24,9 @@ vi.mock("@tanstack/react-router", () => ({
       {children}
     </a>
   ),
-  Navigate: () => null,
+  Navigate: ({ to, params }: { to: string; params?: { marcaId: string } }) => (
+    <p>indo para {to.replace("$marcaId", params?.marcaId ?? "")}</p>
+  ),
   useNavigate: () => vi.fn(),
 }));
 
@@ -53,8 +55,12 @@ const abrir = (inicial?: string) =>
   );
 
 /** O banco responde que a pessoa só tem estas empresas. */
-const liberar = (...linhas: LinhaAcesso[]) =>
-  vi.spyOn(supabase, "rpc").mockResolvedValue({ data: linhas, error: null } as never);
+const responder = (rota: boolean, linhas: LinhaAcesso[]) =>
+  vi
+    .spyOn(supabase, "rpc")
+    .mockImplementation(((nome: string) =>
+      Promise.resolve({ data: nome === "ve_rota" ? rota : linhas, error: null })) as never);
+const liberar = (...linhas: LinhaAcesso[]) => responder(true, linhas);
 
 async function entrar() {
   fireEvent.change(await screen.findByLabelText("E-mail"), { target: { value: " Eu@T.co " } });
@@ -118,6 +124,53 @@ describe("Chave da entrada", () => {
     vi.stubEnv("VITE_ENTRADA_POR_EMPRESA", valor);
     vi.resetModules();
     expect((await import("@/lib/chaves")).PORTA).toBe(porta);
+  });
+});
+
+describe("Quem não enxerga a ROTA", () => {
+  const abrirLink = async (empresa: string) => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Entrada empresa={empresa} />
+      </QueryClientProvider>,
+    );
+    await screen.findByLabelText("Senha");
+  };
+  const login = () => {
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "eu@t.co" } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+  };
+
+  it("o link da empresa mostra só ela, e um nome desconhecido não entrega nada", async () => {
+    await abrirLink("via-direta");
+    expect(screen.getByRole("img", { name: "Via Direta" })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/ROTA|SOE|Studio|Viagem|Elev/);
+    cleanup();
+    await abrirLink("qualquer");
+    expect(document.body.textContent).not.toMatch(/ROTA|SOE|Studio|Viagem|Elev|Via Direta/);
+  });
+
+  it("entra direto na empresa, sem passar pela escolha", async () => {
+    responder(false, [linha("viagemads", "comercial"), linha("soe-sales", "comercial")]);
+    abrir();
+    await screen.findByLabelText("Senha");
+    login();
+    await screen.findByText("indo para /marca/soe-sales");
+    expect(document.body.textContent).not.toContain("ROTA");
+  });
+
+  it("o cliente cai no CRM que comprou; quem é de outra empresa não entra", async () => {
+    responder(false, [linha("c1", "admin", { tipo: "cliente", marca: { id: "viagemads" } })]);
+    await abrirLink("viagemads");
+    login();
+    await screen.findByText("indo para /marca/c1");
+    cleanup();
+    await supabase.auth.signOut();
+    await abrirLink("soe");
+    login();
+    await screen.findByText(/ainda não foi liberado/);
+    expect(document.body.textContent).not.toContain("ROTA");
   });
 });
 

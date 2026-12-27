@@ -7,8 +7,12 @@ import { banco } from "@/modulos/crm/dados/empresa";
 
 export interface Nivel {
   email: string;
+  /** Quem da equipe tem este nível. */
+  nome: string | null;
   perfil: Perfil;
   empresas: string;
+  /** Equipe de quem comprou o CRM. */
+  cliente: boolean;
   atual: boolean;
 }
 

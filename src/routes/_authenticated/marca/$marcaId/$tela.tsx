@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { SemPermissao } from "@/components/base";
 import { useAcesso } from "@/lib/acesso";
+import { nomeDaMarca } from "@/marcas";
 import { veCrms } from "@/modulos/base/regras/crms";
 import { veAcessosDa, veRegistrosDa } from "@/modulos/base/regras/navegacao";
 import { Acessos } from "@/modulos/base/telas/acessos";
@@ -22,7 +23,9 @@ import { Tarefas } from "@/modulos/crm/telas/empresa/tarefas";
 export const Route = createFileRoute("/_authenticated/marca/$marcaId/$tela")({
   validateSearch: (s: Record<string, unknown>): { conversa?: string } =>
     typeof s["conversa"] === "string" ? { conversa: s["conversa"] } : {},
-  head: () => ({ meta: [{ title: "CRM — ROTA" }] }),
+  head: ({ params }) => ({
+    meta: [{ title: ["CRM", nomeDaMarca(params.marcaId)].filter(Boolean).join(" — ") }],
+  }),
   component: Tela,
 });
 
