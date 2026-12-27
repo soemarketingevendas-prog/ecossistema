@@ -12,6 +12,7 @@ import {
   banco,
   useFunisDa,
   useGravar,
+  useNegociosDa,
   useProdutosDa,
   useTarefasDa,
   useVendedoresDa,
@@ -80,34 +81,38 @@ export function ChecklistDoCard({
   );
 }
 
+/** O banco guarda duas casas. Arredondar aqui faz a lista e o total baterem. */
+const centesimos = (texto: string) => Math.round(lerReais(texto) * 100) / 100;
+
 export function ProdutosDoCard({ empresa, negocio: n, podeMudar }: Parte) {
   const catalogo = useProdutosDa(empresa);
   const gravar = useGravar(empresa);
   const [produto, setProduto] = useState("");
   const [quantidade, setQuantidade] = useState("1");
   const [preco, setPreco] = useState("");
+  const [salvando, setSalvando] = useState(false);
   const itens = n.negocio_produtos;
   const livres = (catalogo.data ?? []).filter(
     (p) => p.ativo && !itens.some((i) => i.produto_id === p.id),
   );
 
   // O valor do card acompanha os produtos. Ver a regra no desenho: o banco não soma sozinho.
-  async function salvar(
-    acao: Parameters<typeof gravar>[0],
-    depois: { quantidade: number; preco: number }[],
-  ) {
-    return (
+  // Soma o que está gravado: a lista da tela pode estar atrás de outro clique ou de um colega.
+  async function salvar(acao: Parameters<typeof gravar>[0]) {
+    setSalvando(true);
+    const ok =
       (await gravar(acao)) &&
-      gravar(
-        () =>
-          banco
-            .from("negocios")
-            .update({ valor: somaDosProdutos(depois) })
-            .eq("id", n.id)
-            .select("id"),
-        "Produtos salvos.",
-      )
-    );
+      (await gravar(async () => {
+        const { data, error } = await banco
+          .from("negocio_produtos")
+          .select("quantidade,preco")
+          .eq("negocio_id", n.id);
+        if (error) return { data: null, error };
+        const valor = somaDosProdutos(data as unknown as { quantidade: number; preco: number }[]);
+        return banco.from("negocios").update({ valor }).eq("id", n.id).select("id");
+      }, "Produtos salvos."));
+    setSalvando(false);
+    return ok;
   }
   async function incluir(e: FormEvent) {
     e.preventDefault();
@@ -115,13 +120,10 @@ export function ProdutosDoCard({ empresa, negocio: n, podeMudar }: Parte) {
       empresa_id: empresa,
       negocio_id: n.id,
       produto_id: produto,
-      quantidade: lerReais(quantidade),
-      preco: lerReais(preco),
+      quantidade: centesimos(quantidade),
+      preco: centesimos(preco),
     };
-    const ok = await salvar(
-      () => banco.from("negocio_produtos").insert(novo).select("produto_id"),
-      [...itens, novo],
-    );
+    const ok = await salvar(() => banco.from("negocio_produtos").insert(novo).select("produto_id"));
     if (!ok) return;
     setProduto("");
     setQuantidade("1");
@@ -148,17 +150,16 @@ export function ProdutosDoCard({ empresa, negocio: n, podeMudar }: Parte) {
                 <Button
                   variant="ghost"
                   size="icon"
+                  disabled={salvando}
                   aria-label={`Tirar ${i.produto?.nome ?? "produto"}`}
                   onClick={() =>
-                    void salvar(
-                      () =>
-                        banco
-                          .from("negocio_produtos")
-                          .delete()
-                          .eq("negocio_id", n.id)
-                          .eq("produto_id", i.produto_id)
-                          .select("produto_id"),
-                      itens.filter((x) => x !== i),
+                    void salvar(() =>
+                      banco
+                        .from("negocio_produtos")
+                        .delete()
+                        .eq("negocio_id", n.id)
+                        .eq("produto_id", i.produto_id)
+                        .select("produto_id"),
                     )
                   }
                 >
@@ -208,7 +209,9 @@ export function ProdutosDoCard({ empresa, negocio: n, podeMudar }: Parte) {
           <Button
             type="submit"
             variant="outline"
-            disabled={!produto || !(lerReais(quantidade) > 0) || !(lerReais(preco) >= 0)}
+            disabled={
+              salvando || !produto || !(centesimos(quantidade) > 0) || !(lerReais(preco) >= 0)
+            }
           >
             Adicionar produto
           </Button>
@@ -327,15 +330,23 @@ export function HistoricoDoCard({ empresa, negocio, podeMudar }: Parte) {
 export function ResponsavelDoCard({ empresa, negocio: n }: Omit<Parte, "podeMudar">) {
   const { email, pode } = useAcesso();
   const gravar = useGravar(empresa);
-  const troca = pode(empresa, "admin", "gestor_comercial", "gestor_crm");
+  const troca = pode(empresa, "admin", "gestor_comercial");
   const vendedores = useVendedoresDa(empresa, troca);
+  const negocios = useNegociosDa(empresa);
+  // Este card e os outros abertos do contato. Venda ganha ou perdida fica com quem a fez.
+  const juntos = [
+    n.id,
+    ...(negocios.data ?? [])
+      .filter((x) => x.contato_id === n.contato_id && x.situacao === "aberto" && x.id !== n.id)
+      .map((x) => x.id),
+  ];
   // O contato vai junto: sem ele, o novo responsável não conseguiria abrir a ficha.
   const trocar = async (responsavel: string) =>
     (await gravar(() =>
       banco.from("contatos").update({ responsavel }).eq("id", n.contato_id).select("id"),
     )) &&
     gravar(
-      () => banco.from("negocios").update({ responsavel }).eq("id", n.id).select("id"),
+      () => banco.from("negocios").update({ responsavel }).in("id", juntos).select("id"),
       "Responsável alterado.",
     );
   if (troca) {

@@ -1330,7 +1330,7 @@ function consulta(tabela: string) {
     if (tabela === "contatos" || tabela === "negocios" || tabela === "conversas")
       for (const l of linhas) {
         const c = tabela === "contatos" ? l : l["contato"];
-        c["contato_etiquetas"] = contatoEtiquetas.filter((x) => x["contato_id"] === c["id"]);
+        if (c) c["contato_etiquetas"] = contatoEtiquetas.filter((x) => x["contato_id"] === c["id"]);
       }
     if (tabela === "conversas")
       for (const l of linhas)

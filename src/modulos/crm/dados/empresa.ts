@@ -193,6 +193,19 @@ export function useFunisDa(empresa: string) {
   });
 }
 
+/** Quem perdeu o contato para um colega ainda recebe a venda antiga, e o banco manda o contato vazio. */
+const contatoEscondido = (id: string): Contato => ({
+  id,
+  nome: "Contato de outra pessoa",
+  telefone: null,
+  email: null,
+  cidade: null,
+  origem: null,
+  observacao: null,
+  responsavel: null,
+  contato_etiquetas: [],
+});
+
 export const useNegociosDa = (e: string) =>
   useLista<Negocio>(e, "negocios", () =>
     da(
@@ -203,7 +216,14 @@ export const useNegociosDa = (e: string) =>
       e,
     )
       .order("etapa_desde", { ascending: false })
-      .limit(1000),
+      .limit(1000)
+      .then(({ data, error }) => ({
+        error,
+        data: (data as unknown as Negocio[] | null)?.map((n) => ({
+          ...n,
+          contato: n.contato ?? contatoEscondido(n.contato_id),
+        })),
+      })),
   );
 
 export const useProdutosDa = (e: string) =>

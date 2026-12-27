@@ -46,18 +46,8 @@ export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio
   const funis = useFunisDa(empresa);
   const { mudar, janela } = useMudarEtapa(empresa);
   const podeMudar = usePodeMudar(empresa)(n);
-  const podeCriarTarefa = pode(
-    empresa,
-    "admin",
-    "comercial",
-    "suporte",
-    "financeiro",
-    "cs",
-    "social_media",
-    "trafego",
-    "treinador",
-    "gestor_crm",
-  );
+  // Tarefa ligada ao card: os cargos de setor o banco recusa.
+  const podeCriarTarefa = pode(empresa, "admin", "comercial", "suporte", "financeiro");
   const funil = funis.data?.find((f) => f.id === n.funil_id);
   const etapas = funil?.etapas ?? [];
 
@@ -121,32 +111,40 @@ function Dados({
   const gravar = useGravar(empresa);
   const proprios = useCamposDa(empresa);
   const comProdutos = n.negocio_produtos.length > 0;
-  const [titulo, setTitulo] = useState(n.titulo);
-  const [prioridade, setPrioridade] = useState(n.prioridade);
-  const [valor, setValor] = useState(String(n.valor).replace(".", ","));
-  const [proximo, setProximo] = useState(paraInputLocal(n.proximo_contato));
-  const [campos, setCampos] = useState<Record<string, string>>(
-    Object.fromEntries(Object.entries(n.campos).map(([k, v]) => [k, String(v ?? "")])),
-  );
+  // Só o que a pessoa mexeu. O resto segue o banco e não é regravado por cima de um colega.
+  const [mudou, setMudou] = useState<{
+    titulo?: string;
+    prioridade?: string;
+    valor?: string;
+    proximo?: string;
+    campos?: Record<string, string>;
+  }>({});
+  const mudar = (parte: typeof mudou) => setMudou((antes) => ({ ...antes, ...parte }));
+  const titulo = mudou.titulo ?? n.titulo;
+  const valor = (comProdutos ? undefined : mudou.valor) ?? String(n.valor).replace(".", ",");
+  const campos: Record<string, string> = {
+    ...Object.fromEntries(Object.entries(n.campos).map(([k, v]) => [k, String(v ?? "")])),
+    ...mudou.campos,
+  };
 
-  function salvar(e: FormEvent) {
+  async function salvar(e: FormEvent) {
     e.preventDefault();
-    void gravar(
+    const ok = await gravar(
       () =>
         banco
           .from("negocios")
           .update({
-            titulo: titulo.trim(),
-            prioridade,
-            proximo_contato: deInputLocal(proximo),
-            // Sem a lista carregada, mandar os campos apagaria o que já foi preenchido.
-            ...(proprios.data ? { campos: soCadastrados(campos, proprios.data) } : {}),
-            ...(comProdutos ? {} : { valor: lerReais(valor) }),
+            ...(mudou.titulo !== undefined && { titulo: titulo.trim() }),
+            ...(mudou.prioridade !== undefined && { prioridade: mudou.prioridade }),
+            ...(mudou.proximo !== undefined && { proximo_contato: deInputLocal(mudou.proximo) }),
+            ...(mudou.campos && { campos: soCadastrados(campos, proprios.data ?? []) }),
+            ...(mudou.valor !== undefined && !comProdutos && { valor: lerReais(valor) }),
           })
           .eq("id", n.id)
           .select("id"),
       "Oportunidade salva.",
     );
+    if (ok) setMudou({});
   }
   return (
     <>
@@ -157,7 +155,7 @@ function Dados({
             maxLength={120}
             disabled={!podeMudar}
             value={titulo}
-            onChange={(e) => setTitulo(e.target.value)}
+            onChange={(e) => mudar({ titulo: e.target.value })}
           />
         </Campo>
         <div className="grid grid-cols-2 gap-3">
@@ -165,8 +163,8 @@ function Dados({
             <Escolha
               rotulo="Prioridade"
               disabled={!podeMudar}
-              value={prioridade}
-              onChange={setPrioridade}
+              value={mudou.prioridade ?? n.prioridade}
+              onChange={(prioridade) => mudar({ prioridade })}
               opcoes={[...PRIORIDADES]}
             />
           </Campo>
@@ -176,8 +174,8 @@ function Dados({
               inputMode="decimal"
               disabled={!podeMudar || comProdutos}
               title={comProdutos ? "É a soma dos produtos" : undefined}
-              value={comProdutos ? String(n.valor).replace(".", ",") : valor}
-              onChange={(e) => setValor(e.target.value)}
+              value={valor}
+              onChange={(e) => mudar({ valor: e.target.value })}
             />
           </Campo>
         </div>
@@ -186,8 +184,8 @@ function Dados({
             type="datetime-local"
             aria-label="Próximo contato"
             disabled={!podeMudar}
-            value={proximo}
-            onChange={(e) => setProximo(e.target.value)}
+            value={mudou.proximo ?? paraInputLocal(n.proximo_contato)}
+            onChange={(e) => mudar({ proximo: e.target.value })}
           />
         </Campo>
         {(proprios.data ?? []).map((c) => (
@@ -196,14 +194,14 @@ function Dados({
             campo={c}
             disabled={!podeMudar}
             valor={campos[c.chave] ?? ""}
-            mudar={(v) => setCampos({ ...campos, [c.chave]: v })}
+            mudar={(v) => mudar({ campos: { ...mudou.campos, [c.chave]: v } })}
           />
         ))}
         {podeMudar && (
           <Button
             type="submit"
             variant="outline"
-            disabled={!titulo.trim() || (!comProdutos && !(lerReais(valor) >= 0))}
+            disabled={Object.keys(mudou).length === 0 || !titulo.trim() || !(lerReais(valor) >= 0)}
           >
             Salvar
           </Button>

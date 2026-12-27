@@ -187,6 +187,67 @@ describe("funil de cada empresa", () => {
     });
   });
 
+  it("trocar o responsável leva os outros cards abertos do contato e deixa a venda ganha", async () => {
+    const base = await card("sn6");
+    const irmao = (id: string, situacao: string) =>
+      supabase
+        .from("negocios" as never)
+        .insert({ ...base, id, situacao, titulo: `Irmão ${id}`, negocio_historico: [] } as never);
+    await irmao("irmao-aberto", "aberto");
+    await irmao("irmao-ganho", "ganho");
+    abrirPipeline("super");
+    escolher(await screen.findByLabelText("Buscar no pipeline"), "Irmão irmao-aberto");
+    const ficha = await abrirFicha("Irmão irmao-aberto");
+    escolher(ficha.getByLabelText("Responsável"), "previa@exemplo.com");
+    await waitFor(async () => {
+      expect((await card("sn6"))["responsavel"]).toBe("previa@exemplo.com");
+      expect((await card("irmao-aberto"))["responsavel"]).toBe("previa@exemplo.com");
+    });
+    expect((await card("irmao-ganho"))["responsavel"]).toBe(base["responsavel"]);
+  });
+
+  it("não quebra quando o banco esconde o contato", async () => {
+    await supabase
+      .from("negocios" as never)
+      .update({ contato: null } as never)
+      .eq("id" as never, "sn14" as never);
+    abrirPipeline("super");
+    expect(await screen.findByRole("button", { name: /Contato de outra pessoa/ })).toBeTruthy();
+  });
+
+  it("salvar manda só o que a pessoa mudou", async () => {
+    abrirPipeline("super");
+    const ficha = await abrirFicha("Restaurante Modelo");
+    await supabase
+      .from("negocios" as never)
+      .update({ prioridade: "urgente", proximo_contato: "2027-01-10T12:00:00.000Z" } as never)
+      .eq("id" as never, "sn7" as never);
+    escolher(ficha.getByLabelText("Título"), "Só o título");
+    fireEvent.click(ficha.getByRole("button", { name: "Salvar" }));
+    await waitFor(async () => expect((await card("sn7"))["titulo"]).toBe("Só o título"));
+    expect(await card("sn7")).toMatchObject({
+      prioridade: "urgente",
+      proximo_contato: "2027-01-10T12:00:00.000Z",
+    });
+  });
+
+  it("o total vem do que está gravado, não do que a tela mostrava", async () => {
+    abrirPipeline("super");
+    const ficha = await abrirFicha("Pet Shop Amostra");
+    apertar(ficha.getByRole("tab", { name: "Produtos" }));
+    await ficha.findByLabelText("Produto");
+    await supabase.from("negocio_produtos" as never).insert({
+      empresa_id: S,
+      negocio_id: "sn3",
+      produto_id: "pr2",
+      quantidade: 1,
+      preco: 697,
+    } as never);
+    escolher(ficha.getByLabelText("Produto"), "pr0");
+    fireEvent.click(ficha.getByRole("button", { name: "Adicionar produto" }));
+    await waitFor(async () => expect((await card("sn3"))["valor"]).toBe(1094));
+  });
+
   it("filtra por prioridade e por atrasados, e mostra em lista", async () => {
     abrirPipeline("super");
     await screen.findByRole("button", { name: /Academia Teste/ });
