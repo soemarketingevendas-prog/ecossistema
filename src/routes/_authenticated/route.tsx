@@ -8,6 +8,7 @@ import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sid
 import { useSair } from "@/hooks/use-sair";
 import { supabase } from "@/integrations/supabase/client";
 import { AcessoProvider, montarAcesso, useAcesso } from "@/lib/acesso";
+import { PORTA } from "@/lib/chaves";
 import { DEMONSTRACAO } from "@/lib/demonstracao";
 import { temaDe } from "@/marcas";
 
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
+    if (!data.user) throw redirect({ to: PORTA });
     return { user: data.user };
   },
   component: Layout,

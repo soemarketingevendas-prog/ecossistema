@@ -3,6 +3,7 @@
 /* eslint-disable */
 import type { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { idDe } from "@/modulos/base/regras/entrada";
 
 type Linha = Record<string, any>;
 const V = "via-direta";
@@ -835,6 +836,8 @@ const tabelas: Record<string, Linha[]> = {
   })),
 };
 
+/** Só das empresas criadas na tela de entrada. */
+const cores: Record<string, string> = {};
 const empresas = [
   [V, "Via Direta"],
   ["soe", "SOE"],
@@ -1100,7 +1103,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         tipo: "propria",
         perfil: PERFIL,
         setores: SETORES[PERFIL] ?? [],
-        marca: null,
+        marca: cores[empresa_id!] ? { id: empresa_id, cor_destaque: cores[empresa_id!] } : null,
         modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? ["crm"],
       })),
   instrutores_com_pendencia: () => instrutores.slice(3).map((i) => ({ instrutor_id: i["id"] })),
@@ -1154,6 +1157,12 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     padroes: empresas.map(([id, nome]) => ({ id: `pd-${id}`, marca: id, marca_nome: nome })),
     modulos: MODULOS,
   }),
+  criar_empresa_do_grupo: ({ p_nome, p_cor }) => {
+    const id = idDe(p_nome);
+    empresas.push([id, p_nome]);
+    cores[id] = p_cor;
+    return id;
+  },
   criar_crm: ({ p }) => {
     const id = crypto.randomUUID();
     const plano = planos.find((x) => x["id"] === p["plano"])!;
@@ -1602,6 +1611,7 @@ function consulta(tabela: string) {
 }
 
 const user = { id: "previa", email: EU };
+let entrou = false;
 export const supabase = {
   from: consulta,
   channel: () => {
@@ -1645,10 +1655,10 @@ export const supabase = {
   },
   auth: {
     getUser: async () => ({ data: { user }, error: null }),
-    getSession: async () => ({ data: { session: null }, error: null }),
+    getSession: async () => ({ data: { session: entrou ? { user } : null }, error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-    signOut: async () => ({ error: null }),
-    signInWithPassword: async () => ({ error: null }),
+    signOut: async () => ((entrou = false), { error: null }),
+    signInWithPassword: async () => ((entrou = true), { error: null }),
     signUp: async () => ({ error: AVISO }),
     resetPasswordForEmail: async () => ({ error: AVISO }),
     updateUser: async () => ({ error: AVISO }),

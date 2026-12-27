@@ -1,0 +1,350 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
+
+import { Campo, Carregando, Falha, Vazio } from "@/components/base";
+import { Janela } from "@/components/janela";
+import { Logo } from "@/components/logo";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useSair } from "@/hooks/use-sair";
+import { supabase } from "@/integrations/supabase/client";
+import { montarAcesso } from "@/lib/acesso";
+import { VIA } from "@/lib/rotulos";
+import { VERSAO } from "@/lib/versao";
+import { SEM_COR } from "@/marcas/paleta";
+import { useGravarCrm } from "@/modulos/base/dados/crms";
+import {
+  NOME_MODULO,
+  idDe,
+  paraQuemEntrou,
+  paraVisitante,
+  type EmpresaDaEntrada,
+} from "@/modulos/base/regras/entrada";
+import { Entrar } from "@/modulos/base/telas/inicio";
+
+async function minhasEmpresas() {
+  const { data, error } = await supabase.rpc("minhas_empresas");
+  if (error) throw error;
+  return data;
+}
+
+/** Entrada por empresa. A escolha muda a aparência e o destino; quem dá acesso é o banco. */
+export function Entrada({ inicial = "" }: { inicial?: string }) {
+  // undefined enquanto não se sabe; null para quem não entrou.
+  const [email, setEmail] = useState<string | null>();
+  const sair = useSair();
+  useEffect(() => {
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => setEmail(data.session?.user.email?.toLowerCase() ?? null))
+      .catch(() => setEmail(null));
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-background px-4 py-8">
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-6">
+          <p className="text-lg font-semibold tracking-tight">ROTA</p>
+          <h1 className="mt-1 text-2xl font-semibold">Em qual empresa você vai entrar?</h1>
+        </header>
+        {email === undefined ? (
+          <Carregando />
+        ) : email === null ? (
+          <Visitante inicial={inicial} />
+        ) : (
+          <QuemEntrou
+            email={email}
+            inicial={inicial}
+            sair={async () => {
+              await sair();
+              setEmail(null);
+            }}
+          />
+        )}
+        <p className="mt-6 text-center text-xs text-muted-foreground">{VERSAO}</p>
+      </div>
+    </div>
+  );
+}
+
+function Seletor({
+  empresas,
+  inicial,
+  acao,
+  children,
+}: {
+  empresas: EmpresaDaEntrada[];
+  inicial: string;
+  acao?: ReactNode;
+  children: (e: EmpresaDaEntrada | undefined) => ReactNode;
+}) {
+  const [id, setId] = useState(inicial);
+  const atual = empresas.find((e) => e.id === id);
+  return (
+    <div className="grid items-start gap-4 md:grid-cols-[1.35fr_1fr]">
+      <section aria-label="Empresas">
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {empresas.map((e) => (
+            <li key={e.id}>
+              <button
+                type="button"
+                data-marca={e.id}
+                aria-label={e.nome}
+                aria-pressed={e.id === id}
+                onClick={() => setId(e.id === id ? "" : e.id)}
+                style={e.cor ? { borderTopColor: e.cor } : undefined}
+                className="flex h-24 w-full min-w-0 items-center justify-center rounded-xl border border-t-4 border-t-primary bg-card p-2 text-sm break-words hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden aria-pressed:ring-2 aria-pressed:ring-ring"
+              >
+                <Logo id={e.id} nome={e.nome} tamanho="grande" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {acao && <div className="mt-4">{acao}</div>}
+      </section>
+      <section
+        aria-label={atual?.nome ?? "ROTA"}
+        data-marca={atual?.id}
+        style={atual?.cor ? { borderTopColor: atual.cor } : undefined}
+        className="rounded-xl border border-t-4 border-t-primary bg-card p-5 text-foreground"
+      >
+        <h2 className="text-xl font-semibold break-words">{atual?.nome ?? "Todas as empresas"}</h2>
+        {atual && (
+          <ul aria-label="Módulos" className="mt-3 flex flex-wrap gap-2">
+            {atual.modulos.map((m) => (
+              <li key={m}>
+                <Badge variant="secondary">{NOME_MODULO[m] ?? m}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+        {children(atual)}
+      </section>
+    </div>
+  );
+}
+
+function Visitante({ inicial }: { inicial: string }) {
+  return (
+    <Seletor empresas={paraVisitante()} inicial={inicial}>
+      {(e) => <Login empresa={e} />}
+    </Seletor>
+  );
+}
+
+function Login({ empresa }: { empresa: EmpresaDaEntrada | undefined }) {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  async function enviar(ev: FormEvent) {
+    ev.preventDefault();
+    setEnviando(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password: senha,
+      });
+      if (error) {
+        toast.error(
+          /invalid login/i.test(error.message)
+            ? "E-mail ou senha incorretos."
+            : /not confirmed/i.test(error.message)
+              ? "Confirme seu e-mail antes de entrar. Veja sua caixa de entrada."
+              : "Não foi possível entrar. Tente de novo.",
+        );
+        return;
+      }
+      // Escolher a empresa não dá acesso a ela: o banco diz em quais a pessoa entra.
+      const libera = empresa && (await minhasEmpresas()).some((l) => l.empresa_id === empresa.id);
+      if (empresa && !libera) toast.info(`Seu acesso não inclui a empresa ${empresa.nome}.`);
+      if (!empresa || !libera) await navigate({ to: "/inicio", replace: true });
+      else if (empresa.id === VIA) await navigate({ to: "/painel", replace: true });
+      else
+        await navigate({
+          to: "/marca/$marcaId",
+          params: { marcaId: empresa.id },
+          replace: true,
+        });
+    } catch {
+      toast.error("Sem conexão. Tente de novo.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <>
+      <p className="mt-3 text-sm text-muted-foreground">
+        {empresa
+          ? "Os outros módulos aparecem depois de entrar, conforme o seu acesso."
+          : "Escolha uma empresa ao lado ou entre direto. É cliente? Entre direto."}
+      </p>
+      <form onSubmit={enviar} className="mt-4 grid gap-4">
+        <Campo rotulo="E-mail">
+          <Input
+            type="email"
+            autoComplete="email"
+            required
+            maxLength={255}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-label="E-mail"
+          />
+        </Campo>
+        <Campo rotulo="Senha">
+          <Input
+            type="password"
+            autoComplete="current-password"
+            required
+            maxLength={72}
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            aria-label="Senha"
+          />
+        </Campo>
+        <Button type="submit" disabled={enviando}>
+          Entrar
+        </Button>
+      </form>
+      <Link to="/auth" className="mt-4 inline-block text-sm underline">
+        Criar senha ou esqueci a senha
+      </Link>
+    </>
+  );
+}
+
+function QuemEntrou({
+  email,
+  inicial,
+  sair,
+}: {
+  email: string;
+  inicial: string;
+  sair: () => Promise<void>;
+}) {
+  const [nova, setNova] = useState(false);
+  const q = useQuery({ queryKey: ["meu-acesso", email], queryFn: minhasEmpresas });
+  const botaoSair = (
+    <Button variant="outline" onClick={() => void sair()}>
+      Sair
+    </Button>
+  );
+  if (q.isPending) return <Carregando />;
+  if (q.isError || q.data.length === 0)
+    return (
+      <div className="grid gap-4">
+        {q.isError ? (
+          <Falha erro={q.error} />
+        ) : (
+          <Vazio>
+            Seu acesso ainda não foi liberado ou já terminou. Fale com o diretor da empresa.
+          </Vazio>
+        )}
+        <div>{botaoSair}</div>
+      </div>
+    );
+  const acesso = montarAcesso(email, q.data);
+  return (
+    <>
+      <Seletor
+        empresas={paraQuemEntrou(acesso, q.data)}
+        inicial={inicial}
+        acao={
+          acesso.souSuper && (
+            <Button variant="outline" onClick={() => setNova(true)}>
+              Nova empresa do grupo
+            </Button>
+          )
+        }
+      >
+        {(e) => (
+          <>
+            <p className="mt-3 text-sm break-words text-muted-foreground">
+              {e ? `Seu cargo: ${acesso.cargos(e.id).join(", ")}` : `Você entrou como ${email}.`}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button asChild>
+                {e ? (
+                  <Entrar id={e.id}>Abrir {e.nome}</Entrar>
+                ) : (
+                  <Link to="/inicio">Abrir o Início</Link>
+                )}
+              </Button>
+              {botaoSair}
+            </div>
+          </>
+        )}
+      </Seletor>
+      {nova && (
+        <NovaEmpresa existentes={acesso.empresas.map((e) => e.id)} fechar={() => setNova(false)} />
+      )}
+    </>
+  );
+}
+
+function NovaEmpresa({ existentes, fechar }: { existentes: string[]; fechar: () => void }) {
+  const gravar = useGravarCrm();
+  const [nome, setNome] = useState("");
+  const [cor, setCor] = useState(SEM_COR);
+  const [enviando, setEnviando] = useState(false);
+  // Pega também a grafia antiga: "Elevalto" é a ElevAuto.
+  const repetida = existentes.includes(idDe(nome));
+
+  async function enviar(ev: FormEvent) {
+    ev.preventDefault();
+    setEnviando(true);
+    const ok = await gravar(
+      "criar_empresa_do_grupo",
+      { p_nome: nome.trim(), p_cor: cor },
+      "Empresa criada, com o CRM ligado e o funil de vendas.",
+    );
+    setEnviando(false);
+    if (ok) fechar();
+  }
+
+  return (
+    <Janela
+      titulo="Nova empresa do grupo"
+      descricao="Para cliente que compra o CRM, use Clientes e CRMs, na SOE Sales."
+      fechar={fechar}
+    >
+      <form onSubmit={enviar} className="grid gap-4">
+        <Campo rotulo="Nome da empresa">
+          <Input
+            aria-label="Nome da empresa"
+            maxLength={60}
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+          />
+        </Campo>
+        {repetida && (
+          <p role="alert" className="text-sm text-destructive">
+            Esta empresa já existe no grupo.
+          </p>
+        )}
+        <Campo rotulo="Cor na tela de entrada">
+          <Input
+            aria-label="Cor na tela de entrada"
+            type="color"
+            className="w-20 p-1"
+            value={cor}
+            onChange={(e) => setCor(e.target.value)}
+          />
+        </Campo>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={fechar}>
+            Voltar
+          </Button>
+          <Button type="submit" disabled={enviando || repetida || nome.trim().length < 2}>
+            Criar empresa
+          </Button>
+        </div>
+      </form>
+    </Janela>
+  );
+}

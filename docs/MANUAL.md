@@ -78,6 +78,19 @@ Painel da SOE Sales em `/marca/soe-sales/crms`. Precisa do `banco/20-clientes-e-
 - **Suspender:** muda `empresas.ativa`. As regras de leitura já recusam empresa inativa.
 - **Mensalidade:** gerada por botão, uma por mês e cliente. A cancelada conta: não volta.
 - **Marca nova** precisa de um padrão: `insert into empresas(marca_id,nome,tipo) values (..., 'padrao')` e um funil.
+  Criada pela tela de entrada, já nasce com os dois.
+
+## Entrada por empresa (0.14.0)
+
+Tela `/entrada`, desligada por padrão. O que foi somado está em [DELTA_ROTA.md](../DELTA_ROTA.md).
+
+- **Ligar:** rode `banco/22-empresa-do-grupo.sql`, defina `VITE_ENTRADA_POR_EMPRESA=1` na Vercel e publique de novo.
+  Para desligar, tire a variável: volta a valer `/auth`.
+- **Link direto de uma empresa:** `/entrada?empresa=soe-sales`.
+- **Quem entra em quê:** o banco decide. Sem acesso à empresa escolhida, a pessoa cai no Início.
+- **Nova empresa do grupo:** só o Diretor do grupo, depois de entrar. Ela aparece com o nome escrito até ganhar logo
+  e cores em `src/marcas/`.
+- **Mudar nomes e módulos mostrados:** `src/modulos/base/regras/entrada.ts`.
 
 ## Página inicial (0.8.0)
 
@@ -194,6 +207,11 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.14.0 (27/12/2026)
+
+- Entrada por empresa, com seletor, login na cor da empresa e módulos. Vem desligada.
+- O Diretor do grupo cria empresa do grupo pela tela.
 
 ## 0.13.0 (27/12/2026)
 

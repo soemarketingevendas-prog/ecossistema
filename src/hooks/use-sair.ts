@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { PORTA } from "@/lib/chaves";
 
 export function useSair() {
   const queryClient = useQueryClient();
@@ -9,6 +10,6 @@ export function useSair() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
-    await navigate({ to: "/auth", replace: true });
+    await navigate({ to: PORTA, replace: true });
   };
 }

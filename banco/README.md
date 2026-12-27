@@ -25,6 +25,7 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `19-registros.sql` | Tabela de erros das telas e quem lê os Registros. Precisa do `17` |
 | `20-clientes-e-licencas.sql` | Planos, licenças, cobranças e o padrão que o cliente novo recebe. Precisa do `19`. Vale para teste e produção |
 | `21-licencas-ficticias.sql` | Contrato e cobranças inventados para um cliente do `11`. Nunca rodar em banco real |
+| `22-empresa-do-grupo.sql` | Criar empresa do grupo pela tela de entrada, só para o Diretor do grupo. Precisa do `20`. Vale para teste e produção |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

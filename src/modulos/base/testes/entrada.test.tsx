@@ -1,0 +1,188 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { supabase } from "@/demonstracao/banco";
+import { montarAcesso, type LinhaAcesso, type Perfil } from "@/lib/acesso";
+import { MARCAS } from "@/marcas";
+import { idDe, paraQuemEntrou, paraVisitante } from "@/modulos/base/regras/entrada";
+import { Entrada } from "@/modulos/base/telas/entrada";
+
+const navegar = vi.hoisted(() => vi.fn());
+vi.mock("@/integrations/supabase/client", async () => await import("@/demonstracao/banco"));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    children,
+    to,
+    params,
+  }: {
+    children: ReactNode;
+    to: string;
+    params?: { marcaId: string };
+  }) => <a href={to.replace("$marcaId", params?.marcaId ?? "")}>{children}</a>,
+  Navigate: () => null,
+  useNavigate: () => navegar,
+}));
+
+const linha = (
+  empresa_id: string,
+  perfil: Perfil,
+  extra: Partial<LinhaAcesso> = {},
+): LinhaAcesso => ({
+  empresa_id,
+  nome: empresa_id,
+  tipo: "propria",
+  perfil,
+  modulos: ["crm"],
+  marca: null,
+  setores: [],
+  ...extra,
+});
+
+const abrir = (inicial?: string) =>
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <Entrada {...(inicial ? { inicial } : {})} />
+    </QueryClientProvider>,
+  );
+
+/** O banco responde que a pessoa só tem estas empresas. */
+const liberar = (...linhas: LinhaAcesso[]) =>
+  vi.spyOn(supabase, "rpc").mockResolvedValue({ data: linhas, error: null } as never);
+
+async function entrar() {
+  fireEvent.change(await screen.findByLabelText("E-mail"), { target: { value: " Eu@T.co " } });
+  fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "x" } });
+  fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+  await waitFor(() => expect(navegar).toHaveBeenCalled());
+  return navegar.mock.calls[0]?.[0];
+}
+
+beforeEach(async () => {
+  navegar.mockReset();
+  await supabase.auth.signOut();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
+
+describe("Nomes dos documentos e ids do banco", () => {
+  it.each([
+    ["viadireta", "via-direta"],
+    ["Via Direta", "via-direta"],
+    ["soesales", "soe-sales"],
+    ["SOE Marketing", "soe"],
+    ["ufo", "studio-ufo"],
+    ["Viagem Ads", "viagemads"],
+    ["Elevalto", "elevauto"],
+    ["  Clínica São José ", "clinica-sao-jose"],
+  ])("%s vira %s", (nome, id) => expect(idDe(nome)).toBe(id));
+
+  it("o visitante vê todas as marcas do sistema, com nome", () => {
+    const lista = paraVisitante();
+    expect(lista.map((e) => e.id)).toEqual(Object.keys(MARCAS));
+    expect(lista.filter((e) => e.nome === e.id)).toEqual([]);
+  });
+
+  it("quem entrou vê só o que o banco liberou; a cor vale só para empresa sem marca pronta", () => {
+    const linhas = [
+      linha("cfc", "admin", { tipo: "cliente", marca: { id: "soe", cor_destaque: "#111111" } }),
+      linha("nova", "admin", { marca: { id: "nova", cor_destaque: "#112233" } }),
+      linha("soe", "admin", { marca: { id: "soe", cor_destaque: "#445566" } }),
+    ];
+    expect(paraQuemEntrou(montarAcesso("a@t.co", linhas), linhas)).toEqual([
+      { id: "soe", nome: "soe", modulos: ["crm"] },
+      { id: "nova", nome: "nova", modulos: ["crm"], cor: "#112233" },
+      { id: "cfc", nome: "cfc", modulos: ["crm"] },
+    ]);
+  });
+});
+
+describe("Chave da entrada", () => {
+  it.each([
+    ["", "/auth"],
+    ["0", "/auth"],
+    ["1", "/entrada"],
+  ])("com %j, quem não entrou vai para %s", async (valor, porta) => {
+    vi.stubEnv("VITE_ENTRADA_POR_EMPRESA", valor);
+    vi.resetModules();
+    expect((await import("@/lib/chaves")).PORTA).toBe(porta);
+  });
+});
+
+describe("Tela de entrada", () => {
+  it("abre a empresa escolhida quando o banco libera", async () => {
+    liberar(linha("soe", "comercial"));
+    abrir("soe");
+    expect(await entrar()).toMatchObject({ to: "/marca/$marcaId", params: { marcaId: "soe" } });
+  });
+
+  it("empresa escolhida sem acesso não abre: vai para o Início", async () => {
+    liberar(linha("soe", "comercial"));
+    abrir("soe-sales");
+    expect(await entrar()).toMatchObject({ to: "/inicio" });
+  });
+
+  it("a Via Direta abre no painel dela; sem escolher, vai para o Início", async () => {
+    liberar(linha("via-direta", "admin"));
+    abrir("via-direta");
+    expect(await entrar()).toMatchObject({ to: "/painel" });
+    cleanup();
+    navegar.mockReset();
+    await supabase.auth.signOut();
+    abrir();
+    expect(await entrar()).toMatchObject({ to: "/inicio" });
+  });
+
+  it("senha errada avisa e não sai da tela", async () => {
+    vi.spyOn(supabase.auth, "signInWithPassword").mockResolvedValue({
+      error: { message: "Invalid login credentials" },
+    } as never);
+    abrir("soe");
+    fireEvent.change(await screen.findByLabelText("E-mail"), { target: { value: "a@t.co" } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "x" } });
+    const botao = screen.getByRole<HTMLButtonElement>("button", { name: "Entrar" });
+    fireEvent.click(botao);
+    await waitFor(() => expect(botao.disabled).toBe(false));
+    expect(navegar).not.toHaveBeenCalled();
+  });
+
+  it("o visitante não escolhe cargo nem cria empresa", async () => {
+    abrir("soe");
+    await screen.findByLabelText("Senha");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Nova empresa do grupo" })).toBeNull();
+  });
+
+  it("só o diretor do grupo vê o cadastro de empresa", async () => {
+    await supabase.auth.signInWithPassword({ email: "a@t.co", password: "x" });
+    liberar(linha("soe", "admin"));
+    abrir("soe");
+    expect((await screen.findByRole("link", { name: "Abrir soe" })).getAttribute("href")).toBe(
+      "/marca/soe",
+    );
+    expect(screen.queryByRole("button", { name: "Nova empresa do grupo" })).toBeNull();
+  });
+
+  it("o diretor cria a empresa, ela aparece, e a repetida é barrada", async () => {
+    await supabase.auth.signInWithPassword({ email: "a@t.co", password: "x" });
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Nova empresa do grupo" }));
+    const janela = within(screen.getByRole("dialog"));
+    const criar = janela.getByRole<HTMLButtonElement>("button", { name: "Criar empresa" });
+    fireEvent.change(janela.getByLabelText("Nome da empresa"), { target: { value: "Elevalto" } });
+    expect(janela.getByRole("alert").textContent).toContain("já existe");
+    expect(criar.disabled).toBe(true);
+    fireEvent.change(janela.getByLabelText("Nome da empresa"), { target: { value: "Nova Uno" } });
+    fireEvent.click(criar);
+    fireEvent.click(await screen.findByRole("button", { name: "Nova Uno" }));
+    expect(screen.getByRole("link", { name: "Abrir Nova Uno" }).getAttribute("href")).toBe(
+      "/marca/nova-uno",
+    );
+  });
+});
