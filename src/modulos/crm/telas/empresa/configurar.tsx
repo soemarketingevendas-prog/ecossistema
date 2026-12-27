@@ -17,12 +17,19 @@ import {
   useCamposDa,
   useGravar,
   useNegociosDa,
+  usePartesDa,
   useProdutosDa,
+  useQuemCuida,
   type CampoProprio,
   type Funil,
   type Produto,
 } from "@/modulos/crm/dados/empresa";
 import { chaveDoCampo, lerReais } from "@/modulos/crm/regras/oportunidade";
+import {
+  nomeDeQuemCuida,
+  type ParteDaVenda,
+  type PessoaQueCuida,
+} from "@/modulos/crm/regras/responsaveis";
 import { EditorFunil, NovoFunil } from "@/modulos/crm/telas/editor-funil";
 
 const TIPOS = [
@@ -48,7 +55,7 @@ export function Configurar({
   atualizar: () => Promise<unknown>;
 }) {
   const [janela, setJanela] = useState<
-    "editar" | "novo" | "checklist" | "produtos" | "campos" | null
+    "editar" | "novo" | "checklist" | "produtos" | "campos" | "partes" | null
   >(null);
   const negocios = useNegociosDa(empresa);
   const fechar = () => setJanela(null);
@@ -75,6 +82,9 @@ export function Configurar({
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setJanela("produtos")}>Produtos</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setJanela("campos")}>Campos da ficha</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setJanela("partes")}>
+            Responsáveis da venda
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {janela === "novo" && (
@@ -111,6 +121,7 @@ export function Configurar({
       )}
       {janela === "produtos" && <Produtos empresa={empresa} fechar={fechar} />}
       {janela === "campos" && <Campos empresa={empresa} fechar={fechar} />}
+      {janela === "partes" && <Partes empresa={empresa} fechar={fechar} />}
     </>
   );
 }
@@ -423,5 +434,148 @@ function Campos({ empresa, fechar }: { empresa: string; fechar: () => void }) {
         </Button>
       </form>
     </Janela>
+  );
+}
+
+const NINGUEM = "ninguem";
+
+/** O que a empresa vende em partes e quem costuma cuidar de cada uma. */
+function Partes({ empresa, fechar }: { empresa: string; fechar: () => void }) {
+  const q = usePartesDa(empresa);
+  const pessoas = useQuemCuida(empresa);
+  const gravar = useGravar(empresa);
+  const [nome, setNome] = useState("");
+  const erro = q.error ?? pessoas.error;
+
+  async function criar(e: FormEvent) {
+    e.preventDefault();
+    const ok = await gravar(
+      () =>
+        banco
+          .from("partes_da_venda")
+          .insert({
+            empresa_id: empresa,
+            nome: nome.trim(),
+            sugerido: null,
+            prazo_dias: 3,
+            ativo: true,
+          })
+          .select("id"),
+      "Parte criada.",
+    );
+    if (ok) setNome("");
+  }
+  return (
+    <Janela
+      larga
+      titulo="Responsáveis da venda"
+      descricao="O que esta empresa vende e quem costuma cuidar. Ao ganhar a venda, o vendedor confirma ou escolhe outra pessoa."
+      fechar={fechar}
+    >
+      {erro ? (
+        <Falha erro={erro} />
+      ) : !q.data || !pessoas.data ? (
+        <Carregando />
+      ) : (
+        <Lista vazio="Nada cadastrado. A venda é ganha sem perguntar quem cuida.">
+          {q.data.map((p) => (
+            <LinhaDaParte key={p.id} empresa={empresa} parte={p} pessoas={pessoas.data} />
+          ))}
+        </Lista>
+      )}
+      <form onSubmit={criar} className="flex gap-2">
+        <Input
+          aria-label="Nova parte da venda"
+          placeholder="Ex.: Implantação do CRM"
+          maxLength={60}
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+        />
+        <Button type="submit" disabled={nome.trim().length < 2}>
+          Adicionar
+        </Button>
+      </form>
+    </Janela>
+  );
+}
+
+function LinhaDaParte({
+  empresa,
+  parte: p,
+  pessoas,
+}: {
+  empresa: string;
+  parte: ParteDaVenda;
+  pessoas: PessoaQueCuida[];
+}) {
+  const gravar = useGravar(empresa);
+  const [nome, setNome] = useState(p.nome);
+  const [quem, setQuem] = useState(p.sugerido ?? NINGUEM);
+  const [prazo, setPrazo] = useState(String(p.prazo_dias));
+  const mudou =
+    nome.trim() !== p.nome || quem !== (p.sugerido ?? NINGUEM) || prazo !== String(p.prazo_dias);
+  const prazoCerto = /^\d{1,3}$/.test(prazo) && Number(prazo) <= 365;
+  const mudar = (dados: Partial<ParteDaVenda>, aviso: string) =>
+    void gravar(
+      () => banco.from("partes_da_venda").update(dados).eq("id", p.id).select("id"),
+      aviso,
+    );
+  return (
+    <li className={`flex flex-wrap items-end gap-2 p-2 ${p.ativo ? "" : "opacity-60"}`}>
+      <Input
+        aria-label={`Nome de ${p.nome}`}
+        className="min-w-44 flex-1"
+        maxLength={60}
+        value={nome}
+        onChange={(e) => setNome(e.target.value)}
+      />
+      <Escolha
+        rotulo={`Quem costuma cuidar de ${p.nome}`}
+        className="min-w-44 flex-1"
+        value={quem}
+        onChange={setQuem}
+        opcoes={[
+          { v: NINGUEM, l: "Escolher em cada venda" },
+          ...pessoas.map((x) => ({ v: x.email, l: nomeDeQuemCuida(x) })),
+          ...(p.sugerido && !pessoas.some((x) => x.email === p.sugerido)
+            ? [{ v: p.sugerido, l: `${p.sugerido} (sem acesso)` }]
+            : []),
+        ]}
+      />
+      <Campo rotulo="Prazo em dias" className="w-28">
+        <Input
+          aria-label={`Prazo em dias de ${p.nome}`}
+          inputMode="numeric"
+          value={prazo}
+          onChange={(e) => setPrazo(e.target.value)}
+        />
+      </Campo>
+      {mudou ? (
+        <Button
+          disabled={nome.trim().length < 2 || !prazoCerto}
+          onClick={() =>
+            mudar(
+              {
+                nome: nome.trim(),
+                sugerido: quem === NINGUEM ? null : quem,
+                prazo_dias: Number(prazo),
+              },
+              "Parte salva.",
+            )
+          }
+        >
+          Salvar
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          onClick={() =>
+            mudar({ ativo: !p.ativo }, p.ativo ? "Parte desativada." : "Parte ativada.")
+          }
+        >
+          {p.ativo ? "Desativar" : "Ativar"}
+        </Button>
+      )}
+    </li>
   );
 }

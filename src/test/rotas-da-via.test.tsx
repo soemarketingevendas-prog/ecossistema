@@ -59,10 +59,10 @@ it("na Via Direta, o resto do CRM continua voltando ao painel", () => {
   expect(abrir("cs")).toBe("foi para /painel");
 });
 
-it("treinador não abre os clientes da SOE", () => {
+it("suporte não abre os clientes da SOE", () => {
   vi.spyOn(RotaTela, "useParams").mockReturnValue({ marcaId: "soe", tela: "clientes" } as never);
   const Tela = RotaTela.options.component as () => ReactNode;
-  expect(ver(<Tela />, "treinador", "soe")).toContain("não tem acesso");
+  expect(ver(<Tela />, "suporte", "soe")).toContain("não tem acesso");
 });
 
 it("consultor na Via Direta vê o aviso de acesso liberado", () => {

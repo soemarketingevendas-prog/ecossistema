@@ -31,6 +31,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `25-ver-como-ficticio.sql`                | **Só no teste, nunca em banco real:** o login de teste navega como cada nível da hierarquia. Inclui pessoas e leads inventados. Precisa do `24`                                           |
 | `26-quem-enxerga-a-rota.sql`              | Quem vê a visão de todas as empresas: o Diretor do grupo, o Implantador e quem eles liberarem. Precisa do `24`. Vale para teste e produção                                                |
 | `27-pessoas-do-teste.sql`                 | **Só no teste, nunca em banco real:** nomes da equipe no "Ver como", um CRM vendido pela ViagemAds e leads inventados. Precisa do `25` e do `26`                                          |
+| `28-venda-com-responsaveis.sql`           | O que foi vendido, quem cuida de cada parte e quem vê cada cliente. Precisa do `26`. Vale para teste e produção                                                                           |
+| `29-venda-ficticia.sql`                   | **Só no teste, nunca em banco real:** partes da venda e uma venda inventada na ViagemAds. Precisa do `27` e do `28`                                                                       |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

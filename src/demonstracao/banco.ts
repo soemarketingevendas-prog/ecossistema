@@ -552,6 +552,19 @@ const ligacoes: Linha[] = (
   fim: new Date(agora - ha * 60_000 + seg * 1000).toISOString(),
   autor: direcao === "saida" ? EU : null,
 }));
+/** Espelha banco/28-venda-com-responsaveis.sql. */
+const partesDaVenda: Linha[] = [
+  ["Implantação do CRM", PREVIA, 3],
+  ["Treinamento", null, 7],
+  ["Acompanhamento do cliente", PREVIA, 2],
+].map(([nome, sugerido, prazo_dias], n) => ({
+  id: `pv${n}`,
+  empresa_id: S_,
+  nome,
+  sugerido,
+  prazo_dias,
+  ativo: true,
+}));
 const tarefas: Linha[] = (
   [
     ["Enviar proposta revisada", 7, -1, 10],
@@ -569,6 +582,7 @@ const tarefas: Linha[] = (
   vence_em: iso(dia, hora),
   responsavel: DONO,
   feita_em: n === 3 ? iso(-1) : null,
+  parte_id: null,
   criado_em: iso(-3),
 }));
 // empresa, título, responsável, cliente, dia, hora
@@ -587,6 +601,7 @@ for (const [empresa_id, titulo, responsavel, contato_id, dia, hora] of [
     vence_em: iso(dia, hora),
     responsavel,
     feita_em: null,
+    parte_id: null,
     criado_em: iso(-3),
   });
 
@@ -742,6 +757,7 @@ const tabelas: Record<string, Linha[]> = {
   mensagens,
   ligacoes,
   tarefas,
+  partes_da_venda: partesDaVenda,
   reunioes,
   funis: [
     {
@@ -1004,9 +1020,68 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
           ...reunioes.filter((r) => r["contato_id"] === id).map((r) => r["realizada_em"]),
         ].filter(Boolean);
         const ultimo_contato = [primeira_compra, ...feitos].sort().at(-1)!;
-        return { id, nome, telefone, email, cidade, primeira_compra, ultimo_contato };
+        const partes = tarefas
+          .filter((t) => t["contato_id"] === id && t["parte_id"])
+          .map((t) => ({
+            parte: t["parte_id"],
+            nome: partesDaVenda.find((x) => x["id"] === t["parte_id"])?.["nome"],
+            negocio: t["negocio_id"],
+            responsavel: t["responsavel"],
+            feita_em: t["feita_em"],
+          }));
+        return { id, nome, telefone, email, cidade, primeira_compra, ultimo_contato, partes };
       })
       .sort((a, b) => a["nome"].localeCompare(b["nome"]));
+  },
+  quem_pode_cuidar: () => [
+    { email: PREVIA, perfil: "super" },
+    ...VENDEDORES.map((email) => ({ email, perfil: "comercial" })),
+    { email: DE_SETOR["treinador"], perfil: "treinador" },
+  ],
+  definir_responsaveis: (p) => {
+    const n = negocios.find((x) => x["id"] === p["p_negocio"])!;
+    const lista = p["p_partes"] as { parte: string; responsavel: string }[];
+    for (const t of tarefas.filter((x) => x["negocio_id"] === n["id"] && x["parte_id"]))
+      if (!lista.some((x) => x.parte === t["parte_id"])) tarefas.splice(tarefas.indexOf(t), 1);
+    for (const { parte, responsavel } of lista) {
+      const t = tarefas.find((x) => x["negocio_id"] === n["id"] && x["parte_id"] === parte);
+      const { nome, prazo_dias } = partesDaVenda.find((x) => x["id"] === parte)!;
+      if (t) t["responsavel"] = responsavel;
+      else
+        tarefas.push({
+          id: crypto.randomUUID(),
+          empresa_id: n["empresa_id"],
+          titulo: `${nome}: ${n["contato"]["nome"]}`,
+          contato_id: n["contato_id"],
+          negocio_id: n["id"],
+          parte_id: parte,
+          contato: n["contato"],
+          vence_em: iso(prazo_dias),
+          responsavel,
+          feita_em: null,
+          criado_em: new Date().toISOString(),
+        });
+    }
+    return null;
+  },
+  ganhar_venda: (p) => {
+    const n = negocios.find((x) => x["id"] === p["p_negocio"])!;
+    const e = etapas.find((x) => x["id"] === p["p_etapa"])!;
+    n["negocio_historico"].push({
+      tipo: "etapa",
+      texto: `${n["etapa"]["nome"]} para ${e["nome"]}`,
+      autor: EU,
+      criado_em: new Date().toISOString(),
+    });
+    const agoraMesmo = new Date().toISOString();
+    Object.assign(n, {
+      etapa_id: e["id"],
+      etapa: e,
+      situacao: "ganho",
+      etapa_desde: agoraMesmo,
+      fechado_em: agoraMesmo,
+    });
+    return funcoes["definir_responsaveis"]!(p);
   },
   equipe_do_setor: (p) =>
     (tabelas["acessos"] ?? [])
@@ -1477,6 +1552,7 @@ function consulta(tabela: string) {
     "negocio_produtos",
     "negocio_checklist",
     "funil_checklist",
+    "partes_da_venda",
     "produtos",
     "campos",
     "bloqueios",

@@ -1,18 +1,20 @@
+import { Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 
 import { Cabecalho, Campo, Carregando, Escolha, Falha, Vazio } from "@/components/base";
 import { Janela } from "@/components/janela";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAcesso } from "@/lib/acesso";
+import { useAcesso, type Perfil } from "@/lib/acesso";
 import { dataSP, deInputLocal, fmtDataHora } from "@/lib/formato";
 import {
   banco,
   useEscolhaDeContato,
   useGravar,
-  useTarefasDa,
+  useTarefasDe,
   type Tarefa,
 } from "@/modulos/crm/dados/empresa";
+import { telasDa } from "@/modulos/crm/regras/menu";
 
 function grupo(t: Tarefa, agora: Date): string {
   if (t.feita_em) return "Feitas";
@@ -21,38 +23,77 @@ function grupo(t: Tarefa, agora: Date): string {
   return dataSP(new Date(t.vence_em)) === dataSP(agora) ? "Hoje" : "Próximas";
 }
 
-export function Tarefas({ empresa }: { empresa: string }) {
-  const { pode } = useAcesso();
-  const q = useTarefasDa(empresa);
+const MEXE: Perfil[] = [
+  "admin",
+  "comercial",
+  "suporte",
+  "financeiro",
+  "cs",
+  "social_media",
+  "trafego",
+  "treinador",
+  "gestor_crm",
+];
+const TODAS = "todas";
+
+/** O painel de atividades. Dentro da empresa abre com as dela; no grupo, com as da pessoa em todas. */
+export function Tarefas({ empresa }: { empresa?: string }) {
+  const acesso = useAcesso();
+  const { email, pode } = acesso;
+  const [onde, setOnde] = useState(empresa ?? TODAS);
+  const [quem, setQuem] = useState(empresa ? "todos" : "eu");
   const [nova, setNova] = useState(false);
+  const tem = (id: string, tela: string) => telasDa(id, acesso).some((t) => t.tela === tela);
+  const minhas = acesso.empresas.filter((e) => e.id === empresa || tem(e.id, "tarefas"));
+  const q = useTarefasDe(onde === TODAS ? minhas.map((e) => e.id) : [onde]);
   const agora = new Date();
-  const podeMexer = pode(
-    empresa,
-    "admin",
-    "comercial",
-    "suporte",
-    "financeiro",
-    "cs",
-    "social_media",
-    "trafego",
-    "treinador",
-    "gestor_crm",
-  );
+  const deOutros = q.data.some((t) => t.responsavel !== email);
+  const lista = q.data.filter((t) => quem === "todos" || t.responsavel === email);
   return (
     <div>
-      <Cabecalho titulo="Tarefas" descricao="O que precisa ser feito, por prazo.">
-        {podeMexer && <Button onClick={() => setNova(true)}>Nova tarefa</Button>}
+      <Cabecalho titulo="Atividades" descricao="O que precisa ser feito, por prazo.">
+        {onde !== TODAS && pode(onde, ...MEXE) && (
+          <Button onClick={() => setNova(true)}>Nova tarefa</Button>
+        )}
       </Cabecalho>
+      {(minhas.length > 1 || deOutros) && (
+        <div className="mb-4 grid gap-2 sm:flex">
+          {minhas.length > 1 && (
+            <Escolha
+              rotulo="Empresa"
+              className="bg-card sm:w-60"
+              value={onde}
+              onChange={setOnde}
+              opcoes={[
+                { v: TODAS, l: "Todas as minhas empresas" },
+                ...minhas.map((e) => ({ v: e.id, l: e.nome })),
+              ]}
+            />
+          )}
+          {deOutros && (
+            <Escolha
+              rotulo="De quem"
+              className="bg-card sm:w-48"
+              value={quem}
+              onChange={setQuem}
+              opcoes={[
+                { v: "eu", l: "Só as minhas" },
+                { v: "todos", l: "De toda a equipe" },
+              ]}
+            />
+          )}
+        </div>
+      )}
       {q.isPending ? (
         <Carregando />
-      ) : q.isError ? (
+      ) : q.error ? (
         <Falha erro={q.error} />
-      ) : q.data.length === 0 ? (
-        <Vazio>Nenhuma tarefa.</Vazio>
+      ) : lista.length === 0 ? (
+        <Vazio>Nenhuma atividade.</Vazio>
       ) : (
         <div className="grid gap-6">
           {["Atrasadas", "Hoje", "Próximas", "Sem data", "Feitas"].map((nome) => {
-            const itens = q.data.filter((t) => grupo(t, agora) === nome);
+            const itens = lista.filter((t) => grupo(t, agora) === nome);
             if (itens.length === 0) return null;
             return (
               <section key={nome}>
@@ -63,8 +104,25 @@ export function Tarefas({ empresa }: { empresa: string }) {
                 </h2>
                 <ul className="divide-y rounded-lg border bg-card">
                   {itens.map((t) => (
-                    <li key={t.id}>
-                      <LinhaDaTarefa empresa={empresa} tarefa={t} podeMexer={podeMexer} />
+                    <li key={t.id} className="flex items-center justify-between gap-2">
+                      <LinhaDaTarefa
+                        empresa={t.empresa_id}
+                        tarefa={t}
+                        podeMexer={pode(t.empresa_id, ...MEXE)}
+                        {...(onde === TODAS && {
+                          onde: minhas.find((e) => e.id === t.empresa_id)?.nome,
+                        })}
+                      />
+                      {t.parte_id && tem(t.empresa_id, "clientes") && (
+                        <Button asChild variant="ghost" className="mr-2 shrink-0">
+                          <Link
+                            to="/marca/$marcaId/$tela"
+                            params={{ marcaId: t.empresa_id, tela: "clientes" }}
+                          >
+                            Ver cliente
+                          </Link>
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -73,7 +131,7 @@ export function Tarefas({ empresa }: { empresa: string }) {
           })}
         </div>
       )}
-      {nova && <NovaTarefa empresa={empresa} fechar={() => setNova(false)} />}
+      {nova && <NovaTarefa empresa={onde} fechar={() => setNova(false)} />}
     </div>
   );
 }
@@ -82,10 +140,13 @@ export function LinhaDaTarefa({
   empresa,
   tarefa: t,
   podeMexer,
+  onde,
 }: {
   empresa: string;
   tarefa: Tarefa;
   podeMexer: boolean;
+  /** Nome da empresa, quando a lista junta várias. */
+  onde?: string | undefined;
 }) {
   const { email } = useAcesso();
   const gravar = useGravar(empresa);
@@ -118,6 +179,7 @@ export function LinhaDaTarefa({
         </span>
         <span className="block text-xs text-muted-foreground">
           {[
+            onde,
             t.contato?.nome,
             t.vence_em ? fmtDataHora(t.vence_em) : null,
             t.responsavel && t.responsavel !== email ? t.responsavel : null,

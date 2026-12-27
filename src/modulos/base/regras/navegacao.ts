@@ -6,7 +6,7 @@ import { porOrdemDoGrupo } from "./capa";
 /** O grupo não é uma empresa: é a visão de todas. */
 export const GRUPO = "ecossistema";
 
-const DO_GRUPO = ["/inicio", "/geral", "/acessos", "/registros"];
+const DO_GRUPO = ["/inicio", "/geral", "/atividades", "/acessos", "/registros"];
 
 /** De que empresa é a tela. Só o endereço decide: nenhum item de menu troca de empresa por conta própria. */
 export function empresaDoCaminho(path: string): string {

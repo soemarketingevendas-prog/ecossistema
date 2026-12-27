@@ -215,6 +215,18 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.18.0 (27/12/2026)
+
+- Ao ganhar a venda, o vendedor marca o que vendeu e quem cuida de cada parte. O sistema sugere a pessoa.
+- Cada responsável recebe a atividade com prazo e passa a ver aquele cliente, sem valores.
+- Depois de escolhidos, só a direção troca, em "Quem cuida", na ficha da venda. Parte concluída não troca.
+- Venda desfeita apaga as atividades que ainda não foram feitas.
+- "Responsáveis da venda", no botão Configurar do pipeline, guarda o que a empresa vende, quem costuma
+  cuidar e o prazo. Sem nada cadastrado, a venda é ganha como antes.
+- Clientes: o vendedor vê os que fechou, o gestor comercial vê os da equipe e cada responsável vê os dele.
+- Tarefas virou Atividades. Dá para ver todas as empresas da pessoa numa lista só.
+- Banco: `28-venda-com-responsaveis.sql`. O `29` é só do banco de teste.
+
 ## 0.17.0 (27/12/2026)
 
 - **Quem enxerga a ROTA:** o Diretor do grupo, o Implantador e quem um dos dois marcar em "Acessos e cargos",

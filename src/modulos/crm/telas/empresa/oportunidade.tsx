@@ -32,6 +32,7 @@ import {
   ResponsavelDoCard,
   TarefasDoCard,
 } from "./partes-do-card";
+import { QuemCuida } from "./responsaveis";
 
 export function usePodeMudar(empresa: string) {
   const { email, pode } = useAcesso();
@@ -67,6 +68,7 @@ export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio
             .map((e) => ({ v: e.id, l: e.nome }))}
         />
       </Campo>
+      {n.situacao === "ganho" && <QuemCuida empresa={empresa} negocio={n} podeMudar={podeMudar} />}
       {n.motivo_perda && <Dado rotulo="Motivo da perda">{n.motivo_perda}</Dado>}
       <ChecklistDoCard
         empresa={empresa}

@@ -148,7 +148,29 @@ describe("funil de cada empresa", () => {
     fireEvent.click(ficha.getByLabelText("Dados de cobrança conferidos"));
     await ficha.findByText("Checklist: 2 de 2");
     escolher(ficha.getByLabelText("Etapa"), "sv-ganho");
+    // Ganhar pergunta quem cuida; antes de confirmar, nada muda.
+    const venda = within(await screen.findByRole("dialog", { name: /Venda ganha/ }));
+    const confirmar = venda.getByRole("button", { name: "Marcar como ganha" });
+    fireEvent.click(await venda.findByLabelText("Treinamento"));
+    expect(confirmar).toBeDisabled();
+    expect(venda.getByText("Escolha quem cuida de: Treinamento.")).toBeTruthy();
+    escolher(venda.getByLabelText("Quem cuida de Treinamento"), "treinador@exemplo.com");
+    fireEvent.click(venda.getByLabelText("Implantação do CRM"));
+    expect(venda.getByLabelText("Quem cuida de Implantação do CRM")).toHaveValue(
+      "previa@exemplo.com",
+    );
+    expect((await card("sn9"))["situacao"]).toBe("aberto");
+    fireEvent.click(confirmar);
     await waitFor(async () => expect((await card("sn9"))["situacao"]).toBe("ganho"));
+    const partes = (await ler("tarefas", "negocio_id", "sn9")).filter((t) => t["parte_id"]);
+    expect(partes.map((t) => t["responsavel"]).sort()).toEqual([
+      "previa@exemplo.com",
+      "treinador@exemplo.com",
+    ]);
+    // A ficha mostra quem cuida, e a direção pode trocar.
+    const quem = within(await ficha.findByRole("region", { name: "Quem cuida" }));
+    expect(quem.getByText(/treinador@exemplo.com/)).toBeTruthy();
+    expect(quem.getByRole("button", { name: "Trocar responsáveis" })).toBeTruthy();
   });
 
   it("card aberto passa de funil com o histórico, mesmo com checklist marcado", async () => {

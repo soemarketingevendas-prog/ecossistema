@@ -33,8 +33,9 @@ O perfil `super` vê as telas das empresas do grupo, menos "Minhas aulas". Sem l
 
 `gestor_comercial` abre tudo o que `comercial` abre, com os dados de todos os vendedores, e por isso
 só aparece na tabela onde vai além. Do mesmo jeito, `socio` abre tudo o que `admin` abre
-nas empresas do grupo, e `supervisor` abre o que abrem os cargos dos setores dele. Na Via Direta, Clientes,
-Agenda da equipe e Tarefas aparecem para `cs`, `social_media`, `trafego`, `treinador` e a direção.
+nas empresas do grupo, e `supervisor` abre o que abrem os cargos dos setores dele. Na Via Direta, Agenda da
+equipe e Atividades aparecem para `cs`, `social_media`, `trafego`, `treinador` e a direção; Clientes, só para
+`cs` e a direção.
 `estrategista`, `consultor` e `gestor_crm` só usam o Início. Os nomes dos cargos na tela ficam em `src/lib/rotulos.ts`.
 
 | Tela                  | Endereço                      | Perfis                                                                      | Módulo    |
@@ -43,6 +44,7 @@ Agenda da equipe e Tarefas aparecem para `cs`, `social_media`, `trafego`, `trein
 | Início                | `/inicio`                     | toda a equipe do grupo; cada cargo vê os próprios números                   |           |
 | Entrada da ROTA       | `/entrada`                    | todos: login e, depois dele, as empresas da pessoa; só com a chave ligada   |           |
 | Link de uma empresa   | `/entrar/<empresa>`           | todos: login só com a marca dela, sem citar a ROTA; abre direto a empresa   |           |
+| Atividades            | `/atividades`                 | quem enxerga a ROTA: as próprias, em todas as empresas                      |           |
 | **Via Direta**        |                               |                                                                             |           |
 | Painel da central     | `/painel`                     | admin, comercial, suporte, financeiro                                       |           |
 | Funil comercial       | `/funil`                      | admin, comercial, suporte                                                   | crm       |
@@ -60,9 +62,9 @@ Agenda da equipe e Tarefas aparecem para `cs`, `social_media`, `trafego`, `trein
 | Inbox                 | `/marca/<empresa>/inbox`      | admin, comercial, suporte, financeiro; cs só lê                             | conversas |
 | Ligações              | `/marca/<empresa>/ligacoes`   | admin, comercial, suporte, financeiro                                       | conversas |
 | Contatos              | `/marca/<empresa>/contatos`   | admin, comercial, suporte, financeiro                                       | crm       |
-| Clientes              | `/marca/<empresa>/clientes`   | admin, cs                                                                   | crm       |
+| Clientes              | `/marca/<empresa>/clientes`   | admin, comercial, cs, social_media, trafego, treinador; cada um vê os seus  | crm       |
 | Agenda                | `/marca/<empresa>/agenda`     | admin, comercial, suporte, cs, social_media, trafego, treinador             | crm       |
-| Tarefas               | `/marca/<empresa>/tarefas`    | admin, comercial, suporte, financeiro, cs, social_media, trafego, treinador | crm       |
+| Atividades            | `/marca/<empresa>/tarefas`    | admin, comercial, suporte, financeiro, cs, social_media, trafego, treinador | crm       |
 | Relatórios            | `/marca/<empresa>/relatorios` | admin, gestor_comercial                                                     | crm       |
 | Conexões              | `/marca/<empresa>/conexoes`   | admin                                                                       | conversas |
 | Clientes e CRMs       | `/marca/soe-sales/crms`       | direção da SOE Sales, implantador e financeiro da SOE Sales                 |           |

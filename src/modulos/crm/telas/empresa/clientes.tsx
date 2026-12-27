@@ -7,6 +7,7 @@ import { useClientesDa } from "@/modulos/crm/dados/empresa";
 
 import { Foto } from "./comum";
 import { combina } from "./quadro";
+import { PartesDoCliente } from "./responsaveis";
 
 export function Clientes({ empresa }: { empresa: string }) {
   const q = useClientesDa(empresa);
@@ -59,6 +60,11 @@ export function Clientes({ empresa }: { empresa: string }) {
                 <span className="block text-xs text-muted-foreground">Último contato</span>
                 <span className="block tabular-nums">{fmtData(c.ultimo_contato)}</span>
               </div>
+              {!!c.partes?.length && (
+                <div className="col-start-2 min-w-0 lg:col-end-[-1]">
+                  <PartesDoCliente partes={c.partes} />
+                </div>
+              )}
             </li>
           ))}
         </ul>

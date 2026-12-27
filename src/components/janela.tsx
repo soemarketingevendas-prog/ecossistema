@@ -46,6 +46,7 @@ export function Confirmar({
   botao,
   campo,
   campoObrigatorio = true,
+  bloqueado = false,
   children,
   aoConfirmar,
   fechar,
@@ -55,6 +56,8 @@ export function Confirmar({
   botao: string;
   campo?: string;
   campoObrigatorio?: boolean;
+  /** Falta escolher algo dentro da janela. */
+  bloqueado?: boolean;
   children?: ReactNode;
   /** Devolve true quando deu certo: a janela fecha. */
   aoConfirmar: (texto: string) => Promise<boolean>;
@@ -89,7 +92,9 @@ export function Confirmar({
           </Button>
           <Button
             type="submit"
-            disabled={enviando || (campo !== undefined && campoObrigatorio && !texto.trim())}
+            disabled={
+              enviando || bloqueado || (campo !== undefined && campoObrigatorio && !texto.trim())
+            }
           >
             {botao}
           </Button>

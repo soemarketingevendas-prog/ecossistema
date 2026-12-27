@@ -223,10 +223,10 @@ describe("Menu lateral", () => {
     expect(itensMenu().map((i) => [i.rotulo, i.href, i.ativo])).toEqual([
       ["Clientes", "/marca/via-direta/clientes", true],
       ["Agenda da equipe", "/marca/via-direta/agenda", false],
-      ["Tarefas", "/marca/via-direta/tarefas", false],
+      ["Atividades", "/marca/via-direta/tarefas", false],
     ]);
     await abrirMenu("/painel", via("comercial"));
-    expect(itensMenu().map((i) => i.rotulo)).not.toContain("Tarefas");
+    expect(itensMenu().map((i) => i.rotulo)).not.toContain("Atividades");
     await abrirMenu("/painel", via("admin"));
     const doDiretor = itensMenu().map((i) => i.rotulo);
     expect(doDiretor).toContain("Clientes");
@@ -264,6 +264,7 @@ describe("Menu lateral", () => {
     expect(seletor()?.getAttribute("aria-label")).toBe("Ir para empresa");
     expect(itensMenu()).toEqual([
       { rotulo: "Início", href: "/inicio", ativo: true },
+      { rotulo: "Atividades", href: "/atividades", ativo: false },
       { rotulo: "Acessos e cargos", href: "/acessos", ativo: false },
       { rotulo: "Registros", href: "/registros", ativo: false },
     ]);
@@ -332,6 +333,7 @@ describe("Menu lateral", () => {
     const itens = itensMenu();
     expect(itens).toEqual([
       { rotulo: "Início", href: "/inicio", ativo: false },
+      { rotulo: "Atividades", href: "/atividades", ativo: false },
       { rotulo: "Acessos e cargos", href: "/acessos", ativo: false },
       { rotulo: "Registros", href: "/registros", ativo: true },
     ]);

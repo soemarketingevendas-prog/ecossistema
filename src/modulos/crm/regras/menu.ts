@@ -18,9 +18,14 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
   { tela: "inbox", rotulo: "Inbox", modulo: "conversas", perfis: [...EQUIPE, "cs"] },
   { tela: "ligacoes", rotulo: "Ligações", modulo: "conversas", perfis: EQUIPE },
   { tela: "contatos", rotulo: "Contatos", modulo: "crm", perfis: EQUIPE },
-  { tela: "clientes", rotulo: "Clientes", modulo: "crm", perfis: ["admin", "cs"] },
+  {
+    tela: "clientes",
+    rotulo: "Clientes",
+    modulo: "crm",
+    perfis: ["admin", "comercial", ...DE_SETOR],
+  },
   { tela: "agenda", rotulo: "Agenda", modulo: "crm", perfis: [...VENDAS, ...DE_SETOR] },
-  { tela: "tarefas", rotulo: "Tarefas", modulo: "crm", perfis: [...EQUIPE, ...DE_SETOR] },
+  { tela: "tarefas", rotulo: "Atividades", modulo: "crm", perfis: [...EQUIPE, ...DE_SETOR] },
   { tela: "conexoes", rotulo: "Conexões", modulo: "conversas", perfis: ["admin", "gestor_crm"] },
 ];
 
@@ -32,7 +37,12 @@ export function telasDa(empresa: string, { ve, temModulo }: Acesso) {
 export const telasDaVia = (a: Acesso) =>
   a.ve(VIA, "admin", ...DE_SETOR)
     ? telasDa(VIA, a)
-        .filter((t) => ["clientes", "agenda", "tarefas"].includes(t.tela))
+        .filter(
+          (t) =>
+            ["agenda", "tarefas"].includes(t.tela) ||
+            // Lá a venda é de aulas e não se divide em partes: só a direção e o CS têm o que ver.
+            (t.tela === "clientes" && a.ve(VIA, "admin", "cs")),
+        )
         // "Agenda" já é a dos instrutores.
         .map((t) => (t.tela === "agenda" ? { ...t, rotulo: "Agenda da equipe" } : t))
     : [];

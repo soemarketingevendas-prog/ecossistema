@@ -16,6 +16,7 @@ import { Route as EntradaRouteImport } from './routes/entrada'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAcessosRouteImport } from './routes/_authenticated/acessos'
 import { Route as AuthenticatedAgendaRouteImport } from './routes/_authenticated/agenda'
+import { Route as AuthenticatedAtividadesRouteImport } from './routes/_authenticated/atividades'
 import { Route as AuthenticatedAulasRouteImport } from './routes/_authenticated/aulas'
 import { Route as AuthenticatedEncontrarInstrutorRouteImport } from './routes/_authenticated/encontrar-instrutor'
 import { Route as AuthenticatedFunilRouteImport } from './routes/_authenticated/funil'
@@ -65,6 +66,11 @@ const AuthenticatedAcessosRoute = AuthenticatedAcessosRouteImport.update({
 const AuthenticatedAgendaRoute = AuthenticatedAgendaRouteImport.update({
   id: '/agenda',
   path: '/agenda',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAtividadesRoute = AuthenticatedAtividadesRouteImport.update({
+  id: '/atividades',
+  path: '/atividades',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAulasRoute = AuthenticatedAulasRouteImport.update({
@@ -162,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/acessos': typeof AuthenticatedAcessosRoute
   '/agenda': typeof AuthenticatedAgendaRoute
+  '/atividades': typeof AuthenticatedAtividadesRoute
   '/aulas': typeof AuthenticatedAulasRoute
   '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
   '/funil': typeof AuthenticatedFunilRoute
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/acessos': typeof AuthenticatedAcessosRoute
   '/agenda': typeof AuthenticatedAgendaRoute
+  '/atividades': typeof AuthenticatedAtividadesRoute
   '/aulas': typeof AuthenticatedAulasRoute
   '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
   '/funil': typeof AuthenticatedFunilRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/acessos': typeof AuthenticatedAcessosRoute
   '/_authenticated/agenda': typeof AuthenticatedAgendaRoute
+  '/_authenticated/atividades': typeof AuthenticatedAtividadesRoute
   '/_authenticated/aulas': typeof AuthenticatedAulasRoute
   '/_authenticated/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
   '/_authenticated/funil': typeof AuthenticatedFunilRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/acessos'
     | '/agenda'
+    | '/atividades'
     | '/aulas'
     | '/encontrar-instrutor'
     | '/funil'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/acessos'
     | '/agenda'
+    | '/atividades'
     | '/aulas'
     | '/encontrar-instrutor'
     | '/funil'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/acessos'
     | '/_authenticated/agenda'
+    | '/_authenticated/atividades'
     | '/_authenticated/aulas'
     | '/_authenticated/encontrar-instrutor'
     | '/_authenticated/funil'
@@ -361,6 +373,13 @@ declare module '@tanstack/react-router' {
       path: '/agenda'
       fullPath: '/agenda'
       preLoaderRoute: typeof AuthenticatedAgendaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/atividades': {
+      id: '/_authenticated/atividades'
+      path: '/atividades'
+      fullPath: '/atividades'
+      preLoaderRoute: typeof AuthenticatedAtividadesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/aulas': {
@@ -497,6 +516,7 @@ const AuthenticatedMarcaMarcaIdRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAcessosRoute: typeof AuthenticatedAcessosRoute
   AuthenticatedAgendaRoute: typeof AuthenticatedAgendaRoute
+  AuthenticatedAtividadesRoute: typeof AuthenticatedAtividadesRoute
   AuthenticatedAulasRoute: typeof AuthenticatedAulasRoute
   AuthenticatedEncontrarInstrutorRoute: typeof AuthenticatedEncontrarInstrutorRoute
   AuthenticatedFunilRoute: typeof AuthenticatedFunilRoute
@@ -515,6 +535,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAcessosRoute: AuthenticatedAcessosRoute,
   AuthenticatedAgendaRoute: AuthenticatedAgendaRoute,
+  AuthenticatedAtividadesRoute: AuthenticatedAtividadesRoute,
   AuthenticatedAulasRoute: AuthenticatedAulasRoute,
   AuthenticatedEncontrarInstrutorRoute: AuthenticatedEncontrarInstrutorRoute,
   AuthenticatedFunilRoute: AuthenticatedFunilRoute,

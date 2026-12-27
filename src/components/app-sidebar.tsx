@@ -183,7 +183,7 @@ export function AppSidebar() {
         )}
       </SidebarHeader>
       <SidebarContent>
-        {noGrupo && (temInicio || veAcessos || veRegistros) && (
+        {noGrupo && (
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
@@ -196,6 +196,13 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )}
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={path === "/atividades"} className={ITEM}>
+                    <Link to="/atividades" onClick={() => setOpenMobile(false)}>
+                      Atividades
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 {veAcessos && (
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={path === "/acessos"} className={ITEM}>

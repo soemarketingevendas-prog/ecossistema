@@ -1,5 +1,5 @@
 import { FunctionsHttpError, type SupabaseClient } from "@supabase/supabase-js";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +7,7 @@ import { useAcesso, type Perfil } from "@/lib/acesso";
 import { executar } from "@/lib/executar";
 import { lerTudo } from "@/lib/ler-tudo";
 import type { Etapa as EtapaBase } from "@/modulos/crm/regras/etapas";
+import type { ParteDaVenda, PessoaQueCuida } from "@/modulos/crm/regras/responsaveis";
 
 // shortcut: os tipos gerados são do banco antigo, então os daqui são escritos à mão.
 // Trocar pelos gerados quando o banco novo estiver no ar.
@@ -19,6 +20,8 @@ export interface Funil {
   id: string;
   nome: string;
   ordem: number;
+  /** "venda", "prospeccao" ou nulo, no criado do zero. */
+  modelo: string | null;
   etapas: Etapa[];
   checklist: ItemDoChecklist[];
 }
@@ -52,10 +55,20 @@ export interface Contato {
   responsavel: string | null;
   contato_etiquetas: { etiqueta_id: string }[];
 }
-/** Quem já comprou, como o CS recebe: sem valor nem observação. */
+/** Uma parte vendida e quem cuida dela. */
+export interface ParteDoCliente {
+  parte: string;
+  nome: string;
+  negocio: string;
+  responsavel: string;
+  feita_em: string | null;
+}
+/** Quem já comprou, sem valor nem observação. O banco escolhe quais cada cargo recebe. */
 export interface Cliente extends Pick<Contato, "id" | "nome" | "telefone" | "email" | "cidade"> {
   primeira_compra: string;
   ultimo_contato: string;
+  /** Só vem do banco que já recebeu o 28. */
+  partes?: ParteDoCliente[];
 }
 export interface Negocio {
   id: string;
@@ -91,12 +104,15 @@ export interface Etiqueta {
 }
 export interface Tarefa {
   id: string;
+  empresa_id: string;
   titulo: string;
   vence_em: string | null;
   responsavel: string;
   feita_em: string | null;
   contato_id: string | null;
   negocio_id: string | null;
+  /** Preenchida quando a tarefa é a parte de uma venda. */
+  parte_id: string | null;
   contato: { nome: string } | null;
 }
 export interface Canal {
@@ -152,8 +168,8 @@ const MENSAGEM = "id,direcao,tipo,texto,arquivo,arquivo_nome,situacao,autor,erro
 
 type Resposta = PromiseLike<{ data: unknown; error: unknown }>;
 
-function useLista<T>(empresa: string, nome: string, consulta: () => Resposta, ligado = true) {
-  return useQuery({
+const lista = <T>(empresa: string, nome: string, consulta: () => Resposta, ligado = true) =>
+  queryOptions({
     queryKey: ["crm", empresa, nome],
     enabled: ligado,
     queryFn: async () => {
@@ -162,7 +178,7 @@ function useLista<T>(empresa: string, nome: string, consulta: () => Resposta, li
       return data as T[];
     },
   });
-}
+const useLista = <T>(...p: Parameters<typeof lista<T>>) => useQuery(lista<T>(...p));
 
 const da = (tabela: string, colunas: string, empresa: string) =>
   banco.from(tabela).select(colunas).eq("empresa_id", empresa);
@@ -173,14 +189,14 @@ export function useFunisDa(empresa: string) {
     queryFn: async () => {
       const { data, error } = await da(
         "funis",
-        "id,nome,ordem,funil_etapas(id,chave,nome,ordem,tipo,automatica,exige_data),funil_checklist(id,texto,ordem)",
+        "id,nome,ordem,modelo,funil_etapas(id,chave,nome,ordem,tipo,automatica,exige_data),funil_checklist(id,texto,ordem)",
         empresa,
       )
         .eq("ativo", true)
         .order("ordem")
         .order("nome");
       if (error) throw error;
-      const linhas = data as unknown as (Pick<Funil, "id" | "nome" | "ordem"> & {
+      const linhas = data as unknown as (Pick<Funil, "id" | "nome" | "ordem" | "modelo"> & {
         funil_etapas: Etapa[];
         funil_checklist: ItemDoChecklist[];
       })[];
@@ -287,11 +303,20 @@ export function useEscolhaDeContato(empresa: string): { id: string; nome: string
   }));
 }
 
-/** O banco não abre os contatos ao CS: o nome do cliente vem da lista dele. */
+export const usePartesDa = (e: string) =>
+  useLista<ParteDaVenda>(e, "partes", () =>
+    da("partes_da_venda", "id,nome,sugerido,prazo_dias,ativo", e).order("nome"),
+  );
+
+/** Quem pode receber uma parte da venda. */
+export const useQuemCuida = (e: string) =>
+  useLista<PessoaQueCuida>(e, "quem-cuida", () => banco.rpc("quem_pode_cuidar", { p_empresa: e }));
+
+/** Quem não vende não abre os contatos: o nome do cliente vem da lista de clientes dele. */
 export async function comNomes<
   T extends { contato_id: string | null; contato: { nome: string } | null },
->(empresa: string, linhas: T[], ehCs: boolean): Promise<T[]> {
-  if (!ehCs || !linhas.some((l) => l.contato_id && !l.contato)) return linhas;
+>(empresa: string, linhas: T[], semContatos: boolean): Promise<T[]> {
+  if (!semContatos || !linhas.some((l) => l.contato_id && !l.contato)) return linhas;
   const clientes = new Map((await lerClientes(empresa)).map((c) => [c.id, { nome: c.nome }]));
   return linhas.map((l) => ({
     ...l,
@@ -309,19 +334,36 @@ export const useEtiquetasDa = (e: string) =>
     da("etiquetas", "id,nome,grupo,cor", e).order("grupo").order("nome"),
   );
 
-export function useTarefasDa(e: string) {
-  const ehCs = useAcesso().ve(e, "cs");
-  return useLista<Tarefa>(e, "tarefas", async () => {
+const SEM_CONTATOS: Perfil[] = ["cs", "trafego", "social_media", "treinador"];
+const tarefasDa = (e: string, semContatos: boolean) =>
+  lista<Tarefa>(e, "tarefas", async () => {
     const r = await da(
       "tarefas",
-      "id,titulo,vence_em,responsavel,feita_em,contato_id,negocio_id,contato:contatos(nome)",
+      "id,empresa_id,titulo,vence_em,responsavel,feita_em,contato_id,negocio_id,parte_id,contato:contatos(nome)",
       e,
     )
       .order("vence_em")
       .limit(1000);
     if (r.error) return r;
-    return { data: await comNomes(e, r.data as unknown as Tarefa[], ehCs), error: null };
+    return { data: await comNomes(e, r.data as unknown as Tarefa[], semContatos), error: null };
   });
+
+export function useTarefasDa(e: string) {
+  const { ve } = useAcesso();
+  return useQuery(tarefasDa(e, ve(e, ...SEM_CONTATOS)));
+}
+
+/** As de várias empresas juntas, por prazo. Cada empresa usa a mesma leitura das telas dela. */
+export function useTarefasDe(empresas: string[]) {
+  const { ve } = useAcesso();
+  const q = useQueries({ queries: empresas.map((e) => tarefasDa(e, ve(e, ...SEM_CONTATOS))) });
+  return {
+    isPending: q.some((x) => x.isPending),
+    error: q.find((x) => x.error)?.error ?? null,
+    data: q
+      .flatMap((x) => x.data ?? [])
+      .sort((a, b) => (a.vence_em ?? "9").localeCompare(b.vence_em ?? "9")),
+  };
 }
 
 export const useCanaisDa = (e: string) =>

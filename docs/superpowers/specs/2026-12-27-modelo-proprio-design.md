@@ -1,7 +1,7 @@
 # Modelo próprio do CRM: especificação e situação
 
-Especificação enviada pelo Neto em 27/12/2026, comparada com o código da versão 0.17.0. A ordem no fim é
-**proposta**, ainda sem aprovação. Cada entrega terá o próprio desenho antes de ser construída.
+Especificação enviada pelo Neto em 27/12/2026, comparada com o código da versão 0.17.0. A ordem no fim foi
+aprovada em 27/12/2026. Cada entrega terá o próprio desenho antes de ser construída.
 
 ## Princípios
 
@@ -32,7 +32,7 @@ Especificação enviada pelo Neto em 27/12/2026, comparada com o código da vers
 - Todo evento do funil auditável. Tempo até o primeiro atendimento medido.
 - Permissões testadas por cargo. Exportação completa dos dados do cliente.
 
-## Ordem proposta
+## Ordem aprovada
 
 1. **Venda com responsáveis.** Já aprovada, é pequena, e a conversão "Compra" da captação sai dela.
 2. **Captação A: formulário que vira card.** Página/Campanha, formulário por link ou dentro de um site,

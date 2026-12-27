@@ -17,7 +17,7 @@ vi.mock("@/modulos/crm/dados/empresa", () => {
   return {
     banco: {},
     useClientesDa: () => ok(dados.clientes),
-    useTarefasDa: () => ok(dados.tarefas),
+    useTarefasDe: () => ok(dados.tarefas),
     useEscolhaDeContato: () => dados.contatos,
     useGravar: () => vi.fn(async () => true),
   };
@@ -80,6 +80,24 @@ describe("clientes do CS", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
+  it("mostra quem cuida de cada parte da venda", () => {
+    const parte = { parte: "p1", negocio: "n1", responsavel: "neto@exemplo.com" };
+    dados.clientes = [
+      {
+        ...lara,
+        partes: [
+          { ...parte, nome: "Implantação do CRM", feita_em: null },
+          { ...parte, parte: "p2", nome: "Treinamento", feita_em: "2026-12-01T12:00:00Z" },
+        ],
+      },
+    ];
+    comAcesso(<Clientes empresa="soe" />);
+    expect(document.body.textContent).toContain(
+      "Implantação do CRM: neto@exemplo.com (em andamento)",
+    );
+    expect(document.body.textContent).toContain("Treinamento: neto@exemplo.com (concluída)");
+  });
+
   it("busca por nome sem acento, telefone só com números e cidade", () => {
     comAcesso(<Clientes empresa="soe" />);
     const busca = screen.getByRole("searchbox");
@@ -106,12 +124,14 @@ describe("clientes do CS", () => {
 describe("tarefas dos cargos de setor", () => {
   const tarefa: Tarefa = {
     id: "t1",
+    empresa_id: "soe",
     titulo: "Ligar",
     vence_em: null,
     responsavel: "carol@exemplo.com",
     feita_em: null,
     contato_id: null,
     negocio_id: null,
+    parte_id: null,
     contato: null,
   };
   it("mostra de quem é a tarefa quando não é da própria pessoa", () => {
@@ -122,6 +142,17 @@ describe("tarefas dos cargos de setor", () => {
     comAcesso(<Tarefas empresa="soe" />);
     expect(screen.getByText(/carol@exemplo.com/)).toBeTruthy();
     expect(screen.queryByText(/eu@exemplo.com/)).toBeNull();
+  });
+  it("no painel do grupo mostra só as da pessoa, com a empresa, até ela pedir as da equipe", () => {
+    dados.tarefas = [
+      tarefa,
+      { ...tarefa, id: "t2", titulo: "Minha", responsavel: "eu@exemplo.com" },
+    ];
+    comAcesso(<Tarefas />);
+    expect(screen.getByText("Minha")).toBeTruthy();
+    expect(screen.getByText("SOE")).toBeTruthy();
+    expect(screen.queryByText("Ligar")).toBeNull();
+    expect(screen.getByRole("combobox", { name: "De quem" })).toBeTruthy();
   });
   it("treinador cria tarefa sem o campo Contato; quem vende continua com ele", () => {
     const { unmount } = comAcesso(<Tarefas empresa="soe" />);

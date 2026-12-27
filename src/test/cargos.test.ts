@@ -121,7 +121,12 @@ describe("cargos", () => {
     expect(telas(designer)).toContain("pipeline");
   });
   it("coordenador de tecnologia abre só as conexões e a própria agenda", () => {
-    expect(telas(com("supervisor", ["tecnologia"]))).toEqual(["agenda", "tarefas", "conexoes"]);
+    expect(telas(com("supervisor", ["tecnologia"]))).toEqual([
+      "clientes",
+      "agenda",
+      "tarefas",
+      "conexoes",
+    ]);
   });
   it("supervisor pode só os cargos dos setores dele", () => {
     const a = com("supervisor", ["sucesso"]);
@@ -166,7 +171,9 @@ describe("cargos", () => {
       "tarefas",
     ]);
     for (const p of ["treinador", "social_media", "trafego"] as const)
-      expect(telas(de(p)), p).toEqual(["agenda", "tarefas"]);
+      expect(telas(de(p)), p).toEqual(["clientes", "agenda", "tarefas"]);
+    // Quem vende acompanha os clientes que fechou.
+    expect(telas(de("comercial"))).toContain("clientes");
     expect(telas(de("suporte"))).not.toContain("clientes");
   });
   it("na Via Direta, só os cargos novos e a direção ganham telas do CRM", () => {
