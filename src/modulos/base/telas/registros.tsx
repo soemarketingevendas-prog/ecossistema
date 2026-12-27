@@ -98,7 +98,7 @@ function Tela({ veAtividades, fixa }: { veAtividades: boolean; fixa: string | un
   const erros = useErros(filtro, abaAtual === "erros");
 
   const nomeEmpresa = (id: string | null) =>
-    id ? (empresas.find((e) => e.id === id)?.nome ?? id) : "Grupo";
+    id ? (empresas.find((e) => e.id === id)?.nome ?? "Cliente") : "Grupo";
 
   return (
     <div>

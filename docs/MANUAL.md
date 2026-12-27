@@ -70,6 +70,11 @@ Painel da SOE Sales em `/marca/soe-sales/crms`. Precisa do `banco/20-clientes-e-
   produtos, campos, etiquetas e departamentos ativos para o cliente novo. Módulo novo que tiver configuração
   (fluxo, agente de IA) entra nessa função.
 - **Limite do plano:** conferido por gatilho em `acessos` e `canais`. Vazio é sem limite.
+- **Contrato aberto por duas pessoas:** `salvar_licenca` recebe em `antes` o que a tela tinha aberto e recusa se
+  mudou. Nome e plano valem para todos; os valores só são comparados para quem os vê.
+- **Primeiro contrato de cliente antigo** também cobra a implantação. Se já foi paga, a direção põe 0.
+- **Só pelo painel:** `criar_empresa_cliente` e a gravação direta de módulos foram fechadas, e a equipe do grupo não
+  grava em `acessos` de cliente. O histórico de `licencas` e `cobrancas` só aparece para quem vê valores.
 - **Suspender:** muda `empresas.ativa`. As regras de leitura já recusam empresa inativa.
 - **Mensalidade:** gerada por botão, uma por mês e cliente. A cancelada conta: não volta.
 - **Marca nova** precisa de um padrão: `insert into empresas(marca_id,nome,tipo) values (..., 'padrao')` e um funil.

@@ -75,6 +75,16 @@ describe("painel de CRMs: quem pode o quê", () => {
       [linha(GESTORA, "comercial", { departamentos: { financeiro: "ver" } })],
       [true, false, true, false],
     ],
+    [
+      "implantador que só vê o Financeiro",
+      [linha(GESTORA, "gestor_crm", { departamentos: { financeiro: "ver" } })],
+      [true, true, true, false],
+    ],
+    [
+      "vendedor que mexe no Financeiro",
+      [linha(GESTORA, "comercial", { departamentos: { financeiro: "mexer" } })],
+      [true, false, true, true],
+    ],
     ["vendedor", [linha(GESTORA, "comercial")], [false, false, false, false]],
     ["direção de outra empresa", [linha("soe", "admin")], [false, false, false, false]],
     [

@@ -54,7 +54,7 @@ create function public.tg_limite_do_plano() returns trigger language plpgsql sec
   select * into l from public.licencas where empresa_id=new.empresa_id for update; if not found then return new; end if;
   if tg_table_name='acessos' then
     select max_usuarios+l.usuarios_extra into teto from public.planos where id=l.plano_id;
-    select count(distinct email) into usados from public.acessos where empresa_id=new.empresa_id and ativo and email<>new.email;
+    select count(distinct email) into usados from public.acessos where empresa_id=new.empresa_id and ativo and email<>new.email and (tg_op='INSERT' or id<>old.id);
     if usados>=teto then raise exception 'O plano permite % usuários. Desative alguém ou aumente o plano', teto; end if;
   else
     select max_canais+l.canais_extra into teto from public.planos where id=l.plano_id;
@@ -112,6 +112,8 @@ declare r text; em text; k public.planos; v jsonb := case when public.ve_valores
   select * into k from public.planos where id=(p->>'plano')::uuid and ativo; if k.id is null then raise exception 'Escolha um plano'; end if;
   if cardinality(ms)=0 then raise exception 'Escolha pelo menos um módulo'; end if; perform public.conferir_modulos(ms,p->>'marca');
   if p->>'primeiro_vencimento' is null then raise exception 'Informe o primeiro vencimento'; end if;
+  -- Sem isto, o erro da tabela mostraria a linha inteira, com os valores, a quem não os vê.
+  if least((p->>'usuarios_extra')::int,(p->>'canais_extra')::int)<0 then raise exception 'Usuários e canais além do plano não podem ser negativos'; end if;
   insert into public.empresas(marca_id,nome,tipo) values (p->>'marca',trim(p->>'nome'),'cliente') returning id into r;
   perform public.copiar_padrao(p->>'marca',r);
   update public.empresa_modulos set ativo=true where empresa_id=r and modulo_id=any(ms);
@@ -122,13 +124,20 @@ declare r text; em text; k public.planos; v jsonb := case when public.ve_valores
   if l.setup>0 then insert into public.cobrancas(empresa_id,tipo,descricao,valor,vence_em,criado_por) values (r,'setup','Implantação',l.setup,l.primeiro_vencimento,public.meu_email()); end if;
   return r; end $$;
 
--- Também dá plano a cliente antigo. Quem não vê valores troca o plano e o preço vem do plano novo.
+-- Também dá plano a cliente antigo, e aí cobra a implantação. Quem não vê valores troca o plano e o preço vem do plano novo.
+-- p.antes é o contrato que a tela tinha aberto: se outra pessoa mudou depois, recusa em vez de desfazer.
 create function public.salvar_licenca(p_empresa text, p jsonb) returns void language plpgsql security definer set search_path='' as $$
-declare k public.planos; velha public.licencas; v jsonb := case when public.ve_valores() then p else '{}' end; begin
+declare k public.planos; velha public.licencas; ve boolean := public.ve_valores(); v jsonb := case when ve then p else '{}' end; atual jsonb; begin
   if not public.gere_crms() then raise exception 'Sem permissão'; end if;
-  if not exists(select 1 from public.empresas where id=p_empresa and tipo='cliente') then raise exception 'Cliente não encontrado'; end if;
+  -- A empresa trava antes da licença, na mesma ordem de mudar_acesso_crm.
+  select jsonb_build_object('nome',nome) into atual from public.empresas where id=p_empresa and tipo='cliente' for no key update; if not found then raise exception 'Cliente não encontrado'; end if;
+  if least((p->>'usuarios_extra')::int,(p->>'canais_extra')::int)<0 then raise exception 'Usuários e canais além do plano não podem ser negativos'; end if;
   if coalesce(trim(p->>'nome'),'')='' then raise exception 'Informe o nome do cliente'; end if; if p->>'primeiro_vencimento' is null then raise exception 'Informe o primeiro vencimento'; end if;
   select * into velha from public.licencas where empresa_id=p_empresa for update;
+  if velha.empresa_id is not null then atual := atual||to_jsonb(velha); end if;
+  -- Quem não vê valores não os compara: a recusa entregaria o preço por tentativa.
+  if p ? 'antes' and not atual @> ((p->'antes')-case when ve then '{}'::text[] else array['mensalidade','adicionais','setup'] end)
+    or (p ? 'antes' and velha.empresa_id is not null and not (p->'antes') ? 'plano_id') then raise exception 'O contrato mudou enquanto esta tela estava aberta. Feche e abra de novo'; end if;
   select * into k from public.planos where id=(p->>'plano')::uuid and (ativo or id=velha.plano_id); if k.id is null then raise exception 'Escolha um plano'; end if;
   if velha.plano_id is distinct from k.id then velha.mensalidade:=k.mensalidade; if velha.empresa_id is null then velha.setup:=k.setup; velha.adicionais:=0; end if; end if;
   update public.empresas set nome=trim(p->>'nome') where id=p_empresa and nome<>trim(p->>'nome');
@@ -136,7 +145,8 @@ declare k public.planos; velha public.licencas; v jsonb := case when public.ve_v
     values (p_empresa,k.id,coalesce((v->>'mensalidade')::numeric,velha.mensalidade),coalesce((v->>'adicionais')::numeric,velha.adicionais),coalesce((v->>'setup')::numeric,velha.setup),coalesce((p->>'usuarios_extra')::int,0),coalesce((p->>'canais_extra')::int,0),
       (p->>'primeiro_vencimento')::date,(p->>'teste_ate')::date,nullif(trim(p->>'contato'),''),nullif(trim(p->>'documento'),''),nullif(trim(p->>'telefone'),''),nullif(trim(p->>'email'),''),public.meu_email())
     on conflict (empresa_id) do update set plano_id=excluded.plano_id,mensalidade=excluded.mensalidade,adicionais=excluded.adicionais,setup=excluded.setup,usuarios_extra=excluded.usuarios_extra,canais_extra=excluded.canais_extra,
-      primeiro_vencimento=excluded.primeiro_vencimento,teste_ate=excluded.teste_ate,contato=excluded.contato,documento=excluded.documento,telefone=excluded.telefone,email=excluded.email; end $$;
+      primeiro_vencimento=excluded.primeiro_vencimento,teste_ate=excluded.teste_ate,contato=excluded.contato,documento=excluded.documento,telefone=excluded.telefone,email=excluded.email;
+  if velha.empresa_id is null then insert into public.cobrancas(empresa_id,tipo,descricao,valor,vence_em,criado_por) select empresa_id,'setup','Implantação',setup,primeiro_vencimento,public.meu_email() from public.licencas where empresa_id=p_empresa and setup>0; end if; end $$;
 
 create function public.ligar_modulo_crm(p_empresa text, p_modulo text, p_ativo boolean) returns void language plpgsql security definer set search_path='' as $$ declare e public.empresas; begin
   if not public.gere_crms() then raise exception 'Sem permissão'; end if;
@@ -153,7 +163,7 @@ create function public.acessos_do_crm(p_empresa text) returns table(email text, 
 create function public.mudar_acesso_crm(p_empresa text, p_email text, p_perfil public.perfil, p_ativo boolean) returns void language plpgsql security definer set search_path='' as $$ declare em text := lower(trim(p_email)); begin
   if not public.gere_crms() then raise exception 'Sem permissão'; end if;
   -- A trava impede que dois cliques tirem os dois últimos administradores.
-  perform 1 from public.empresas where id=p_empresa and tipo='cliente' for update; if not found then raise exception 'Cliente não encontrado'; end if;
+  perform 1 from public.empresas where id=p_empresa and tipo='cliente' for no key update; if not found then raise exception 'Cliente não encontrado'; end if;
   if p_ativo then em := public.email_do_cliente(p_email); if p_perfil not in ('admin','gestor_comercial','comercial','suporte','financeiro') then raise exception 'Este cargo não existe para cliente'; end if;
   elsif p_perfil='admin' and not exists(select 1 from public.acessos where empresa_id=p_empresa and perfil='admin' and ativo and email<>em) then raise exception 'O cliente precisa de pelo menos um administrador'; end if;
   update public.acessos set ativo=p_ativo where empresa_id=p_empresa and email=em and perfil=p_perfil;
@@ -200,7 +210,18 @@ do $$ declare f text; begin
   foreach f in array array['painel_crms()','criar_crm(jsonb)','salvar_licenca(text,jsonb)','ligar_modulo_crm(text,text,boolean)','suspender_crm(text,boolean)','acessos_do_crm(text)','mudar_acesso_crm(text,text,public.perfil,boolean)','salvar_plano(jsonb)',
       'cobrancas_dos_crms(date,text)','gerar_mensalidades(date)','cobrar_avulso(text,text,numeric,date)','mudar_cobranca(uuid,text,date,text,text)'] loop
     execute format('revoke all on function public.%s from public, anon',f); execute format('grant execute on function public.%s to authenticated',f); end loop;
+  -- A regra da auditoria, logo abaixo, pergunta isto em nome de quem lê.
+  execute 'grant execute on function public.ve_valores() to authenticated';
   if exists(select 1 from pg_roles where rolname='service_role') then execute 'grant all on public.planos, public.licencas, public.cobrancas to service_role'; end if; end $$;
+
+-- Preço e pagamento no histórico: só para quem vê valores, e não para o próprio cliente.
+alter policy ve on public.auditoria using (case when tabela in ('licencas','cobrancas') then public.ve_valores() else public.pode(empresa_id,'admin') or (public.sou_gestor() and empresa_id is null) end);
+-- As portas antigas criavam cliente sem plano e davam acesso sem conferir limite nem equipe. Agora é só pelo painel.
+revoke all on function public.criar_empresa_cliente(text,text,text[],text,text) from public, anon, authenticated;
+drop policy gestor_inclui on public.acessos; drop policy gestor_muda on public.acessos;
+revoke update (ativo) on public.empresa_modulos from authenticated;
+create policy cliente_so_pelo_painel_inclui on public.acessos as restrictive for insert to authenticated with check (not public.sou_gestor() or empresa_id is null or public.pode(empresa_id,'admin') or not exists(select 1 from public.empresas e where e.id=empresa_id and e.tipo='cliente'));
+create policy cliente_so_pelo_painel_muda on public.acessos as restrictive for update to authenticated using (true) with check (not public.sou_gestor() or empresa_id is null or public.pode(empresa_id,'admin') or not exists(select 1 from public.empresas e where e.id=empresa_id and e.tipo='cliente'));
 
 -- Conversas já tem telas. Os planos nascem sem limite: o Neto preenche na tela.
 update public.modulos set pronto=true where id='conversas';

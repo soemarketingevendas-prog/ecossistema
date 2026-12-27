@@ -16,6 +16,8 @@ const TABELAS: Record<string, [string, Setor]> = {
   repasses: ["repasse", "financeiro"],
   regras_repasse: ["regra de repasse", "financeiro"],
   instrutor_pagamento: ["dados de pagamento do instrutor", "financeiro"],
+  licencas: ["contrato de CRM", "financeiro"],
+  cobrancas: ["cobrança de CRM", "financeiro"],
   acessos: ["acesso", "tecnologia"],
   acessos_suporte: ["pedido de acesso ao cliente", "tecnologia"],
   cargos: ["cargo", "tecnologia"],

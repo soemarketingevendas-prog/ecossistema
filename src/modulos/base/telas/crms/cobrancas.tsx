@@ -100,7 +100,9 @@ export function ListaDeCobrancas({
 }) {
   const hoje = dataSP(new Date());
   const gravar = useGravarCrm();
-  const [acao, setAcao] = useState<{ tipo: "pagar" | "cancelar"; c: Cobranca } | null>(null);
+  const [acao, setAcao] = useState<{ tipo: "pagar" | "cancelar" | "reabrir"; c: Cobranca } | null>(
+    null,
+  );
   const [data, setData] = useState(hoje);
   const [forma, setForma] = useState("pix");
   const mudar = (c: Cobranca, p_acao: string, aviso: string, extra: object = {}) =>
@@ -163,7 +165,7 @@ export function ListaDeCobrancas({
                       size="sm"
                       variant="outline"
                       aria-label={`Reabrir ${titulo}`}
-                      onClick={() => void mudar(c, "reabrir", "Cobrança reaberta.")}
+                      onClick={() => setAcao({ tipo: "reabrir", c })}
                     >
                       Reabrir
                     </Button>
@@ -199,6 +201,15 @@ export function ListaDeCobrancas({
             </Campo>
           </div>
         </Confirmar>
+      )}
+      {acao?.tipo === "reabrir" && (
+        <Confirmar
+          titulo="Reabrir cobrança"
+          descricao={`${acao.c.descricao}, ${fmtReais(acao.c.valor)}. Ela volta a contar como não paga. O que estava marcado fica nos Registros.`}
+          botao="Reabrir cobrança"
+          fechar={() => setAcao(null)}
+          aoConfirmar={() => mudar(acao.c, "reabrir", "Cobrança reaberta.")}
+        />
       )}
       {acao?.tipo === "cancelar" && (
         <Confirmar

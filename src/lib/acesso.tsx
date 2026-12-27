@@ -94,8 +94,8 @@ export interface Acesso {
   ve: (empresa: string, ...perfis: Perfil[]) => boolean;
   /** Espelho de public.dirige(): quem libera acesso. O Implantador mexe em tudo, mas não libera. */
   dirige: (empresa: string) => boolean;
-  /** Departamentos do cargo criado e os liberados para a pessoa. */
-  departamentos: (empresa: string) => Setor[];
+  /** Departamentos do cargo criado e os liberados para a pessoa. Com nível, só os liberados nele. */
+  departamentos: (empresa: string, nivel?: NivelDeAcesso) => Setor[];
   /** Áreas em que a pessoa acompanha a equipe. */
   coordena: (empresa: string) => Setor[];
   /** Os cargos como aparecem escritos: o criado pela direção usa o próprio nome. */
@@ -160,8 +160,10 @@ export function montarAcesso(email: string, linhas: LinhaAcesso[]): Acesso {
           l.perfil === "admin" ||
           (l.tipo === "propria" && (l.perfil === "super" || l.perfil === "socio")),
       ),
-    departamentos: (empresa) => {
-      const meus = da(empresa).flatMap((l) => liberadosDa(l).map(([s]) => s));
+    departamentos: (empresa, nivel) => {
+      const meus = da(empresa).flatMap((l) =>
+        liberadosDa(l).flatMap(([s, n]) => (!nivel || n === nivel ? [s] : [])),
+      );
       return SETORES.filter((s) => meus.includes(s));
     },
     coordena: (empresa) => [

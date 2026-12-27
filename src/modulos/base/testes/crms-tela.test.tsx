@@ -141,6 +141,49 @@ describe("Clientes e CRMs", () => {
     expect((await painel()).crms.find((c) => c.id === "cl2")?.ativa).toBe(false);
   });
 
+  it("voltar da confirmação e do outro plano não perde o que estava no contrato", async () => {
+    await supabase.rpc(
+      "salvar_licenca" as never,
+      {
+        p_empresa: "cl1",
+        p: { nome: "Auto Escola Exemplo", plano: "pl1", mensalidade: 333 },
+      } as never,
+    );
+    abrir("super");
+    fireEvent.click(await screen.findByRole("button", { name: /Auto Escola Exemplo/ }));
+    const campo = (n: string) => screen.getByLabelText(n) as HTMLInputElement;
+    por(await screen.findByLabelText("Telefone (opcional)"), "11999990000");
+    fireEvent.click(screen.getByRole("switch", { name: "Conversas" }));
+    const confirma = await screen.findByRole("dialog", { name: /Desligar Conversas/ });
+    fireEvent.click(within(confirma).getByRole("button", { name: "Voltar" }));
+    expect(campo("Telefone (opcional)").value).toBe("11999990000");
+    por(campo("Plano"), "pl0");
+    expect(campo("Mensalidade (R$)").value).toBe("397");
+    por(campo("Plano"), "pl1");
+    expect(campo("Mensalidade (R$)").value).toBe("333");
+    expect(screen.queryByLabelText("Implantação (R$)")).toBeNull();
+  });
+
+  it("contrato manda junto o que estava aberto, e a implantação do primeiro é cobrada", async () => {
+    const rpc = vi.spyOn(supabase, "rpc");
+    abrir("super");
+    fireEvent.click(await screen.findByRole("button", { name: /CFC Modelo/ }));
+    por(await screen.findByLabelText("Plano"), "pl0");
+    por(screen.getByLabelText("Primeiro vencimento"), "2027-01-10");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar contrato" }));
+    await waitFor(() => expect(screen.queryByLabelText("Implantação (R$)")).toBeNull());
+    const salvar = () =>
+      rpc.mock.calls.filter(([f]) => (f as string) === "salvar_licenca").map(([, p]) => p) as {
+        p: { antes: object };
+      }[];
+    expect(salvar()[0]!.p.antes).toEqual({ nome: "CFC Modelo" });
+    expect(await screen.findByText("Implantação")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar contrato" }));
+    await waitFor(() => expect(salvar()).toHaveLength(2));
+    expect(salvar()[1]!.p.antes).toMatchObject({ plano_id: "pl0", mensalidade: 397 });
+    rpc.mockRestore();
+  });
+
   it("padrão de uma empresa não muda o de outra", async () => {
     abrir("super");
     await aba("Padrão por empresa");

@@ -87,7 +87,7 @@ export function NovoCrm({
               campos, etiquetas e departamentos.
             </p>
             <CamposLicenca
-              novo
+              contrato={null}
               form={form}
               planos={painel.planos}
               valores={valores}

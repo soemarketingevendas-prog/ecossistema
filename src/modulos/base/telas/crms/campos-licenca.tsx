@@ -5,6 +5,7 @@ import {
   inteiroCerto,
   valorCerto,
   type Crm,
+  type Licenca,
   type Plano,
 } from "@/modulos/base/regras/crms";
 import { lerReais } from "@/modulos/crm/regras/oportunidade";
@@ -75,13 +76,14 @@ export function CamposLicenca({
   mudar,
   planos,
   valores,
-  novo,
+  contrato,
 }: {
   form: FormLicenca;
   mudar: (f: FormLicenca) => void;
   planos: Plano[];
   valores: boolean;
-  novo: boolean;
+  /** O contrato em vigor. Sem ele, é o primeiro. */
+  contrato: Licenca | null;
 }) {
   const texto = (
     campo: keyof FormLicenca,
@@ -103,9 +105,9 @@ export function CamposLicenca({
     mudar({
       ...form,
       plano: id,
-      mensalidade: emTexto(p?.mensalidade),
-      // A implantação é cobrada uma vez só: trocar de plano depois não muda.
-      setup: novo || !form.setup ? emTexto(p?.setup) : form.setup,
+      // Voltar ao plano do contrato devolve o preço combinado.
+      mensalidade: emTexto(contrato?.plano_id === id ? contrato.mensalidade : p?.mensalidade),
+      setup: contrato ? form.setup : emTexto(p?.setup),
     });
   }
   const numero = { inputMode: "numeric", placeholder: "0" } as const;
@@ -129,9 +131,10 @@ export function CamposLicenca({
         <>
           {texto("mensalidade", "Mensalidade (R$)", dinheiro)}
           {texto("adicionais", "Adicionais por mês (R$)", dinheiro)}
-          {texto("setup", "Implantação (R$)", dinheiro)}
+          {!contrato && texto("setup", "Implantação (R$)", dinheiro)}
           <p className="self-end text-xs text-muted-foreground">
             As mensalidades vencem todo mês no dia do primeiro vencimento.
+            {!contrato && " A implantação vira cobrança ao salvar. Se já foi paga, use 0."}
           </p>
         </>
       )}

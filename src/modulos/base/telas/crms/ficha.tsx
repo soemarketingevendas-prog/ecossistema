@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 
@@ -53,28 +54,6 @@ export function Ficha({
       "ligar_modulo_crm",
       { p_empresa: crm.id, p_modulo: id, p_ativo: ligar },
       ligar ? "Módulo ligado." : "Módulo desligado.",
-    );
-  if (suspender)
-    return (
-      <Confirmar
-        titulo={`Suspender ${crm.nome}`}
-        descricao="Ninguém do cliente entra até você reativar. Nada é apagado, e as mensalidades param de ser geradas."
-        botao="Suspender"
-        fechar={() => setSuspender(false)}
-        aoConfirmar={() =>
-          gravar("suspender_crm", { p_empresa: crm.id, p_suspender: true }, "CRM suspenso.")
-        }
-      />
-    );
-  if (desligar)
-    return (
-      <Confirmar
-        titulo={`Desligar ${painel.modulos.find((m) => m.id === desligar)?.nome} em ${crm.nome}`}
-        descricao="As telas do módulo somem para toda a equipe dessa empresa. Os dados ficam guardados e voltam quando você ligar de novo."
-        botao="Desligar módulo"
-        fechar={() => setDesligar(null)}
-        aoConfirmar={() => mudarModulo(desligar, false)}
-      />
     );
   return (
     <Janela
@@ -141,29 +120,63 @@ export function Ficha({
           </Secao>
         )}
       </div>
+      {suspender && (
+        <Confirmar
+          titulo={`Suspender ${crm.nome}`}
+          descricao="Ninguém do cliente entra até você reativar. Nada é apagado, e as mensalidades param de ser geradas."
+          botao="Suspender"
+          fechar={() => setSuspender(false)}
+          aoConfirmar={() =>
+            gravar("suspender_crm", { p_empresa: crm.id, p_suspender: true }, "CRM suspenso.")
+          }
+        />
+      )}
+      {desligar && (
+        <Confirmar
+          titulo={`Desligar ${painel.modulos.find((m) => m.id === desligar)?.nome} em ${crm.nome}`}
+          descricao="As telas do módulo somem para toda a equipe dessa empresa. Os dados ficam guardados e voltam quando você ligar de novo."
+          botao="Desligar módulo"
+          fechar={() => setDesligar(null)}
+          aoConfirmar={() => mudarModulo(desligar, false)}
+        />
+      )}
     </Janela>
   );
 }
 
 function Contrato({ crm, painel }: { crm: Crm; painel: PainelCrms }) {
+  const qc = useQueryClient();
   const valores = mexeValores(useAcesso());
   const gravar = useGravarCrm();
+  // O painel se atualiza por baixo; o banco recusa se o contrato não for mais este.
+  const [aberto, setAberto] = useState(crm);
   const [form, setForm] = useState(() => formDo(crm));
   const [enviando, setEnviando] = useState(false);
   async function salvar(e: FormEvent) {
     e.preventDefault();
     setEnviando(true);
-    await gravar(
+    const ok = await gravar(
       "salvar_licenca",
-      { p_empresa: crm.id, p: corpoDa(form, valores) },
+      {
+        p_empresa: crm.id,
+        p: { ...corpoDa(form, valores), antes: { nome: aberto.nome, ...aberto.licenca } },
+      },
       "Contrato salvo. Cobranças já geradas não mudam.",
     );
     setEnviando(false);
+    if (!ok) return;
+    // Direto da consulta: a propriedade `crm` só chega na próxima renderização.
+    const salvo = qc
+      .getQueryData<PainelCrms>(["crms", "painel"])
+      ?.crms.find((c) => c.id === crm.id);
+    if (!salvo) return;
+    setAberto(salvo);
+    setForm(formDo(salvo));
   }
   return (
     <form onSubmit={salvar} className="grid gap-3">
       <CamposLicenca
-        novo={!crm.licenca}
+        contrato={aberto.licenca}
         form={form}
         mudar={setForm}
         planos={painel.planos}

@@ -1173,6 +1173,8 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
   salvar_licenca: ({ p_empresa, p }) => {
     const c = crms.find((x) => x["id"] === p_empresa)!;
     c["nome"] = p["nome"];
+    if (!c["licenca"] && p["setup"] > 0)
+      cobrar(p_empresa, "Implantação", p["setup"], p["primeiro_vencimento"]);
     c["licenca"] = { ...c["licenca"], ...p, plano_id: p["plano"] };
   },
   ligar_modulo_crm: ({ p_empresa, p_modulo, p_ativo }) => {

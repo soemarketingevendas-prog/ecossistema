@@ -74,9 +74,11 @@ export const veValores = (a: Acesso) =>
   a.dirige(GESTORA) ||
   a.perfis(GESTORA).includes("financeiro") ||
   a.departamentos(GESTORA).includes("financeiro");
-/** O mesmo ao gravar: quem "só vê" o Financeiro não marca pagamento. */
+/** O mesmo ao gravar: quem "só vê" o Financeiro não marca pagamento. Não usa pode(), pelo mesmo motivo. */
 export const mexeValores = (a: Acesso) =>
-  a.dirige(GESTORA) || (veValores(a) && a.pode(GESTORA, "financeiro"));
+  a.dirige(GESTORA) ||
+  a.perfis(GESTORA).includes("financeiro") ||
+  a.departamentos(GESTORA, "mexer").includes("financeiro");
 export const veCrms = (empresa: string, a: Acesso) =>
   empresa === GESTORA && (gereCrms(a) || veValores(a));
 
