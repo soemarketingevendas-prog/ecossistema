@@ -329,12 +329,13 @@ export const useCanaisDa = (e: string) =>
     da("canais", "id,nome,numero,situacao,usa_mensagens,usa_ligacoes", e).order("nome"),
   );
 
-export const useConversasDa = (e: string, ligado = true) =>
-  useLista<Conversa>(
+export function useConversasDa(e: string, ligado = true) {
+  const ehCs = useAcesso().ve(e, "cs");
+  return useLista<Conversa>(
     e,
     "conversas",
-    () =>
-      da(
+    async () => {
+      const r = await da(
         "conversas",
         `id,canal_id,contato_id,atendente,situacao,nao_lidas,ultima_mensagem_em,
          contato:contatos(${CONTATO}),canal:canais(nome,situacao),mensagens(${MENSAGEM})`,
@@ -343,9 +344,20 @@ export const useConversasDa = (e: string, ligado = true) =>
         .order("ultima_mensagem_em", { ascending: false })
         .order("criado_em", { referencedTable: "mensagens", ascending: false })
         .limit(1, { referencedTable: "mensagens" })
-        .limit(300),
+        .limit(300);
+      if (r.error) return r;
+      const linhas = await comNomes(e, r.data as unknown as Conversa[], ehCs);
+      return {
+        error: null,
+        data: linhas.map((c) => ({
+          ...c,
+          contato: { ...contatoEscondido(c.contato_id), ...c.contato },
+        })),
+      };
+    },
     ligado,
   );
+}
 
 /** As 200 mais novas, da mais antiga para a mais nova. */
 export const useMensagens = (e: string, conversa: string) =>

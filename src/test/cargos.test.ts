@@ -142,8 +142,13 @@ describe("cargos", () => {
     expect(podeLiberar(com("supervisor", ["sucesso"]), E, "cs", outro)).toBe(false);
   });
   it("cada cargo novo abre só as telas dele", () => {
-    expect(telas(de("cs"))).toEqual(["clientes", "agenda", "tarefas"]);
-    expect(telas(com("supervisor", ["sucesso"]))).toEqual(["clientes", "agenda", "tarefas"]);
+    expect(telas(de("cs"))).toEqual(["inbox", "clientes", "agenda", "tarefas"]);
+    expect(telas(com("supervisor", ["sucesso"]))).toEqual([
+      "inbox",
+      "clientes",
+      "agenda",
+      "tarefas",
+    ]);
     for (const p of ["treinador", "social_media", "trafego"] as const)
       expect(telas(de(p)), p).toEqual(["agenda", "tarefas"]);
     expect(telas(de("suporte"))).not.toContain("clientes");

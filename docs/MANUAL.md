@@ -88,8 +88,13 @@ Tela `/entrada`, desligada por padrão. O que foi somado está em [DELTA_ROTA.md
   Para desligar, tire a variável: volta a valer `/auth`.
 - **Link direto de uma empresa:** `/entrada?empresa=soe-sales`.
 - **Quem entra em quê:** o banco decide. Sem acesso à empresa escolhida, a pessoa cai no Início.
-- **Nova empresa do grupo:** só o Diretor do grupo, depois de entrar. Ela aparece com o nome escrito até ganhar logo
-  e cores em `src/marcas/`.
+- **Nova empresa do grupo:** só o Diretor do grupo, depois de entrar. Ela aparece com o nome escrito até ganhar logo.
+- **Clientes não aparecem:** ficam dentro da empresa que os atende. Só a equipe do próprio cliente vê a empresa dela.
+- **Editar empresa:** escolha a empresa na entrada, ou abra Acessos dentro dela. Só o Diretor do grupo. Na empresa criada
+  pela tela mudam nome, cor e logo; nas sete originais, só o nome. Antes do login, as originais seguem com o nome de fábrica.
+- **Desativar:** a empresa some das telas e nada é apagado. Volta por "Empresas desativadas", na tela de entrada.
+  Com cliente de CRM ativo nela, o sistema recusa: suspenda antes o cliente.
+- **Excluir:** só sem clientes, contatos, vendas ou outros registros, digitando o nome. Não tem volta.
 - **Mudar nomes e módulos mostrados:** `src/modulos/base/regras/entrada.ts`.
 
 ## Página inicial (0.8.0)
@@ -207,6 +212,15 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.15.0 (27/12/2026)
+
+- O Diretor do grupo edita, desativa, reativa e exclui empresa do grupo. Precisa do `banco/23`.
+- Sucesso do cliente lê as conversas de quem já comprou, sem responder.
+
+## 0.14.1 (27/12/2026)
+
+- A tela de entrada não mostra mais os clientes para quem é do grupo.
 
 ## 0.14.0 (27/12/2026)
 

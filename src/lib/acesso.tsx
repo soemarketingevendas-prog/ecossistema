@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Database, Enums } from "@/integrations/supabase/types";
 import { ROTULO_PERFIL, rotulo } from "@/lib/rotulos";
+import { MARCAS } from "@/marcas";
 
 export type Perfil = Enums<"perfil">;
 /** Uma linha por empresa e perfil, como o banco devolve em minhas_empresas(). */
@@ -82,6 +83,9 @@ export interface Empresa {
   modulos: string[];
   /** Id da marca dona. Cliente da SOE Sales tem a marca soe-sales. */
   marca: string | null;
+  /** Só da empresa do grupo. Nas originais, valem as de src/marcas. */
+  cor?: string | undefined;
+  logo?: string | undefined;
 }
 
 export interface Acesso {
@@ -135,16 +139,25 @@ function cobre(l: LinhaAcesso, perfis: Perfil[], lendo: boolean): boolean {
 export function montarAcesso(email: string, linhas: LinhaAcesso[]): Acesso {
   const empresas = [
     ...new Map(
-      linhas.map((l) => [
-        l.empresa_id,
-        {
+      linhas.map((l) => {
+        const marca = l.marca as {
+          id?: string;
+          cor_destaque?: string | null;
+          logo?: string | null;
+        } | null;
+        const empresa: Empresa = {
           id: l.empresa_id,
           nome: l.nome,
           tipo: l.tipo,
           modulos: l.modulos,
-          marca: (l.marca as { id?: string } | null)?.id ?? null,
-        },
-      ]),
+          marca: marca?.id ?? null,
+        };
+        if (l.tipo === "propria" && !Object.hasOwn(MARCAS, l.empresa_id)) {
+          if (marca?.cor_destaque) empresa.cor = marca.cor_destaque;
+          if (marca?.logo) empresa.logo = marca.logo;
+        }
+        return [l.empresa_id, empresa];
+      }),
     ).values(),
   ];
   const da = (empresa: string) => linhas.filter((l) => l.empresa_id === empresa);

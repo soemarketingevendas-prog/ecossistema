@@ -15,7 +15,7 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
     perfis: ["admin", "gestor_comercial"],
   },
   { tela: "pipeline", rotulo: "Pipeline", modulo: "crm", perfis: VENDAS },
-  { tela: "inbox", rotulo: "Inbox", modulo: "conversas", perfis: EQUIPE },
+  { tela: "inbox", rotulo: "Inbox", modulo: "conversas", perfis: [...EQUIPE, "cs"] },
   { tela: "ligacoes", rotulo: "Ligações", modulo: "conversas", perfis: EQUIPE },
   { tela: "contatos", rotulo: "Contatos", modulo: "crm", perfis: EQUIPE },
   { tela: "clientes", rotulo: "Clientes", modulo: "crm", perfis: ["admin", "cs"] },

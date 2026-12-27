@@ -5,7 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AcessoProvider, montarAcesso, type Perfil, type Setor } from "@/lib/acesso";
 import { useAgendaDa } from "@/modulos/crm/dados/agenda";
-import { useClientesDa, useEscolhaDeContato, useTarefasDa } from "@/modulos/crm/dados/empresa";
+import {
+  useClientesDa,
+  useConversasDa,
+  useEscolhaDeContato,
+  useTarefasDa,
+} from "@/modulos/crm/dados/empresa";
+import { telasDa } from "@/modulos/crm/regras/menu";
 
 const banco = vi.hoisted(() => ({
   tabelas: {} as Record<string, unknown[]>,
@@ -73,6 +79,32 @@ beforeEach(() => {
 });
 
 describe("cargos de setor no CRM", () => {
+  it("o cs lê as conversas com o nome do cliente, sem abrir os contatos", async () => {
+    banco.tabelas = { conversas: [{ id: "cv1", contato_id: "c1", contato: null, mensagens: [] }] };
+    const c = usar(() => useConversasDa("soe"), "cs");
+    await waitFor(() =>
+      expect(c.current.data?.[0]?.contato).toMatchObject({ id: "c1", nome: "Lara" }),
+    );
+    const telas = (perfil: Perfil) =>
+      telasDa(
+        "soe",
+        montarAcesso(EU, [
+          {
+            empresa_id: "soe",
+            nome: "SOE",
+            tipo: "propria",
+            perfil,
+            marca: null,
+            modulos: ["crm", "conversas"],
+            setores: [],
+          },
+        ]),
+      ).map((t) => t.tela);
+    expect(telas("cs")).toContain("inbox");
+    expect(telas("cs")).not.toContain("ligacoes");
+    expect(telas("trafego")).not.toContain("inbox");
+  });
+
   it("nome do cliente aparece na tarefa e na reunião do cs", async () => {
     banco.tabelas = {
       tarefas: [tarefa("t1", EU, "c1"), tarefa("t2", EU)],

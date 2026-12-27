@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { supabase } from "@/demonstracao/banco";
 import { montarAcesso, type LinhaAcesso, type Perfil } from "@/lib/acesso";
 import { MARCAS } from "@/marcas";
+import { banco } from "@/modulos/crm/dados/empresa";
 import { idDe, paraQuemEntrou, paraVisitante } from "@/modulos/base/regras/entrada";
 import { Entrada } from "@/modulos/base/telas/entrada";
 
@@ -89,16 +90,27 @@ describe("Nomes dos documentos e ids do banco", () => {
     expect(lista.filter((e) => e.nome === e.id)).toEqual([]);
   });
 
+  it("cliente não aparece para quem tem a empresa que o atende", () => {
+    const linhas = [
+      linha("soe", "super", { marca: { id: "soe" } }),
+      linha("cfc", "super", { tipo: "cliente", marca: { id: "soe" } }),
+    ];
+    expect(paraQuemEntrou(montarAcesso("a@t.co", linhas)).map((e) => e.id)).toEqual(["soe"]);
+  });
+
   it("quem entrou vê só o que o banco liberou; a cor vale só para empresa sem marca pronta", () => {
     const linhas = [
-      linha("cfc", "admin", { tipo: "cliente", marca: { id: "soe", cor_destaque: "#111111" } }),
+      linha("cfc", "admin", {
+        tipo: "cliente",
+        marca: { id: "viagemads", cor_destaque: "#111111" },
+      }),
       linha("nova", "admin", { marca: { id: "nova", cor_destaque: "#112233" } }),
       linha("soe", "admin", { marca: { id: "soe", cor_destaque: "#445566" } }),
     ];
-    expect(paraQuemEntrou(montarAcesso("a@t.co", linhas), linhas)).toEqual([
-      { id: "soe", nome: "soe", modulos: ["crm"] },
-      { id: "nova", nome: "nova", modulos: ["crm"], cor: "#112233" },
-      { id: "cfc", nome: "cfc", modulos: ["crm"] },
+    expect(paraQuemEntrou(montarAcesso("a@t.co", linhas))).toEqual([
+      { id: "soe", nome: "soe", modulos: ["crm"], doGrupo: true },
+      { id: "nova", nome: "nova", modulos: ["crm"], cor: "#112233", doGrupo: true },
+      { id: "cfc", nome: "cfc", modulos: ["crm"], doGrupo: false },
     ]);
   });
 });
@@ -184,5 +196,39 @@ describe("Tela de entrada", () => {
     expect(screen.getByRole("link", { name: "Abrir Nova Uno" }).getAttribute("href")).toBe(
       "/marca/nova-uno",
     );
+  });
+
+  it("empresa original muda só o nome; a criada muda, sai, volta e é excluída", async () => {
+    await supabase.auth.signInWithPassword({ email: "a@t.co", password: "x" });
+    await banco.rpc("criar_empresa_do_grupo", { p_nome: "Nova Dois", p_cor: "#112233" });
+    abrir("soe");
+    const janela = () => within(screen.getByRole("dialog"));
+    const editar = async () =>
+      fireEvent.click(await screen.findByRole("button", { name: "Editar empresa" }));
+    const digitar = (rotulo: string, value: string) =>
+      fireEvent.change(janela().getByLabelText(rotulo), { target: { value } });
+
+    await editar();
+    expect(janela().queryByLabelText("Cor")).toBeNull();
+    expect(janela().queryByRole("button", { name: "Excluir" })).toBeNull();
+    fireEvent.click(janela().getByRole("button", { name: "Voltar" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Nova Dois" }));
+    await editar();
+    digitar("Nome da empresa", "Nova Três");
+    fireEvent.click(janela().getByRole("button", { name: "Salvar" }));
+    await screen.findByRole("link", { name: "Abrir Nova Três" });
+
+    await editar();
+    fireEvent.click(janela().getByRole("button", { name: "Desativar" }));
+    fireEvent.click(janela().getByRole("button", { name: "Desativar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reativar Nova Três" }));
+    await screen.findByRole("link", { name: "Abrir Nova Três" });
+
+    await editar();
+    fireEvent.click(janela().getByRole("button", { name: "Excluir" }));
+    digitar("Digite Nova Três para confirmar", "Nova Três");
+    fireEvent.click(janela().getByRole("button", { name: "Excluir de vez" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Nova Três" })).toBeNull());
   });
 });

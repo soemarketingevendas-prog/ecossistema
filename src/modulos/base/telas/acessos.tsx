@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import {
   Cabecalho,
@@ -68,15 +68,15 @@ function jaVemDoCargo(
 }
 
 /** Sem empresa: acessos do grupo. Com empresa: só os dela, e só libera para ela. */
-export function Acessos({ empresa }: { empresa?: string } = {}) {
+export function Acessos({ empresa, acao }: { empresa?: string; acao?: ReactNode } = {}) {
   const acesso = useAcesso();
   if (empresa ? !veAcessosDa(empresa, acesso) : !veAcessosDoGrupo(acesso)) {
     return <SemPermissao />;
   }
-  return <Tela fixa={empresa} />;
+  return <Tela fixa={empresa} acao={acao} />;
 }
 
-function Tela({ fixa }: { fixa: string | undefined }) {
+function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
   const acesso = useAcesso();
   const { email: eu, empresas, dirige, souSuper } = acesso;
   const qc = useQueryClient();
@@ -298,7 +298,9 @@ function Tela({ fixa }: { fixa: string | undefined }) {
             ? `Quem pode entrar em ${minhas[0]?.nome ?? fixa}. Só entra quem tem um e-mail confirmado liberado aqui.`
             : "Só entra quem tem um e-mail confirmado liberado aqui."
         }
-      />
+      >
+        {acao}
+      </Cabecalho>
       <Cartao className="mb-6">
         <h2 className="mb-3 text-base font-semibold">Liberar acesso</h2>
         <form onSubmit={incluir} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">

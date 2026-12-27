@@ -67,9 +67,10 @@ export function Inicio() {
                 id={e.id}
                 aria-label={`Entrar em ${e.nome}`}
                 data-marca={e.id}
+                {...(e.cor ? { style: { borderTopColor: e.cor } } : {})}
                 className="flex h-full min-w-0 items-center justify-center rounded-xl border border-t-4 border-t-primary bg-card p-2 text-sm text-foreground transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
               >
-                <Logo id={e.id} nome={e.nome} tamanho="grande" />
+                <Logo id={e.id} nome={e.nome} imagem={e.logo} tamanho="grande" />
               </Entrar>
             </li>
           ))}

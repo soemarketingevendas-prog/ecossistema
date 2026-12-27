@@ -496,6 +496,14 @@ const conversas: Linha[] = (
     [4, 38, 0, EU, ["s:Olá! Conseguiu ver o material?", "e:Vi sim, gostei bastante."]],
     [7, 95, 1, null, ["s:A proposta ficou clara?", "e:Ficou. Vou falar com meu sócio."]],
     [8, 300, 0, VENDEDORES[1]!, ["e:Mando os documentos hoje.", "s:Combinado, obrigado!"]],
+    // Já comprou: é a que o Sucesso do cliente lê.
+    [
+      11,
+      420,
+      0,
+      VENDEDORES[1]!,
+      ["e:O sistema já está funcionando aqui.", "s:Que ótimo! Seja bem-vindo."],
+    ],
   ] as [number, number, number, string | null, string[]][]
 ).map(([c, ha, naoLidas, atendente, falas], n) => {
   falas.forEach((f, i) => {
@@ -838,6 +846,7 @@ const tabelas: Record<string, Linha[]> = {
 
 /** Só das empresas criadas na tela de entrada. */
 const cores: Record<string, string> = {};
+const logos: Record<string, string> = {};
 const empresas = [
   [V, "Via Direta"],
   ["soe", "SOE"],
@@ -1093,6 +1102,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
               "financeiro",
               "gestor_comercial",
               "comercial",
+              "cs",
               "trafego",
               "estrategista",
             ].includes(PERFIL)),
@@ -1103,7 +1113,9 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         tipo: "propria",
         perfil: PERFIL,
         setores: SETORES[PERFIL] ?? [],
-        marca: cores[empresa_id!] ? { id: empresa_id, cor_destaque: cores[empresa_id!] } : null,
+        marca: cores[empresa_id!]
+          ? { id: empresa_id, cor_destaque: cores[empresa_id!], logo: logos[empresa_id!] ?? null }
+          : null,
         modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? ["crm"],
       })),
   instrutores_com_pendencia: () => instrutores.slice(3).map((i) => ({ instrutor_id: i["id"] })),
@@ -1162,6 +1174,40 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     empresas.push([id, p_nome]);
     cores[id] = p_cor;
     return id;
+  },
+  /** Espelham banco/23-editar-empresa-e-conversas-do-cs.sql. */
+  editar_empresa_do_grupo: ({ p_empresa, p_nome, p_cor, p_logo }) => {
+    empresas.find(([id]) => id === p_empresa)![1] = p_nome;
+    if (p_cor) cores[p_empresa] = p_cor;
+    if (p_logo !== null) logos[p_empresa] = p_logo;
+  },
+  ativar_empresa_do_grupo: ({ p_empresa, p_ativa }) => {
+    const desativadas = tabelas["empresas"]!;
+    if (p_ativa) {
+      const [e] = desativadas.splice(
+        desativadas.findIndex((x) => x["id"] === p_empresa),
+        1,
+      );
+      empresas.push([e!["id"], e!["nome"]]);
+      return;
+    }
+    if (crms.some((c) => c["marca"] === p_empresa && c["ativa"]))
+      throw new Error("Suspenda antes os clientes ativos desta empresa em Clientes e CRMs");
+    const [e] = empresas.splice(
+      empresas.findIndex(([id]) => id === p_empresa),
+      1,
+    );
+    desativadas.push({ id: e![0], nome: e![1], tipo: "propria", ativa: false });
+  },
+  excluir_empresa_do_grupo: ({ p_empresa, p_nome }) => {
+    const i = empresas.findIndex(([id]) => id === p_empresa);
+    if (p_nome.trim().toLowerCase() !== empresas[i]![1]!.toLowerCase())
+      throw new Error("Digite o nome da empresa para confirmar");
+    if (crms.some((c) => c["marca"] === p_empresa))
+      throw new Error(
+        "Esta empresa já tem clientes, vendas ou outros registros. Desative em vez de excluir",
+      );
+    empresas.splice(i, 1);
   },
   criar_crm: ({ p }) => {
     const id = crypto.randomUUID();
@@ -1442,8 +1488,14 @@ function consulta(tabela: string) {
     if (PERFIL === "aluno") linhas = linhas.filter((l) => l["contato_id"] === ALUNO);
   }
   if (DE_SETOR[PERFIL] || PERFIL === "consultor") {
-    if (["contatos", "negocios", "pacotes", "repasses", "aulas", "conversas"].includes(tabela))
-      linhas = [];
+    if (["contatos", "negocios", "pacotes", "repasses", "aulas"].includes(tabela)) linhas = [];
+    if (tabela === "conversas")
+      linhas =
+        PERFIL === "cs"
+          ? linhas.filter((l) =>
+              compras(l["empresa_id"]).some((x) => x.contato === l["contato_id"]),
+            )
+          : [];
     if (["tarefas", "reunioes"].includes(tabela)) {
       const equipe = PERFIL === "supervisor" ? [EU, DE_SETOR["cs"], DE_SETOR["treinador"]] : [EU];
       linhas = linhas.filter((l) => equipe.includes(l["responsavel"]));

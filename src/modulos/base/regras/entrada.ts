@@ -1,8 +1,8 @@
-import type { Acesso, LinhaAcesso } from "@/lib/acesso";
+import type { Acesso } from "@/lib/acesso";
 import { VIA } from "@/lib/rotulos";
 import { MARCAS } from "@/marcas";
 
-import { porOrdemDoGrupo } from "./capa";
+import { opcoesDeTroca } from "./navegacao";
 
 /** Nomes usados nos documentos do projeto e o id que o banco usa. */
 const APELIDOS: Record<string, string> = {
@@ -48,7 +48,10 @@ export interface EmpresaDaEntrada {
   nome: string;
   modulos: string[];
   /** Só para empresa criada pela tela, que ainda não tem cores em temas.css. */
-  cor?: string;
+  cor?: string | undefined;
+  logo?: string | undefined;
+  /** Falso para a empresa de cliente. */
+  doGrupo?: boolean;
 }
 
 /** Antes de entrar, o banco não responde: aparece só o que toda empresa tem de base. */
@@ -59,15 +62,18 @@ export const paraVisitante = (): EmpresaDaEntrada[] =>
     modulos: id === VIA ? ["crm", "aulas"] : ["crm"],
   }));
 
-/** Depois de entrar: só as empresas e os módulos que o banco liberou para a pessoa. */
-export function paraQuemEntrou(acesso: Acesso, linhas: LinhaAcesso[]): EmpresaDaEntrada[] {
-  const cor = (id: string) =>
-    (linhas.find((l) => l.empresa_id === id)?.marca as { cor_destaque?: string } | null)
-      ?.cor_destaque;
-  return [...acesso.empresas]
-    .sort((a, b) => b.tipo.localeCompare(a.tipo) || porOrdemDoGrupo(a, b))
-    .map(({ id, nome, tipo, modulos }) => {
-      const c = tipo === "propria" && !MARCAS[id] ? cor(id) : undefined;
-      return { id, nome, modulos, ...(c ? { cor: c } : {}) };
-    });
+/**
+ * Depois de entrar: só as empresas do grupo liberadas para a pessoa. Cliente fica dentro da empresa que o atende,
+ * e só aparece aqui para quem não tem outro caminho até ele, como a equipe do próprio cliente.
+ */
+export function paraQuemEntrou(acesso: Acesso): EmpresaDaEntrada[] {
+  const { grupo, clientes } = opcoesDeTroca("", acesso.empresas);
+  return [...grupo, ...clientes].map(({ id, nome, tipo, modulos, cor, logo }) => ({
+    id,
+    nome,
+    modulos,
+    cor,
+    logo,
+    doGrupo: tipo === "propria",
+  }));
 }

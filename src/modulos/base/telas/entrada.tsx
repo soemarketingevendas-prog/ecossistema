@@ -23,6 +23,7 @@ import {
   paraVisitante,
   type EmpresaDaEntrada,
 } from "@/modulos/base/regras/entrada";
+import { Desativadas, EditarEmpresa } from "@/modulos/base/telas/editar-empresa";
 import { Entrar } from "@/modulos/base/telas/inicio";
 
 async function minhasEmpresas() {
@@ -98,7 +99,7 @@ function Seletor({
                 style={e.cor ? { borderTopColor: e.cor } : undefined}
                 className="flex h-24 w-full min-w-0 items-center justify-center rounded-xl border border-t-4 border-t-primary bg-card p-2 text-sm break-words hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden aria-pressed:ring-2 aria-pressed:ring-ring"
               >
-                <Logo id={e.id} nome={e.nome} tamanho="grande" />
+                <Logo id={e.id} nome={e.nome} imagem={e.logo} tamanho="grande" />
               </button>
             </li>
           ))}
@@ -228,6 +229,7 @@ function QuemEntrou({
   sair: () => Promise<void>;
 }) {
   const [nova, setNova] = useState(false);
+  const [editar, setEditar] = useState<EmpresaDaEntrada>();
   const q = useQuery({ queryKey: ["meu-acesso", email], queryFn: minhasEmpresas });
   const botaoSair = (
     <Button variant="outline" onClick={() => void sair()}>
@@ -252,13 +254,16 @@ function QuemEntrou({
   return (
     <>
       <Seletor
-        empresas={paraQuemEntrou(acesso, q.data)}
+        empresas={paraQuemEntrou(acesso)}
         inicial={inicial}
         acao={
           acesso.souSuper && (
-            <Button variant="outline" onClick={() => setNova(true)}>
-              Nova empresa do grupo
-            </Button>
+            <>
+              <Button variant="outline" onClick={() => setNova(true)}>
+                Nova empresa do grupo
+              </Button>
+              <Desativadas />
+            </>
           )
         }
       >
@@ -275,11 +280,17 @@ function QuemEntrou({
                   <Link to="/inicio">Abrir o Início</Link>
                 )}
               </Button>
+              {e?.doGrupo && acesso.souSuper && (
+                <Button variant="outline" onClick={() => setEditar(e)}>
+                  Editar empresa
+                </Button>
+              )}
               {botaoSair}
             </div>
           </>
         )}
       </Seletor>
+      {editar && <EditarEmpresa empresa={editar} fechar={() => setEditar(undefined)} />}
       {nova && (
         <NovaEmpresa existentes={acesso.empresas.map((e) => e.id)} fechar={() => setNova(false)} />
       )}

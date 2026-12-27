@@ -166,7 +166,7 @@ export function AppSidebar() {
           </Link>
         )}
         <span className="text-lg font-semibold tracking-tight text-sidebar-accent-foreground">
-          <Logo id={atual} nome={nome} tamanho="barra" />
+          <Logo id={atual} nome={nome} imagem={empresaAtual?.logo} tamanho="barra" />
         </span>
         {opcoesTroca.length > (noGrupo ? 0 : 1) && (
           <Escolha

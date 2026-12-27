@@ -24,6 +24,22 @@ export const useCobrancas = (mes: string, empresa: string | null, ligado: boolea
       chamar<Cobranca[]>("cobrancas_dos_crms", { p_mes: `${mes}-01`, p_empresa: empresa }),
   });
 
+/** Só o diretor do grupo lê: minhas_empresas() devolve apenas as ativas. */
+export const useDesativadas = () =>
+  useQuery({
+    queryKey: ["crms", "desativadas"],
+    queryFn: async () => {
+      const { data, error } = await banco
+        .from("empresas")
+        .select("id,nome")
+        .eq("tipo", "propria")
+        .eq("ativa", false)
+        .order("nome");
+      if (error) throw error;
+      return data as { id: string; nome: string }[];
+    },
+  });
+
 export const useAcessosDoCrm = (empresa: string, ligado: boolean) =>
   useQuery({
     queryKey: ["crms", "acessos", empresa],

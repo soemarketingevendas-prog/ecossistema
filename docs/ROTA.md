@@ -32,7 +32,7 @@ O perfil `super` vê as telas das empresas do grupo, menos "Minhas aulas". Sem l
 `acessos`, a pessoa entra e vê só o aviso de acesso não liberado.
 
 `gestor_comercial` abre tudo o que `comercial` abre, com os dados de todos os vendedores, e por isso
-só aparece na tabela onde vai além. Do mesmo jeito, `socio` e `financeiro` abrem tudo o que `admin` abre
+só aparece na tabela onde vai além. Do mesmo jeito, `socio` abre tudo o que `admin` abre
 nas empresas do grupo, e `supervisor` abre o que abrem os cargos dos setores dele. Na Via Direta, Clientes,
 Agenda da equipe e Tarefas aparecem para `cs`, `social_media`, `trafego`, `treinador` e a direção.
 `estrategista`, `consultor` e `gestor_crm` só usam o Início. Os nomes dos cargos na tela ficam em `src/lib/rotulos.ts`.
@@ -56,7 +56,7 @@ Agenda da equipe e Tarefas aparecem para `cs`, `social_media`, `trafego`, `trein
 | Registros             | `/registros`                  | direção e implantador; coordenador de Tecnologia só vê erros                |           |
 | **Demais empresas**   |                               |                                                                             |           |
 | Pipeline              | `/marca/<empresa>/pipeline`   | admin, comercial, suporte                                                   | crm       |
-| Inbox                 | `/marca/<empresa>/inbox`      | admin, comercial, suporte, financeiro                                       | conversas |
+| Inbox                 | `/marca/<empresa>/inbox`      | admin, comercial, suporte, financeiro; cs só lê                             | conversas |
 | Ligações              | `/marca/<empresa>/ligacoes`   | admin, comercial, suporte, financeiro                                       | conversas |
 | Contatos              | `/marca/<empresa>/contatos`   | admin, comercial, suporte, financeiro                                       | crm       |
 | Clientes              | `/marca/<empresa>/clientes`   | admin, cs                                                                   | crm       |

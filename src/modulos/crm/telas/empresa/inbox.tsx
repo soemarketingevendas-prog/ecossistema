@@ -59,7 +59,9 @@ export function Inbox({
   aberta: string | undefined;
   abrir: (id: string | undefined) => void;
 }) {
-  const { email } = useAcesso();
+  const { email, ve } = useAcesso();
+  // O CS só lê a conversa: a oportunidade é da equipe de vendas.
+  const veVenda = ve(empresa, "admin", "comercial", "suporte", "financeiro");
   const q = useConversasDa(empresa);
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");
@@ -118,25 +120,27 @@ export function Inbox({
             conversa={conversa}
             escondido={lateral}
             voltar={() => abrir(undefined)}
-            mostrarLateral={() => setLateral(!lateral)}
+            mostrarLateral={veVenda ? () => setLateral(!lateral) : undefined}
           />
-          <aside
-            aria-label="Oportunidade"
-            className={`w-full shrink-0 overflow-y-auto border-l p-4 xl:block xl:w-72 ${lateral ? "block lg:w-72" : "hidden"}`}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold">Oportunidade</h2>
-              <Button
-                variant="outline"
-                size="sm"
-                className="xl:hidden"
-                onClick={() => setLateral(false)}
-              >
-                Fechar
-              </Button>
-            </div>
-            <AoLado empresa={empresa} conversa={conversa} />
-          </aside>
+          {veVenda && (
+            <aside
+              aria-label="Oportunidade"
+              className={`w-full shrink-0 overflow-y-auto border-l p-4 xl:block xl:w-72 ${lateral ? "block lg:w-72" : "hidden"}`}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="font-semibold">Oportunidade</h2>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="xl:hidden"
+                  onClick={() => setLateral(false)}
+                >
+                  Fechar
+                </Button>
+              </div>
+              <AoLado empresa={empresa} conversa={conversa} />
+            </aside>
+          )}
         </>
       ) : (
         <div className="hidden flex-1 place-items-center bg-muted/50 text-sm text-muted-foreground lg:grid">
@@ -227,7 +231,7 @@ function Papo({
   conversa: Conversa;
   escondido: boolean;
   voltar: () => void;
-  mostrarLateral: () => void;
+  mostrarLateral: (() => void) | undefined;
 }) {
   const { email, pode } = useAcesso();
   const q = useMensagens(empresa, c.id);
@@ -350,15 +354,17 @@ function Papo({
             <Phone className="size-4" />
           </Button>
         )}
-        <Button
-          variant="outline"
-          size="icon"
-          className="xl:hidden"
-          aria-label="Ver oportunidade"
-          onClick={mostrarLateral}
-        >
-          <PanelRight className="size-4" />
-        </Button>
+        {mostrarLateral && (
+          <Button
+            variant="outline"
+            size="icon"
+            className="xl:hidden"
+            aria-label="Ver oportunidade"
+            onClick={mostrarLateral}
+          >
+            <PanelRight className="size-4" />
+          </Button>
+        )}
       </header>
       <div
         ref={caixa}
@@ -473,6 +479,7 @@ function Papo({
               : c.atendente
                 ? `Quem atende é ${c.atendente}.`
                 : "Ninguém atende esta conversa ainda."}
+            {!podeAtender && " Você só lê."}
           </span>
           {podeAtender && !c.atendente && c.situacao !== "encerrada" && (
             <Button

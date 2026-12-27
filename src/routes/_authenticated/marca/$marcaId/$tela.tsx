@@ -6,6 +6,7 @@ import { veCrms } from "@/modulos/base/regras/crms";
 import { veAcessosDa, veRegistrosDa } from "@/modulos/base/regras/navegacao";
 import { Acessos } from "@/modulos/base/telas/acessos";
 import { Crms } from "@/modulos/base/telas/crms";
+import { BotaoEditarEmpresa } from "@/modulos/base/telas/editar-empresa";
 import { Registros } from "@/modulos/base/telas/registros";
 import { telasDa } from "@/modulos/crm/regras/menu";
 import { Agenda } from "@/modulos/crm/telas/empresa/agenda";
@@ -53,7 +54,7 @@ function Tela() {
     if (!daEmpresa(marcaId, acesso)) return <SemPermissao />;
     if (tela === "crms") return <Crms />;
     return tela === "acessos" ? (
-      <Acessos key={marcaId} empresa={marcaId} />
+      <Acessos key={marcaId} empresa={marcaId} acao={<BotaoEditarEmpresa id={marcaId} />} />
     ) : (
       <Registros key={marcaId} empresa={marcaId} />
     );
