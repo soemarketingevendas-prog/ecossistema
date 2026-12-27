@@ -2,8 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { SemPermissao } from "@/components/base";
 import { useAcesso } from "@/lib/acesso";
+import { veCrms } from "@/modulos/base/regras/crms";
 import { veAcessosDa, veRegistrosDa } from "@/modulos/base/regras/navegacao";
 import { Acessos } from "@/modulos/base/telas/acessos";
+import { Crms } from "@/modulos/base/telas/crms";
 import { Registros } from "@/modulos/base/telas/registros";
 import { telasDa } from "@/modulos/crm/regras/menu";
 import { Agenda } from "@/modulos/crm/telas/empresa/agenda";
@@ -35,10 +37,11 @@ const TELAS: Record<string, (p: { empresa: string }) => React.ReactNode> = {
   inbox: InboxNaRota,
 };
 
-/** Acessos e Registros da empresa não dependem do módulo de CRM: cada um tem a própria regra. */
+/** Acessos, Registros e o painel de CRMs não dependem do módulo de CRM: cada um tem a própria regra. */
 const DA_EMPRESA: Record<string, typeof veAcessosDa> = {
   acessos: veAcessosDa,
   registros: veRegistrosDa,
+  crms: veCrms,
 };
 
 function Tela() {
@@ -48,6 +51,7 @@ function Tela() {
   const daEmpresa = Object.hasOwn(DA_EMPRESA, tela) ? DA_EMPRESA[tela] : undefined;
   if (daEmpresa) {
     if (!daEmpresa(marcaId, acesso)) return <SemPermissao />;
+    if (tela === "crms") return <Crms />;
     return tela === "acessos" ? (
       <Acessos key={marcaId} empresa={marcaId} />
     ) : (

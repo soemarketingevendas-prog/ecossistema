@@ -34,6 +34,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Entrada do cliente (onboarding) | Falta | É o próximo desenho. Dele dependem "Clientes em entrada" e "Treinamentos em andamento" na página inicial |
 | Pipeline com motivo de perda | Pronto | |
 | Funil completo em cada empresa (0.12.0) | Parcial | No site de teste desde 27/12/2026. Falta o Neto validar, comparar o visual com a SOE Sales e dar o sim para a produção |
+| Clientes e CRMs na SOE Sales (0.13.0) | Parcial | Feito no ramo `clientes-crm`, com o banco ensaiado só no computador. Falta o sim do Neto para aplicar o `20` e o `21` no banco de teste e publicar, os limites de cada plano, e a conta no Asaas para cobrar sozinho |
 | Página inicial com números por cargo | Parcial | No banco de teste desde 25/12/2026 (`banco/10` e `11`), com a conferência passando. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas; as 16 etapas, da ficha de implantação |
 | Alerta de lead parado | Parcial | O número está na página inicial (5 dias); o cartão do pipeline mostra o tempo na etapa; falta o destaque de parado |
 | Contatos, etiquetas, tarefas e relatórios | Pronto | Só a SOE Sales está ligada |

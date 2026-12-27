@@ -18,11 +18,12 @@ export function empresaDoCaminho(path: string): string {
 const propria = (empresa: string, a: Acesso) =>
   a.empresas.some((e) => e.id === empresa && e.tipo === "propria");
 
-/** Empresas de cliente final têm administrador próprio: Acessos e Registros são só das do grupo. */
-export const veAcessosDa = (empresa: string, a: Acesso) => propria(empresa, a) && a.dirige(empresa);
+/** No cliente final, só o administrador dele dirige: a equipe do grupo usa o painel Clientes e CRMs. */
+export const veAcessosDa = (empresa: string, a: Acesso) => a.dirige(empresa);
 export const veRegistrosDa = (empresa: string, a: Acesso) =>
   propria(empresa, a) && a.ve(empresa, "admin", "gestor_crm");
-export const veAcessosDoGrupo = (a: Acesso) => a.empresas.some((e) => veAcessosDa(e.id, a));
+export const veAcessosDoGrupo = (a: Acesso) =>
+  a.empresas.some((e) => e.tipo === "propria" && a.dirige(e.id));
 export const veRegistrosDoGrupo = (a: Acesso) => a.empresas.some((e) => veRegistrosDa(e.id, a));
 
 /** O seletor: empresas do grupo sempre; clientes só de dentro da empresa dona deles. */

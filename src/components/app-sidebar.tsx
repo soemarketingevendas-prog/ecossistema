@@ -29,6 +29,7 @@ import {
   veRegistrosDa,
   veRegistrosDoGrupo,
 } from "@/modulos/base/regras/navegacao";
+import { veCrms } from "@/modulos/base/regras/crms";
 import { telasDa, telasDaVia } from "@/modulos/crm/regras/menu";
 
 export { GRUPO, empresaDoCaminho };
@@ -224,6 +225,23 @@ export function AppSidebar() {
                   path={path}
                   aoClicar={() => setOpenMobile(false)}
                 />
+                {veCrms(atual, acesso) && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={path === `/marca/${atual}/crms`}
+                      className={ITEM}
+                    >
+                      <Link
+                        to="/marca/$marcaId/$tela"
+                        params={{ marcaId: atual, tela: "crms" }}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        Clientes e CRMs
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
                 {veAcessosDa(atual, acesso) && (
                   <SidebarMenuItem>
                     <SidebarMenuButton

@@ -1,0 +1,334 @@
+import { Link } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+
+import { Campo, Carregando, Escolha, Falha } from "@/components/base";
+import { Confirmar, Janela } from "@/components/janela";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAcesso, type Perfil } from "@/lib/acesso";
+import { dataSP } from "@/lib/formato";
+import { ROTULO_PERFIL, rotulo } from "@/lib/rotulos";
+import { useAcessosDoCrm, useCobrancas, useGravarCrm } from "@/modulos/base/dados/crms";
+import {
+  CARGOS_DE_CLIENTE,
+  gereCrms,
+  mexeValores,
+  valorCerto,
+  veValores,
+  type Crm,
+  type PainelCrms,
+} from "@/modulos/base/regras/crms";
+import { lerReais } from "@/modulos/crm/regras/oportunidade";
+
+import { CamposLicenca, corpoDa, formDo, licencaPronta } from "./campos-licenca";
+import { ListaDeCobrancas } from "./cobrancas";
+import { ListaDeModulos } from "./modulos";
+
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-2 border-t pt-4">
+      <h3 className="font-semibold">{titulo}</h3>
+      {children}
+    </section>
+  );
+}
+
+export function Ficha({
+  crm,
+  painel,
+  fechar,
+}: {
+  crm: Crm;
+  painel: PainelCrms;
+  fechar: () => void;
+}) {
+  const acesso = useAcesso();
+  const gere = gereCrms(acesso);
+  const gravar = useGravarCrm();
+  const [suspender, setSuspender] = useState(false);
+  const [desligar, setDesligar] = useState<string | null>(null);
+  const cliente = crm.tipo === "cliente";
+  const mudarModulo = (id: string, ligar: boolean) =>
+    gravar(
+      "ligar_modulo_crm",
+      { p_empresa: crm.id, p_modulo: id, p_ativo: ligar },
+      ligar ? "Módulo ligado." : "Módulo desligado.",
+    );
+  if (suspender)
+    return (
+      <Confirmar
+        titulo={`Suspender ${crm.nome}`}
+        descricao="Ninguém do cliente entra até você reativar. Nada é apagado, e as mensalidades param de ser geradas."
+        botao="Suspender"
+        fechar={() => setSuspender(false)}
+        aoConfirmar={() =>
+          gravar("suspender_crm", { p_empresa: crm.id, p_suspender: true }, "CRM suspenso.")
+        }
+      />
+    );
+  if (desligar)
+    return (
+      <Confirmar
+        titulo={`Desligar ${painel.modulos.find((m) => m.id === desligar)?.nome} em ${crm.nome}`}
+        descricao="As telas do módulo somem para toda a equipe dessa empresa. Os dados ficam guardados e voltam quando você ligar de novo."
+        botao="Desligar módulo"
+        fechar={() => setDesligar(null)}
+        aoConfirmar={() => mudarModulo(desligar, false)}
+      />
+    );
+  return (
+    <Janela
+      larga
+      titulo={crm.nome}
+      descricao={cliente ? `Cliente da ${crm.marca_nome}` : "Empresa do grupo"}
+      fechar={fechar}
+    >
+      <div className="grid gap-5">
+        {cliente && gere && <Contrato crm={crm} painel={painel} />}
+        <Secao titulo="Módulos">
+          <ListaDeModulos
+            modulos={painel.modulos}
+            ligados={crm.modulos}
+            marca={cliente ? "" : crm.marca}
+            disabled={!gere}
+            mudar={(id, v) => (v ? void mudarModulo(id, true) : setDesligar(id))}
+          />
+        </Secao>
+        {cliente ? (
+          gere && <Usuarios crm={crm} />
+        ) : (
+          <Secao titulo="Usuários">
+            <p className="text-sm text-muted-foreground">
+              A equipe do grupo é cadastrada em{" "}
+              <Link
+                to="/marca/$marcaId/$tela"
+                params={{ marcaId: crm.id, tela: "acessos" }}
+                className="underline"
+              >
+                Acessos de {crm.nome}
+              </Link>
+              , pela direção.
+            </p>
+          </Secao>
+        )}
+        {cliente && veValores(acesso) && (
+          <CobrancasDoCliente crm={crm} editar={mexeValores(acesso)} />
+        )}
+        {cliente && gere && (
+          <Secao titulo="Entrada do cliente">
+            {crm.ativa ? (
+              <Button
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => setSuspender(true)}
+              >
+                Suspender CRM
+              </Button>
+            ) : (
+              <Button
+                className="justify-self-start"
+                onClick={() =>
+                  void gravar(
+                    "suspender_crm",
+                    { p_empresa: crm.id, p_suspender: false },
+                    "CRM reativado.",
+                  )
+                }
+              >
+                Reativar CRM
+              </Button>
+            )}
+          </Secao>
+        )}
+      </div>
+    </Janela>
+  );
+}
+
+function Contrato({ crm, painel }: { crm: Crm; painel: PainelCrms }) {
+  const valores = mexeValores(useAcesso());
+  const gravar = useGravarCrm();
+  const [form, setForm] = useState(() => formDo(crm));
+  const [enviando, setEnviando] = useState(false);
+  async function salvar(e: FormEvent) {
+    e.preventDefault();
+    setEnviando(true);
+    await gravar(
+      "salvar_licenca",
+      { p_empresa: crm.id, p: corpoDa(form, valores) },
+      "Contrato salvo. Cobranças já geradas não mudam.",
+    );
+    setEnviando(false);
+  }
+  return (
+    <form onSubmit={salvar} className="grid gap-3">
+      <CamposLicenca
+        novo={!crm.licenca}
+        form={form}
+        mudar={setForm}
+        planos={painel.planos}
+        valores={valores}
+      />
+      <Button
+        type="submit"
+        className="justify-self-end"
+        disabled={enviando || !licencaPronta(form, valores)}
+      >
+        Salvar contrato
+      </Button>
+    </form>
+  );
+}
+
+function Usuarios({ crm }: { crm: Crm }) {
+  const q = useAcessosDoCrm(crm.id, true);
+  const gravar = useGravarCrm();
+  const [email, setEmail] = useState("");
+  const [cargo, setCargo] = useState("");
+  const mudar = (e: string, perfil: string, ativo: boolean, aviso: string) =>
+    gravar(
+      "mudar_acesso_crm",
+      { p_empresa: crm.id, p_email: e, p_perfil: perfil, p_ativo: ativo },
+      aviso,
+    );
+  const nome = (p: Perfil) =>
+    p === "admin" ? "Administrador do cliente" : rotulo(ROTULO_PERFIL, p);
+  async function incluir(e: FormEvent) {
+    e.preventDefault();
+    if (!(await mudar(email, cargo, true, "Usuário liberado."))) return;
+    setEmail("");
+    setCargo("");
+  }
+  return (
+    <Secao titulo="Usuários">
+      <p className="text-sm text-muted-foreground">
+        A pessoa cria a própria senha na tela de entrada, com este e-mail.
+      </p>
+      {q.isPending ? (
+        <Carregando />
+      ) : q.isError ? (
+        <Falha erro={q.error} />
+      ) : (
+        <ul className="divide-y rounded-lg border">
+          {q.data.map((a) => (
+            <li
+              key={`${a.email}-${a.perfil}`}
+              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+            >
+              <span className="min-w-0 break-words">
+                {a.email}
+                <span className="block text-xs text-muted-foreground">
+                  {nome(a.perfil)}
+                  {a.ativo ? "" : ", desativado"}
+                </span>
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={`${a.ativo ? "Desativar" : "Reativar"} ${a.email}, ${nome(a.perfil)}`}
+                onClick={() =>
+                  void mudar(
+                    a.email,
+                    a.perfil,
+                    !a.ativo,
+                    a.ativo ? "Usuário desativado." : "Usuário reativado.",
+                  )
+                }
+              >
+                {a.ativo ? "Desativar" : "Reativar"}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={incluir} className="flex flex-wrap items-end gap-2">
+        <Campo rotulo="E-mail do usuário" className="min-w-48 flex-1">
+          <Input
+            aria-label="E-mail do usuário"
+            type="email"
+            maxLength={255}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </Campo>
+        <Campo rotulo="Cargo" className="min-w-48">
+          <Escolha
+            rotulo="Cargo do usuário"
+            value={cargo}
+            onChange={setCargo}
+            opcoes={CARGOS_DE_CLIENTE.map((p) => ({ v: p, l: nome(p) }))}
+          />
+        </Campo>
+        <Button type="submit" disabled={!email.trim() || !cargo}>
+          Liberar
+        </Button>
+      </form>
+    </Secao>
+  );
+}
+
+function CobrancasDoCliente({ crm, editar }: { crm: Crm; editar: boolean }) {
+  const q = useCobrancas(dataSP(new Date()).slice(0, 7), crm.id, true);
+  const gravar = useGravarCrm();
+  const [descricao, setDescricao] = useState("");
+  const [valor, setValor] = useState("");
+  const [vence, setVence] = useState("");
+  async function cobrar(e: FormEvent) {
+    e.preventDefault();
+    const ok = await gravar(
+      "cobrar_avulso",
+      { p_empresa: crm.id, p_descricao: descricao, p_valor: lerReais(valor), p_vence: vence },
+      "Cobrança criada.",
+    );
+    if (!ok) return;
+    setDescricao("");
+    setValor("");
+    setVence("");
+  }
+  return (
+    <Secao titulo="Cobranças">
+      {q.isPending ? (
+        <Carregando />
+      ) : q.isError ? (
+        <Falha erro={q.error} />
+      ) : (
+        <ListaDeCobrancas cobrancas={q.data} editar={editar} />
+      )}
+      {editar && (
+        <form onSubmit={cobrar} className="flex flex-wrap items-end gap-2">
+          <Campo rotulo="Cobrança avulsa" className="min-w-40 flex-1">
+            <Input
+              aria-label="Cobrança avulsa"
+              placeholder="Ex.: Treinamento extra"
+              maxLength={120}
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+            />
+          </Campo>
+          <Campo rotulo="Valor (R$)" className="w-28">
+            <Input
+              aria-label="Valor (R$)"
+              inputMode="decimal"
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+            />
+          </Campo>
+          <Campo rotulo="Vencimento">
+            <Input
+              aria-label="Vencimento"
+              type="date"
+              value={vence}
+              onChange={(e) => setVence(e.target.value)}
+            />
+          </Campo>
+          <Button
+            type="submit"
+            disabled={!descricao.trim() || !valorCerto(valor) || lerReais(valor) === 0 || !vence}
+          >
+            Cobrar
+          </Button>
+        </form>
+      )}
+    </Secao>
+  );
+}

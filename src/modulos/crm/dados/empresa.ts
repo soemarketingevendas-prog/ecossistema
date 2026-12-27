@@ -299,6 +299,11 @@ export async function comNomes<
   }));
 }
 
+export const useSetoresDa = (e: string) =>
+  useLista<{ id: string; nome: string }>(e, "setores", () =>
+    da("setores", "id,nome", e).eq("ativo", true).order("nome"),
+  );
+
 export const useEtiquetasDa = (e: string) =>
   useLista<Etiqueta>(e, "etiquetas", () =>
     da("etiquetas", "id,nome,grupo,cor", e).order("grupo").order("nome"),

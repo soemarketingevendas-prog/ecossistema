@@ -23,6 +23,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `17-hierarquia-e-departamentos.sql` | Cargos criados, departamentos liberados por pessoa ("só ver" ou "ver e mexer"), Implantador total no grupo e Financeiro sem poder de direção |
 | `18-hierarquia-ficticia.sql` | Pessoas e cargos inventados para o `17`. Nunca rodar em banco real |
 | `19-registros.sql` | Tabela de erros das telas e quem lê os Registros. Precisa do `17` |
+| `20-clientes-e-licencas.sql` | Planos, licenças, cobranças e o padrão que o cliente novo recebe. Precisa do `19`. Vale para teste e produção |
+| `21-licencas-ficticias.sql` | Contrato e cobranças inventados para um cliente do `11`. Nunca rodar em banco real |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
@@ -41,7 +43,7 @@ e para a `producao`. Sem ela, a montagem usa a demonstração.
 ## Banco de produção
 
 Projeto `rota-producao` (São Paulo), usado só pela branch `producao`. Recebeu os arquivos 01, 02, 03, 05, 06,
-07, 08, 10, 12, 13, 15, 16, 17 e 19 em 26/12/2026. Os fictícios (04, 09, 11, 14 e 18) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
+07, 08, 10, 12, 13, 15, 16, 17 e 19 em 26/12/2026. Os fictícios (04, 09, 11, 14, 18 e 21) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
 primeiro no banco de teste e depois aqui, antes de publicar a tela que precisa dele.
 
 `node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.

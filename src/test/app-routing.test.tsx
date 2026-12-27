@@ -233,7 +233,7 @@ describe("Menu lateral", () => {
     expect(doDiretor.slice(-2)).toEqual(["Acessos", "Registros"]);
   });
 
-  it("diretor de empresa cliente não vê Acessos nem Registros", async () => {
+  it("diretor de empresa cliente cadastra a equipe em Acessos, sem Registros nem painel de CRMs", async () => {
     await abrirMenu("/marca/clinica/pipeline", [
       linha("clinica", "Clínica", "admin", ["crm", "conversas"], "cliente"),
     ]);
@@ -241,7 +241,8 @@ describe("Menu lateral", () => {
     const itens = itensMenu().map((i) => i.rotulo);
     expect(itens).toContain("Pipeline");
     expect(itens).toContain("Conexões");
-    expect(itens).not.toContain("Acessos");
+    expect(itens).toContain("Acessos");
+    expect(itens).not.toContain("Clientes e CRMs");
     expect(itens).not.toContain("Registros");
   });
 

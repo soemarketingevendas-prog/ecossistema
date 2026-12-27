@@ -715,6 +715,7 @@ const tabelas: Record<string, Linha[]> = {
     clienteNovo("cl1", "Auto Escola Exemplo", true),
     clienteNovo("cl2", "CFC Modelo", false),
   ],
+  setores: [],
   cargos: [],
   auditoria: [],
   erros: [],
@@ -843,6 +844,117 @@ const empresas = [
   ["elevauto", "ElevAuto"],
   ["elevare", "Elevare"],
 ];
+
+// ---- Clientes e CRMs ----
+const MODULOS: Linha[] = [
+  ["crm", "CRM", "Contatos, negócios, funis e tarefas", true],
+  ["conversas", "Conversas", "WhatsApp e outros canais, com setores e transferência", true],
+  ["agenda", "Agenda", "Profissionais, serviços e horários", false],
+  ["followup", "Follow-up", "Mensagens automáticas de acompanhamento", false],
+  ["anuncios", "Anúncios", "Resultado das contas de anúncio", false],
+  ["aulas", "Aulas", "Instrutores, pacotes, aulas e repasse da Via Direta", true],
+].map(([id, nome, descricao, pronto]) => ({ id, nome, descricao, pronto }));
+const planos: Linha[] = (
+  [
+    ["Basic", 397],
+    ["Business", 497],
+    ["Scale", 697],
+  ] as const
+).map(([nome, mensalidade], n) => ({
+  id: `pl${n}`,
+  nome,
+  mensalidade,
+  setup: 497,
+  max_usuarios: null,
+  max_canais: null,
+  modulos: ["crm", "conversas"],
+  ativo: true,
+}));
+const semValores = (l: Linha | null) => {
+  if (!l) return null;
+  const { mensalidade, adicionais, setup, ...resto } = l;
+  return resto;
+};
+const crmNovo = (
+  id: string,
+  nome: string,
+  marca: string,
+  modulos: string[],
+  admins: string[],
+  licenca: Linha | null,
+): Linha => ({
+  id,
+  nome,
+  tipo: id === marca ? "propria" : "cliente",
+  ativa: true,
+  marca,
+  marca_nome: empresas.find(([m]) => m === marca)?.[1],
+  modulos,
+  canais: 0,
+  acessos: admins.map((email) => ({ email, perfil: "admin", ativo: true })),
+  licenca,
+});
+const crms: Linha[] = [
+  ...empresas.map(([id, nome]) =>
+    crmNovo(id!, nome!, id!, id === V ? ["crm", "aulas"] : ["crm"], [], null),
+  ),
+  crmNovo("cl1", "Auto Escola Exemplo", "soe", ["crm", "conversas"], ["diretor@exemplo.com"], {
+    plano_id: "pl1",
+    mensalidade: 497,
+    adicionais: 0,
+    setup: 497,
+    usuarios_extra: 0,
+    canais_extra: 0,
+    primeiro_vencimento: dataSo(-40),
+    teste_ate: null,
+    contato: "Pessoa Fictícia",
+    documento: null,
+    telefone: null,
+    email: null,
+  }),
+  crmNovo("cl2", "CFC Modelo", "soe", ["crm"], ["dona@exemplo.com"], null),
+];
+const cobrancas: Linha[] = [];
+const cobrar = (empresa_id: string, descricao: string, valor: number, vence_em: string) =>
+  void cobrancas.push({
+    id: crypto.randomUUID(),
+    empresa_id,
+    descricao,
+    valor,
+    vence_em,
+    paga_em: null,
+    forma: null,
+    cancelada_em: null,
+    motivo: null,
+  });
+cobrar("cl1", "Implantação", 497, dataSo(-40));
+Object.assign(cobrancas[0]!, { paga_em: dataSo(-40), forma: "pix" });
+cobrar("cl1", "Mensalidade anterior", 497, dataSo(-40));
+for (const [id] of empresas) {
+  const empresa_id = `pd-${id}`;
+  const funil = `fn-${empresa_id}`;
+  tabelas["funis"]!.push({
+    id: funil,
+    nome: "Venda",
+    empresa_id,
+    modelo: "venda",
+    ativo: true,
+    ordem: 1,
+  });
+  tabelas["funil_etapas"]!.push(
+    ...etapas
+      .filter((e) => e["funil_id"] === "sv")
+      .map((e) => ({ ...e, id: `${empresa_id}-${e["id"]}`, funil_id: funil })),
+  );
+  for (const nome of ["Comercial", "Financeiro", "Implantação"])
+    tabelas["setores"]!.push({ id: crypto.randomUUID(), empresa_id, nome, ativo: true });
+  for (const [nome, cor] of [
+    ["Quente", "#B3261E"],
+    ["Morno", "#9A5B00"],
+    ["Frio", "#2F6FDE"],
+  ])
+    etiquetas.push({ id: crypto.randomUUID(), empresa_id, nome, cor, grupo: "Temperatura" });
+}
 const compras = (empresa: string): { contato: string; id: string; valor: number; em: string }[] =>
   empresa === V
     ? pacotes
@@ -1024,6 +1136,107 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         proximo_livre: iso(n + 2, 9),
         veiculos: veiculos.filter((v) => v["instrutor_id"] === i["id"]),
       })),
+  painel_crms: () => ({
+    crms: crms.map((c) => ({
+      ...c,
+      usuarios: new Set(c["acessos"].filter((a: Linha) => a["ativo"]).map((a: Linha) => a["email"]))
+        .size,
+      atrasado: cobrancas.some(
+        (k) =>
+          k["empresa_id"] === c["id"] &&
+          !k["paga_em"] &&
+          !k["cancelada_em"] &&
+          k["vence_em"] < dataSo(0),
+      ),
+      licenca: PERFIL === "gestor_crm" ? semValores(c["licenca"]) : c["licenca"],
+    })),
+    planos: PERFIL === "gestor_crm" ? planos.map(semValores) : planos,
+    padroes: empresas.map(([id, nome]) => ({ id: `pd-${id}`, marca: id, marca_nome: nome })),
+    modulos: MODULOS,
+  }),
+  criar_crm: ({ p }) => {
+    const id = crypto.randomUUID();
+    const plano = planos.find((x) => x["id"] === p["plano"])!;
+    const setup = p["setup"] ?? plano["setup"];
+    crms.push(
+      crmNovo(id, p["nome"], p["marca"], p["modulos"], [p["admin"]], {
+        ...p,
+        plano_id: p["plano"],
+        mensalidade: p["mensalidade"] ?? plano["mensalidade"],
+        adicionais: p["adicionais"] ?? 0,
+        setup,
+      }),
+    );
+    if (setup > 0) cobrar(id, "Implantação", setup, p["primeiro_vencimento"]);
+    return id;
+  },
+  salvar_licenca: ({ p_empresa, p }) => {
+    const c = crms.find((x) => x["id"] === p_empresa)!;
+    c["nome"] = p["nome"];
+    c["licenca"] = { ...c["licenca"], ...p, plano_id: p["plano"] };
+  },
+  ligar_modulo_crm: ({ p_empresa, p_modulo, p_ativo }) => {
+    const c = crms.find((x) => x["id"] === p_empresa)!;
+    c["modulos"] = c["modulos"]
+      .filter((m: string) => m !== p_modulo)
+      .concat(p_ativo ? p_modulo : []);
+  },
+  suspender_crm: ({ p_empresa, p_suspender }) => {
+    crms.find((x) => x["id"] === p_empresa)!["ativa"] = !p_suspender;
+  },
+  acessos_do_crm: ({ p_empresa }) =>
+    structuredClone(crms.find((x) => x["id"] === p_empresa)!["acessos"]),
+  mudar_acesso_crm: ({ p_empresa, p_email, p_perfil, p_ativo }) => {
+    const l = crms.find((x) => x["id"] === p_empresa)!["acessos"];
+    const velho = l.find((a: Linha) => a["email"] === p_email && a["perfil"] === p_perfil);
+    if (velho) velho["ativo"] = p_ativo;
+    else l.push({ email: p_email, perfil: p_perfil, ativo: true });
+  },
+  salvar_plano: ({ p }) => {
+    const velho = planos.find((x) => x["id"] === p["id"]);
+    if (velho) Object.assign(velho, p);
+    else planos.push({ ...p, id: crypto.randomUUID() });
+  },
+  cobrancas_dos_crms: ({ p_mes, p_empresa }) => {
+    const mes = String(p_mes).slice(0, 7);
+    const aberta = (c: Linha) => !c["paga_em"] && !c["cancelada_em"];
+    return structuredClone(
+      cobrancas
+        .filter((c) =>
+          p_empresa
+            ? c["empresa_id"] === p_empresa
+            : (aberta(c) && c["vence_em"].slice(0, 7) <= mes) ||
+              c["vence_em"].startsWith(mes) ||
+              c["paga_em"]?.startsWith(mes),
+        )
+        .sort((a, b) => (a["vence_em"] < b["vence_em"] ? 1 : -1)),
+    );
+  },
+  gerar_mensalidades: ({ p_mes }) => {
+    const mes = String(p_mes).slice(0, 7);
+    for (const c of crms) {
+      const l = c["licenca"];
+      const nome = `Mensalidade ${mes.slice(5)}/${mes.slice(0, 4)}`;
+      const ja = cobrancas.some((k) => k["empresa_id"] === c["id"] && k["descricao"] === nome);
+      if (!l || !c["ativa"] || ja || mes < l["primeiro_vencimento"].slice(0, 7)) continue;
+      const ultimo = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0).getDate();
+      const dia = Math.min(ultimo, Number(l["primeiro_vencimento"].slice(8)));
+      cobrar(
+        c["id"],
+        nome,
+        l["mensalidade"] + l["adicionais"],
+        `${mes}-${String(dia).padStart(2, "0")}`,
+      );
+    }
+  },
+  cobrar_avulso: (p) => cobrar(p["p_empresa"], p["p_descricao"], p["p_valor"], p["p_vence"]),
+  mudar_cobranca: (p) => {
+    const c = cobrancas.find((x) => x["id"] === p["p_id"])!;
+    if (p["p_acao"] === "pagar") Object.assign(c, { paga_em: p["p_data"], forma: p["p_forma"] });
+    else if (p["p_acao"] === "cancelar")
+      Object.assign(c, { cancelada_em: new Date().toISOString(), motivo: p["p_motivo"] });
+    else Object.assign(c, { paga_em: null, forma: null, cancelada_em: null, motivo: null });
+  },
   criar_funil: (p) => {
     const id = crypto.randomUUID();
     const modelo = { venda: "sv", prospeccao: "sp" }[p["p_modelo"] as string] ?? "f1";
@@ -1195,6 +1408,7 @@ function consulta(tabela: string) {
     "funil_etapas",
     "contatos",
     "etiquetas",
+    "setores",
     "contato_etiquetas",
     "tarefas",
     "reunioes",
@@ -1290,6 +1504,7 @@ function consulta(tabela: string) {
       if (nova["contato_id"])
         nova["contato"] = contatos.find((c) => c["id"] === nova["contato_id"]);
       if (tabela === "canais") nova["situacao"] = "desligado";
+      if (tabela === "setores") nova["ativo"] = true;
       T.push(nova);
       linhas = [nova];
       if (tabela === "negocio_historico")

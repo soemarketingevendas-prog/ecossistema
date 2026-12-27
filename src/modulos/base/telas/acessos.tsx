@@ -37,6 +37,7 @@ import { ROTULO_PERFIL, ROTULO_SETOR, VIA, rotulo } from "@/lib/rotulos";
 import { liberarDepartamentos, useCargos, type Cargo } from "@/modulos/base/dados/cargos";
 
 import { destinosDoAcesso, linhasDaEmpresa } from "@/modulos/base/regras/acessos";
+import { CARGOS_DE_CLIENTE } from "@/modulos/base/regras/crms";
 import { veAcessosDa, veAcessosDoGrupo } from "@/modulos/base/regras/navegacao";
 
 import { SecaoCargos } from "./cargos";
@@ -106,10 +107,11 @@ function Tela({ fixa }: { fixa: string | undefined }) {
     },
   });
 
-  // Aqui só as empresas do grupo. As de cliente final têm administrador próprio.
+  // No grupo, só as empresas dele. A de cliente final abre na tela dela, para o administrador dela.
   const minhas = empresas.filter(
-    (e) => e.tipo === "propria" && dirige(e.id) && (!fixa || e.id === fixa),
+    (e) => dirige(e.id) && (fixa ? e.id === fixa : e.tipo === "propria"),
   );
+  const deCliente = minhas.some((e) => e.tipo === "cliente");
   const lista = fixa ? linhasDaEmpresa(q.data?.acessos ?? [], fixa) : (q.data?.acessos ?? []);
   const empresaUnica = minhas.length === 1 ? (minhas[0]?.id ?? "") : "";
   const empresasIniciais = empresaUnica ? [empresaUnica] : [];
@@ -139,7 +141,7 @@ function Tela({ fixa }: { fixa: string | undefined }) {
   const consultor = perfil === "consultor";
   const opcoesSetorNovo = SETORES_DE[perfil as Perfil];
   const precisaSetor = perfil === "supervisor";
-  const podeDepartamentos = perfil !== "" && aceitaDepartamentos(perfil);
+  const podeDepartamentos = !deCliente && perfil !== "" && aceitaDepartamentos(perfil);
   const qtdDeptos = Object.keys(departamentos).length;
   const cargosLista = cargosQ.data ?? [];
   const cargosAtivos = cargosLista.filter((c) => c.ativo);
@@ -151,7 +153,7 @@ function Tela({ fixa }: { fixa: string | undefined }) {
       : minhas.some((m) => podeLiberar(acesso, m.id, p, ""));
   const opcoesCargo = GRUPOS_DE_CARGO.flatMap((g) =>
     g.perfis.flatMap((p) => {
-      if (!podeCargo(p)) return [];
+      if (!podeCargo(p) || (deCliente && !CARGOS_DE_CLIENTE.includes(p))) return [];
       if (p === "personalizado") {
         return cargosAtivos.map((c) => ({
           v: `${PREFIXO_CARGO}${c.id}`,

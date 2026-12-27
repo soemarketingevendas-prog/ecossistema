@@ -59,6 +59,21 @@ Vale para toda empresa com o módulo de CRM; a Via Direta continua com o funil d
   Quem soma é a tela, ao incluir ou tirar produto.
 - Card ganho não troca de funil: abre outra oportunidade, para a venda não sair dos indicadores.
 
+## Clientes e CRMs (0.13.0)
+
+Painel da SOE Sales em `/marca/soe-sales/crms`. Precisa do `banco/20-clientes-e-licencas.sql`.
+
+- **Quem usa:** diretor do grupo, implantador e direção da SOE Sales criam e mudam CRMs. Valores só para a
+  direção e o Financeiro da SOE Sales. As tabelas `planos`, `licencas` e `cobrancas` não abrem direto: tudo
+  passa pelas funções do `20`, que tiram os valores da resposta do implantador.
+- **Padrão:** uma empresa do tipo `padrao` por marca, sem pessoas. `copiar_padrao` leva funis, checklist,
+  produtos, campos, etiquetas e departamentos ativos para o cliente novo. Módulo novo que tiver configuração
+  (fluxo, agente de IA) entra nessa função.
+- **Limite do plano:** conferido por gatilho em `acessos` e `canais`. Vazio é sem limite.
+- **Suspender:** muda `empresas.ativa`. As regras de leitura já recusam empresa inativa.
+- **Mensalidade:** gerada por botão, uma por mês e cliente. A cancelada conta: não volta.
+- **Marca nova** precisa de um padrão: `insert into empresas(marca_id,nome,tipo) values (..., 'padrao')` e um funil.
+
 ## Página inicial (0.8.0)
 
 Toda a equipe do grupo entra em **Início**. Os números aparecem por departamento, conforme o cargo, e
@@ -174,6 +189,12 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.13.0 (27/12/2026)
+
+- Painel Clientes e CRMs na SOE Sales: lista, novo CRM interno ou externo, padrão por empresa, planos,
+  cobranças marcadas à mão, usuários do cliente, suspensão e números.
+- O administrador de um cliente cadastra a própria equipe em Acessos, dentro do limite do plano.
 
 ## 0.12.0 (27/12/2026)
 

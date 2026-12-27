@@ -63,3 +63,4 @@ Agenda da equipe e Tarefas aparecem para `cs`, `social_media`, `trafego`, `trein
 | Tarefas               | `/marca/<empresa>/tarefas`    | admin, comercial, suporte, financeiro, cs, social_media, trafego, treinador | crm       |
 | Relatórios            | `/marca/<empresa>/relatorios` | admin, gestor_comercial                                                     | crm       |
 | Conexões              | `/marca/<empresa>/conexoes`   | admin                                                                       | conversas |
+| Clientes e CRMs       | `/marca/soe-sales/crms`       | direção da SOE Sales, implantador e financeiro da SOE Sales                 |           |
