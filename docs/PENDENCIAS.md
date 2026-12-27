@@ -38,7 +38,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Editar e excluir empresa, e conversas para o Sucesso do cliente (0.15.0) | Parcial | No site de teste desde 27/12/2026, com o `23` no banco de teste. Falta o Neto validar e dar o sim para a produção |
 | Entrada só com a ROTA e quem libera acessos (0.16.0) | Parcial | Com "Ver como" no site de teste (`24` e `25`). Falta o Neto validar e dar o sim para a produção, que recebe só o `24` |
 | Quem enxerga a ROTA, link por empresa e cores no CRM do cliente (0.17.0) | Parcial | No site de teste, com o `26` e o `27`. Falta o Neto e a direção validarem, escolher o portal e os domínios da produção, que recebe só o `26` |
-| Modelo próprio do CRM, em dez fases | Falta | Especificação e situação por fase em `docs/superpowers/specs/2026-12-27-modelo-proprio-design.md`. Ordem aprovada em 27/12/2026. Próxima entrega: formulário que vira card |
+| Modelo próprio do CRM, em dez fases | Falta | Especificação e situação por fase em `docs/superpowers/specs/2026-12-27-modelo-proprio-design.md`. Ordem aprovada em 27/12/2026. Desenho do formulário que vira card pronto (`docs/superpowers/specs/2026-12-27-formulario-que-vira-card-design.md`); falta o Neto aprovar |
 | Venda com responsáveis e painel de atividades (0.18.0) | Parcial | No site de teste, com o `28` e o `29`. Falta o Neto validar, cadastrar na produção o que cada empresa vende e quem cuida, e dar o sim: a produção recebe só o `28` |
 | Gestor de tráfego: clientes ativos e botão para a BM | Falta | Desenho aprovado em 27/12/2026: terceira entrega |
 | Entrada por empresa (0.14.0) | Parcial | No site de teste desde 27/12/2026, com o `22` no banco de teste e a chave ligada só lá. Falta o Neto validar e dar o sim para a produção |
