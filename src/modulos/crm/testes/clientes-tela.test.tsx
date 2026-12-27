@@ -111,6 +111,7 @@ describe("tarefas dos cargos de setor", () => {
     responsavel: "carol@exemplo.com",
     feita_em: null,
     contato_id: null,
+    negocio_id: null,
     contato: null,
   };
   it("mostra de quem é a tarefa quando não é da própria pessoa", () => {

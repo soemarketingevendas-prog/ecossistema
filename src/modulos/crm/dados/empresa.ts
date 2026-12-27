@@ -18,7 +18,28 @@ export interface Etapa extends EtapaBase {
 export interface Funil {
   id: string;
   nome: string;
+  ordem: number;
   etapas: Etapa[];
+  checklist: ItemDoChecklist[];
+}
+export interface ItemDoChecklist {
+  id: string;
+  texto: string;
+  ordem: number;
+}
+export interface Produto {
+  id: string;
+  nome: string;
+  preco: number;
+  ativo: boolean;
+}
+/** Campo que a empresa criou para a ficha da oportunidade. */
+export interface CampoProprio {
+  id: string;
+  chave: string;
+  nome: string;
+  tipo: "texto" | "numero" | "data" | "sim_nao" | "lista";
+  opcoes: string[] | null;
 }
 export interface Contato {
   id: string;
@@ -43,6 +64,8 @@ export interface Negocio {
   etapa_id: string;
   titulo: string;
   valor: number;
+  prioridade: string;
+  campos: Record<string, unknown>;
   responsavel: string | null;
   situacao: string;
   motivo_perda: string | null;
@@ -51,7 +74,14 @@ export interface Negocio {
   criado_em: string;
   etapa: Etapa;
   contato: Contato;
-  negocio_historico: { tipo: string; texto: string }[];
+  negocio_historico: { tipo: string; texto: string; autor: string | null; criado_em: string }[];
+  negocio_produtos: {
+    produto_id: string;
+    quantidade: number;
+    preco: number;
+    produto: { nome: string } | null;
+  }[];
+  negocio_checklist: { item_id: string }[];
 }
 export interface Etiqueta {
   id: string;
@@ -66,6 +96,7 @@ export interface Tarefa {
   responsavel: string;
   feita_em: string | null;
   contato_id: string | null;
+  negocio_id: string | null;
   contato: { nome: string } | null;
 }
 export interface Canal {
@@ -142,17 +173,21 @@ export function useFunisDa(empresa: string) {
     queryFn: async () => {
       const { data, error } = await da(
         "funis",
-        "id,nome,funil_etapas(id,chave,nome,ordem,tipo,automatica,exige_data)",
+        "id,nome,ordem,funil_etapas(id,chave,nome,ordem,tipo,automatica,exige_data),funil_checklist(id,texto,ordem)",
         empresa,
       )
         .eq("ativo", true)
         .order("ordem")
         .order("nome");
       if (error) throw error;
-      const linhas = data as unknown as { id: string; nome: string; funil_etapas: Etapa[] }[];
-      return linhas.map(({ funil_etapas, ...f }): Funil => ({
+      const linhas = data as unknown as (Pick<Funil, "id" | "nome" | "ordem"> & {
+        funil_etapas: Etapa[];
+        funil_checklist: ItemDoChecklist[];
+      })[];
+      return linhas.map(({ funil_etapas, funil_checklist, ...f }): Funil => ({
         ...f,
         etapas: [...funil_etapas].sort((a, b) => a.ordem - b.ordem),
+        checklist: [...funil_checklist].sort((a, b) => a.ordem - b.ordem),
       }));
     },
   });
@@ -162,13 +197,38 @@ export const useNegociosDa = (e: string) =>
   useLista<Negocio>(e, "negocios", () =>
     da(
       "negocios",
-      `id,contato_id,funil_id,etapa_id,titulo,valor,responsavel,situacao,motivo_perda,proximo_contato,etapa_desde,criado_em,
-       etapa:funil_etapas(id,chave,nome,ordem,tipo,automatica,exige_data),contato:contatos(${CONTATO}),negocio_historico(tipo,texto)`,
+      `id,contato_id,funil_id,etapa_id,titulo,valor,prioridade,campos,responsavel,situacao,motivo_perda,proximo_contato,etapa_desde,criado_em,
+       etapa:funil_etapas(id,chave,nome,ordem,tipo,automatica,exige_data),contato:contatos(${CONTATO}),negocio_historico(tipo,texto,autor,criado_em),
+       negocio_produtos(produto_id,quantidade,preco,produto:produtos(nome)),negocio_checklist(item_id)`,
       e,
     )
       .order("etapa_desde", { ascending: false })
       .limit(1000),
   );
+
+export const useProdutosDa = (e: string) =>
+  useLista<Produto>(e, "produtos", () => da("produtos", "id,nome,preco,ativo", e).order("nome"));
+
+export const useCamposDa = (e: string) =>
+  useLista<CampoProprio>(e, "campos", () =>
+    da("campos", "id,chave,nome,tipo,opcoes", e).eq("alvo", "negocio").order("ordem").order("nome"),
+  );
+
+/** Quem pode receber uma oportunidade. O banco só entrega a lista à direção e aos gestores. */
+export function useVendedoresDa(empresa: string, ligado: boolean) {
+  return useQuery({
+    queryKey: ["crm", empresa, "vendedores"],
+    enabled: ligado,
+    queryFn: async () => {
+      const { data, error } = await da("acessos", "email", empresa)
+        .in("perfil", ["comercial", "gestor_comercial"])
+        .eq("ativo", true)
+        .order("email");
+      if (error) throw error;
+      return [...new Set((data as unknown as { email: string }[]).map((a) => a.email))];
+    },
+  });
+}
 
 export const useContatosDa = (e: string, ligado = true) =>
   useLista<Contato>(
@@ -229,7 +289,7 @@ export function useTarefasDa(e: string) {
   return useLista<Tarefa>(e, "tarefas", async () => {
     const r = await da(
       "tarefas",
-      "id,titulo,vence_em,responsavel,feita_em,contato_id,contato:contatos(nome)",
+      "id,titulo,vence_em,responsavel,feita_em,contato_id,negocio_id,contato:contatos(nome)",
       e,
     )
       .order("vence_em")

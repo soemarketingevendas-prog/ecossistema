@@ -6,21 +6,32 @@ import { Campo, Dado, Escolha } from "@/components/base";
 import { Janela } from "@/components/janela";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAcesso } from "@/lib/acesso";
 import { deInputLocal, fmtDataHora, paraInputLocal } from "@/lib/formato";
 import { haQuantoTempo } from "@/lib/semana";
 import {
   banco,
+  useCamposDa,
   useConversasDa,
   useFunisDa,
   useGravar,
   type Negocio,
 } from "@/modulos/crm/dados/empresa";
+import { lerReais, PRIORIDADES, soCadastrados } from "@/modulos/crm/regras/oportunidade";
 
 import { EditorDeEtiquetas } from "./comum";
 import { useLigar } from "./chamada";
 import { useMudarEtapa } from "./mudar-etapa";
-import { NovaTarefa } from "./tarefas";
+import {
+  ChecklistDoCard,
+  EntradaDoCampo,
+  HistoricoDoCard,
+  OutroFunil,
+  ProdutosDoCard,
+  ResponsavelDoCard,
+  TarefasDoCard,
+} from "./partes-do-card";
 
 export function usePodeMudar(empresa: string) {
   const { email, pode } = useAcesso();
@@ -33,11 +44,7 @@ export function usePodeMudar(empresa: string) {
 export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio: Negocio }) {
   const { pode } = useAcesso();
   const funis = useFunisDa(empresa);
-  const gravar = useGravar(empresa);
   const { mudar, janela } = useMudarEtapa(empresa);
-  const [tarefa, setTarefa] = useState(false);
-  const [valor, setValor] = useState(String(n.valor));
-  const [proximo, setProximo] = useState(paraInputLocal(n.proximo_contato));
   const podeMudar = usePodeMudar(empresa)(n);
   const podeCriarTarefa = pode(
     empresa,
@@ -51,21 +58,8 @@ export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio
     "treinador",
     "gestor_crm",
   );
-  const etapas = funis.data?.find((f) => f.id === n.funil_id)?.etapas ?? [];
-  const numero = Number(valor.replace(",", "."));
-
-  function salvar(e: FormEvent) {
-    e.preventDefault();
-    void gravar(
-      () =>
-        banco
-          .from("negocios")
-          .update({ valor: numero, proximo_contato: deInputLocal(proximo) })
-          .eq("id", n.id)
-          .select("id"),
-      "Oportunidade salva.",
-    );
-  }
+  const funil = funis.data?.find((f) => f.id === n.funil_id);
+  const etapas = funil?.etapas ?? [];
 
   return (
     <div className="grid gap-4">
@@ -84,16 +78,109 @@ export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio
         />
       </Campo>
       {n.motivo_perda && <Dado rotulo="Motivo da perda">{n.motivo_perda}</Dado>}
+      <ChecklistDoCard
+        empresa={empresa}
+        negocio={n}
+        podeMudar={podeMudar}
+        itens={funil?.checklist ?? []}
+      />
+      <Tabs defaultValue="dados">
+        <TabsList className="h-auto w-full flex-wrap">
+          <TabsTrigger value="dados">Dados</TabsTrigger>
+          <TabsTrigger value="produtos">Produtos</TabsTrigger>
+          <TabsTrigger value="tarefas">Tarefas</TabsTrigger>
+          <TabsTrigger value="historico">Histórico</TabsTrigger>
+        </TabsList>
+        <TabsContent value="dados" className="mt-4 grid gap-4">
+          <Dados empresa={empresa} negocio={n} podeMudar={podeMudar} />
+        </TabsContent>
+        <TabsContent value="produtos" className="mt-4">
+          <ProdutosDoCard empresa={empresa} negocio={n} podeMudar={podeMudar} />
+        </TabsContent>
+        <TabsContent value="tarefas" className="mt-4">
+          <TarefasDoCard empresa={empresa} negocio={n} podeCriar={podeCriarTarefa} />
+        </TabsContent>
+        <TabsContent value="historico" className="mt-4">
+          <HistoricoDoCard empresa={empresa} negocio={n} podeMudar={podeMudar} />
+        </TabsContent>
+      </Tabs>
+      {janela}
+    </div>
+  );
+}
+
+function Dados({
+  empresa,
+  negocio: n,
+  podeMudar,
+}: {
+  empresa: string;
+  negocio: Negocio;
+  podeMudar: boolean;
+}) {
+  const gravar = useGravar(empresa);
+  const proprios = useCamposDa(empresa);
+  const comProdutos = n.negocio_produtos.length > 0;
+  const [titulo, setTitulo] = useState(n.titulo);
+  const [prioridade, setPrioridade] = useState(n.prioridade);
+  const [valor, setValor] = useState(String(n.valor).replace(".", ","));
+  const [proximo, setProximo] = useState(paraInputLocal(n.proximo_contato));
+  const [campos, setCampos] = useState<Record<string, string>>(
+    Object.fromEntries(Object.entries(n.campos).map(([k, v]) => [k, String(v ?? "")])),
+  );
+
+  function salvar(e: FormEvent) {
+    e.preventDefault();
+    void gravar(
+      () =>
+        banco
+          .from("negocios")
+          .update({
+            titulo: titulo.trim(),
+            prioridade,
+            proximo_contato: deInputLocal(proximo),
+            // Sem a lista carregada, mandar os campos apagaria o que já foi preenchido.
+            ...(proprios.data ? { campos: soCadastrados(campos, proprios.data) } : {}),
+            ...(comProdutos ? {} : { valor: lerReais(valor) }),
+          })
+          .eq("id", n.id)
+          .select("id"),
+      "Oportunidade salva.",
+    );
+  }
+  return (
+    <>
       <form onSubmit={salvar} className="grid gap-3">
-        <Campo rotulo="Valor (R$)">
+        <Campo rotulo="Título">
           <Input
-            aria-label="Valor (R$)"
-            inputMode="decimal"
+            aria-label="Título"
+            maxLength={120}
             disabled={!podeMudar}
-            value={valor}
-            onChange={(e) => setValor(e.target.value)}
+            value={titulo}
+            onChange={(e) => setTitulo(e.target.value)}
           />
         </Campo>
+        <div className="grid grid-cols-2 gap-3">
+          <Campo rotulo="Prioridade">
+            <Escolha
+              rotulo="Prioridade"
+              disabled={!podeMudar}
+              value={prioridade}
+              onChange={setPrioridade}
+              opcoes={[...PRIORIDADES]}
+            />
+          </Campo>
+          <Campo rotulo="Valor (R$)">
+            <Input
+              aria-label="Valor (R$)"
+              inputMode="decimal"
+              disabled={!podeMudar || comProdutos}
+              title={comProdutos ? "É a soma dos produtos" : undefined}
+              value={comProdutos ? String(n.valor).replace(".", ",") : valor}
+              onChange={(e) => setValor(e.target.value)}
+            />
+          </Campo>
+        </div>
         <Campo rotulo="Próximo contato">
           <Input
             type="datetime-local"
@@ -103,8 +190,21 @@ export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio
             onChange={(e) => setProximo(e.target.value)}
           />
         </Campo>
+        {(proprios.data ?? []).map((c) => (
+          <EntradaDoCampo
+            key={c.id}
+            campo={c}
+            disabled={!podeMudar}
+            valor={campos[c.chave] ?? ""}
+            mudar={(v) => setCampos({ ...campos, [c.chave]: v })}
+          />
+        ))}
         {podeMudar && (
-          <Button type="submit" variant="outline" disabled={!(numero >= 0)}>
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={!titulo.trim() || (!comProdutos && !(lerReais(valor) >= 0))}
+          >
             Salvar
           </Button>
         )}
@@ -114,80 +214,14 @@ export function Oportunidade({ empresa, negocio: n }: { empresa: string; negocio
         <Dado rotulo="Cidade">{n.contato.cidade ?? "—"}</Dado>
         <Dado rotulo="Origem">{n.contato.origem ?? "—"}</Dado>
         <Dado rotulo="Nesta etapa">{haQuantoTempo(n.etapa_desde)}</Dado>
-        <div className="col-span-2">
-          <Dado rotulo="Responsável">{n.responsavel ?? "Sem responsável"}</Dado>
-        </div>
       </dl>
+      <ResponsavelDoCard empresa={empresa} negocio={n} />
       <div className="grid gap-1.5">
         <p className="text-sm font-medium">Etiquetas</p>
         <EditorDeEtiquetas empresa={empresa} contato={n.contato} editar={podeMudar} />
       </div>
-      {podeCriarTarefa && (
-        <Button type="button" variant="outline" onClick={() => setTarefa(true)}>
-          Nova tarefa
-        </Button>
-      )}
-      <Historico empresa={empresa} negocio={n} podeEscrever={podeMudar} />
-      {janela}
-      {tarefa && (
-        <NovaTarefa empresa={empresa} contato={n.contato_id} fechar={() => setTarefa(false)} />
-      )}
-    </div>
-  );
-}
-
-function Historico({
-  empresa,
-  negocio,
-  podeEscrever,
-}: {
-  empresa: string;
-  negocio: Negocio;
-  podeEscrever: boolean;
-}) {
-  const { email } = useAcesso();
-  const gravar = useGravar(empresa);
-  const [nota, setNota] = useState("");
-  async function anotar(e: FormEvent) {
-    e.preventDefault();
-    const texto = nota.trim();
-    const ok = await gravar(
-      () =>
-        banco
-          .from("negocio_historico")
-          .insert({ negocio_id: negocio.id, tipo: "nota", texto, autor: email })
-          .select("id"),
-      "Anotação salva.",
-    );
-    if (ok) setNota("");
-  }
-  const passos = [...negocio.negocio_historico].reverse();
-  return (
-    <div className="grid gap-2">
-      <p className="text-sm font-medium">Histórico</p>
-      {podeEscrever && (
-        <form onSubmit={anotar} className="flex gap-2">
-          <Input
-            aria-label="Anotação"
-            placeholder="Escreva uma anotação"
-            maxLength={500}
-            value={nota}
-            onChange={(e) => setNota(e.target.value)}
-          />
-          <Button type="submit" variant="outline" disabled={!nota.trim()}>
-            Anotar
-          </Button>
-        </form>
-      )}
-      <ul className="grid gap-1.5 text-sm">
-        {passos.map((h, i) => (
-          <li key={i} className="border-l-2 pl-2 text-muted-foreground">
-            {h.texto}
-          </li>
-        ))}
-        {passos.length === 0 && <li className="text-muted-foreground">Nada anotado ainda.</li>}
-      </ul>
-    </div>
+      {podeMudar && <OutroFunil empresa={empresa} negocio={n} />}
+    </>
   );
 }
 

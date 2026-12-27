@@ -44,6 +44,21 @@ Só o endereço diz de que empresa é a tela (`empresaDoCaminho`, em `src/modulo
   A volta ao grupo é o link "← ROTA".
 - Quem pode ver Indicadores (antes Relatórios) cai neles ao entrar na empresa.
 
+## Funil do CRM (0.12.0)
+
+Vale para toda empresa com o módulo de CRM; a Via Direta continua com o funil dela. O desenho está em
+[funil do CRM](superpowers/specs/2026-12-27-funil-crm-design.md).
+
+| Para mudar                                       | Onde                                                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Prioridades, soma dos produtos, o que é atrasado | `src/modulos/crm/regras/oportunidade.ts`                                                     |
+| Etapas, checklist, produtos e campos             | Na tela: Pipeline, Configurar (direção e gestor de CRM)                                      |
+| O que aparece na ficha e no cartão               | `partes-do-card.tsx`, `oportunidade.tsx` e `quadro.tsx`, em `src/modulos/crm/telas/empresa/` |
+
+- `funis.valor_por_produtos` fica desligado: ligado, o banco zera o valor de quem não tem produto.
+  Quem soma é a tela, ao incluir ou tirar produto.
+- Card ganho não troca de funil: abre outra oportunidade, para a venda não sair dos indicadores.
+
 ## Página inicial (0.8.0)
 
 Toda a equipe do grupo entra em **Início**. Os números aparecem por departamento, conforme o cargo, e
@@ -159,6 +174,14 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.12.0 (27/12/2026)
+
+- Funil de cada empresa: criar funil, mudar etapas, checklist, produtos e campos próprios em Configurar.
+- Card com título, prioridade, responsável, produtos, checklist, tarefas e histórico com data e autor.
+- Pipeline mostra prioridade, próxima tarefa e tempo na etapa; filtra por prioridade e atrasados; vê em lista.
+- Passar o card para outro funil com o histórico. Valor digitado "1.500" passa a valer mil e quinhentos.
+- Sem mudança no banco.
 
 ## 0.11.0 (26/12/2026)
 

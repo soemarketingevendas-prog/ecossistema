@@ -397,6 +397,23 @@ const CLIENTES: [string, string, string, number, string, string, number, number 
     ["Salão Modelo", "Natal/RN", "perdido", 900, "Anúncio Meta", "", -11, null, "Sem resposta"],
     ["Farmácia Demo", "Brasília/DF", "perdido", 2100, "Instagram", "", -25, null, "Preço"],
   ];
+const produtos: Linha[] = (
+  [
+    ["Plano Basic", 397],
+    ["Plano Business", 497],
+    ["Plano Scale", 697],
+    ["Implantação", 497],
+  ] as const
+).map(([nome, preco], n) => ({ id: `pr${n}`, empresa_id: S_, nome, preco, ativo: true }));
+const campos: Linha[] = [
+  { chave: "atendentes", nome: "Número de atendentes", tipo: "numero", opcoes: null },
+  { chave: "porte", nome: "Porte", tipo: "lista", opcoes: ["Pequeno", "Médio", "Grande"] },
+].map((c, n) => ({ ...c, id: `cp${n}`, empresa_id: S_, alvo: "negocio", ordem: n + 1 }));
+const funilChecklist: Linha[] = ["Contrato assinado", "Dados de cobrança conferidos"].map(
+  (texto, n) => ({ id: `ck${n}`, funil_id: "sv", texto, ordem: n + 1 }),
+);
+const negocioProdutos: Linha[] = [];
+const negocioChecklist: Linha[] = [{ negocio_id: "sn9", funil_id: "sv", item_id: "ck0" }];
 const PERCURSO = ["novo", "contato", "diagnostico", "proposta_agendada", "decisao"];
 const contatoEtiquetas: Linha[] = [];
 CLIENTES.forEach(([nome, cidade, chave, valor, origem, etiqueta, chegou, proximo, motivo], n) => {
@@ -433,6 +450,8 @@ CLIENTES.forEach(([nome, cidade, chave, valor, origem, etiqueta, chegou, proximo
     contato,
     titulo: nome,
     valor,
+    prioridade: { quente: "alta", frio: "baixa" }[etiqueta] ?? "media",
+    campos: {},
     responsavel: contato["responsavel"],
     situacao: { aberta: "aberto", ganho: "ganho", perdido: "perdido" }[etapa["tipo"] as string],
     motivo_perda: motivo ?? null,
@@ -441,7 +460,12 @@ CLIENTES.forEach(([nome, cidade, chave, valor, origem, etiqueta, chegou, proximo
     criado_em: new Date(agora + chegou * DIA - 3_600_000).toISOString(),
     fechado_em:
       etapa["tipo"] === "aberta" ? null : new Date(agora + (chegou / 2) * DIA).toISOString(),
-    negocio_historico: historico.map((texto) => ({ tipo: "etapa", texto, criado_em: iso(-1) })),
+    negocio_historico: historico.map((texto, i) => ({
+      tipo: "etapa",
+      texto,
+      autor: contato["responsavel"],
+      criado_em: iso(-1, 9 + i),
+    })),
   });
 });
 const contatoDa = (n: number) => contatos.find((c) => c["id"] === `sc${n}`)!;
@@ -531,6 +555,7 @@ const tarefas: Linha[] = (
   empresa_id: S_,
   titulo,
   contato_id: `sc${c}`,
+  negocio_id: `sn${c}`,
   contato: contatoDa(c),
   vence_em: iso(dia, hora),
   responsavel: DONO,
@@ -696,6 +721,11 @@ const tabelas: Record<string, Linha[]> = {
   regras_aula: [regrasAula],
   pedidos_remarcacao: pedidos,
   etiquetas,
+  produtos,
+  campos,
+  funil_checklist: funilChecklist,
+  negocio_produtos: negocioProdutos,
+  negocio_checklist: negocioChecklist,
   contato_etiquetas: contatoEtiquetas,
   canais,
   conversas,
@@ -996,17 +1026,18 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       })),
   criar_funil: (p) => {
     const id = crypto.randomUUID();
+    const modelo = { venda: "sv", prospeccao: "sp" }[p["p_modelo"] as string] ?? "f1";
     const novas = etapas
-      .filter((e) => e["funil_id"] === "f1")
+      .filter((e) => e["funil_id"] === modelo)
       .map((e) => ({ ...e, id: crypto.randomUUID(), funil_id: id }));
     tabelas["funil_etapas"]!.push(...novas);
     tabelas["funis"]!.push({
       id,
       nome: p["p_nome"],
-      empresa_id: V,
-      modelo: "via_direta",
+      empresa_id: p["p_empresa"],
+      modelo: p["p_modelo"],
       ativo: true,
-      ordem: 3,
+      ordem: modelo === "sv" ? 1 : modelo === "sp" ? 2 : 3,
     });
     return id;
   },
@@ -1047,6 +1078,8 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       etapa,
       titulo: p["p_titulo"] ?? contato["nome"],
       valor: p["p_valor"] ?? 0,
+      prioridade: "media",
+      campos: {},
       responsavel: contato["responsavel"],
       situacao: "aberto",
       motivo_perda: null,
@@ -1168,6 +1201,11 @@ function consulta(tabela: string) {
     "canais",
     "mensagens",
     "negocio_historico",
+    "negocio_produtos",
+    "negocio_checklist",
+    "funil_checklist",
+    "produtos",
+    "campos",
     "bloqueios",
     "disponibilidade",
     "regras_aula",
@@ -1196,6 +1234,24 @@ function consulta(tabela: string) {
   const rodar = () => {
     if (acao && !GRAVA) return { data: null, error: AVISO };
     const T = tabelas[tabela]!;
+    // Espelha duas travas do banco: a do checklist e a de trocar de funil com itens marcados.
+    if (acao === "update" && tabela === "negocios")
+      for (const l of linhas) {
+        const marcas = negocioChecklist.filter((m) => m["negocio_id"] === l["id"]);
+        if (corpo.funil_id && corpo.funil_id !== l["funil_id"] && marcas.length > 0)
+          return { data: null, error: { message: "fk", code: "23503" } };
+        const itens = funilChecklist.filter((i) => i["funil_id"] === l["funil_id"]);
+        const destino = etapas.find((e) => e["id"] === corpo.etapa_id);
+        if (
+          destino?.["tipo"] === "ganho" &&
+          l["situacao"] !== "ganho" &&
+          !itens.every((i) => marcas.some((m) => m["item_id"] === i["id"]))
+        )
+          return {
+            data: null,
+            error: { message: "Complete o checklist antes de marcar como ganho" },
+          };
+      }
     if (acao === "update") {
       for (const l of linhas) {
         const antes = l["etapa"];
@@ -1259,9 +1315,18 @@ function consulta(tabela: string) {
       });
     if (tabela === "negocios")
       for (const l of linhas)
-        l["funil"] = tabelas["funis"]!.find((f) => f["id"] === l["funil_id"]) ?? null;
+        Object.assign(l, {
+          funil: tabelas["funis"]!.find((f) => f["id"] === l["funil_id"]) ?? null,
+          negocio_checklist: negocioChecklist.filter((m) => m["negocio_id"] === l["id"]),
+          negocio_produtos: negocioProdutos
+            .filter((i) => i["negocio_id"] === l["id"])
+            .map((i) => ({ ...i, produto: produtos.find((p) => p["id"] === i["produto_id"]) })),
+        });
     if (tabela === "funis")
-      for (const l of linhas) l["funil_etapas"] = etapas.filter((e) => e["funil_id"] === l["id"]);
+      for (const l of linhas) {
+        l["funil_etapas"] = etapas.filter((e) => e["funil_id"] === l["id"]);
+        l["funil_checklist"] = funilChecklist.filter((i) => i["funil_id"] === l["id"]);
+      }
     if (tabela === "contatos" || tabela === "negocios" || tabela === "conversas")
       for (const l of linhas) {
         const c = tabela === "contatos" ? l : l["contato"];

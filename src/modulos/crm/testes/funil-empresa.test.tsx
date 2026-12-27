@@ -1,0 +1,219 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { supabase } from "@/demonstracao/banco";
+import { AcessoProvider, montarAcesso, type Perfil } from "@/lib/acesso";
+import { Pipeline } from "@/modulos/crm/telas/empresa/quadro";
+
+// O banco da demonstração responde de verdade: o que a tela grava, ela lê de volta.
+vi.mock("@/integrations/supabase/client", async () => await import("@/demonstracao/banco"));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+}));
+vi.mock("./chamada", () => ({ useLigar: () => vi.fn() }));
+vi.mock("@/components/base", async () => {
+  const real = await vi.importActual<typeof import("@/components/base")>("@/components/base");
+  type P = Parameters<typeof real.Escolha>[0];
+  return {
+    ...real,
+    Escolha: ({ value, onChange, opcoes, placeholder = "Escolha", disabled, rotulo }: P) => (
+      <select
+        aria-label={rotulo ?? placeholder}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">{placeholder}</option>
+        {opcoes.map((o) => (
+          <option key={o.v} value={o.v}>
+            {o.l}
+          </option>
+        ))}
+      </select>
+    ),
+  };
+});
+
+const S = "soe-sales";
+const ler = async (tabela: string, coluna: string, valor: string) =>
+  ((
+    await supabase
+      .from(tabela as never)
+      .select()
+      .eq(coluna as never, valor as never)
+  ).data as unknown as Record<string, unknown>[]) ?? [];
+const card = async (id: string) => (await ler("negocios", "id", id))[0]!;
+
+function abrirPipeline(perfil: Perfil, email = "previa@exemplo.com") {
+  const linha = {
+    empresa_id: S,
+    nome: "SOE Sales",
+    tipo: "propria",
+    perfil,
+    modulos: ["crm"],
+    marca: null,
+    setores: [],
+  };
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <AcessoProvider value={montarAcesso(email, [linha])}>
+        <Pipeline empresa={S} />
+      </AcessoProvider>
+    </QueryClientProvider>,
+  );
+}
+/** O Radix troca de aba no aperto do botão, não no clique. */
+const apertar = (el: HTMLElement) => {
+  fireEvent.mouseDown(el, { button: 0 });
+  fireEvent.click(el);
+};
+async function abrirFicha(nome: string) {
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(nome) }));
+  return within(await screen.findByRole("dialog"));
+}
+const escolher = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
+
+describe("funil de cada empresa", () => {
+  beforeEach(() => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  });
+  afterEach(cleanup);
+
+  it("só a direção e o gestor de CRM configuram", async () => {
+    abrirPipeline("super");
+    expect(await screen.findByRole("button", { name: "Configurar" })).toBeTruthy();
+    cleanup();
+    for (const perfil of ["comercial", "gestor_comercial"] as const) {
+      abrirPipeline(perfil);
+      await screen.findByRole("button", { name: "Só atrasados" });
+      expect(screen.queryByRole("button", { name: "Configurar" })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("vendedor não edita o card de outro", async () => {
+    abrirPipeline("comercial", "vendas1@exemplo.com");
+    const ficha = await abrirFicha("Mercado Modelo");
+    expect(ficha.queryByRole("button", { name: "Salvar" })).toBeNull();
+    expect(ficha.queryByLabelText("Passar para outro funil")).toBeNull();
+  });
+
+  it("salva título, prioridade, valor com milhar e campo próprio", async () => {
+    abrirPipeline("super");
+    const ficha = await abrirFicha("Clínica Exemplo");
+    escolher(ficha.getByLabelText("Título"), "Plano para a clínica");
+    escolher(ficha.getByLabelText("Prioridade"), "urgente");
+    escolher(ficha.getByLabelText("Valor (R$)"), "1.500");
+    escolher(await ficha.findByLabelText("Porte"), "Médio");
+    fireEvent.click(ficha.getByRole("button", { name: "Salvar" }));
+    await waitFor(async () =>
+      expect(await card("sn0")).toMatchObject({
+        titulo: "Plano para a clínica",
+        prioridade: "urgente",
+        valor: 1500,
+        campos: { porte: "Médio" },
+      }),
+    );
+  });
+
+  it("produto soma no valor do card e trava a digitação", async () => {
+    abrirPipeline("super");
+    const ficha = await abrirFicha("Oficina Fictícia");
+    apertar(ficha.getByRole("tab", { name: "Produtos" }));
+    escolher(await ficha.findByLabelText("Produto"), "pr1");
+    escolher(ficha.getByLabelText("Quantidade"), "2");
+    fireEvent.click(ficha.getByRole("button", { name: "Adicionar produto" }));
+    await waitFor(async () => expect((await card("sn4"))["valor"]).toBe(994));
+    apertar(ficha.getByRole("tab", { name: "Dados" }));
+    await waitFor(() =>
+      expect((ficha.getByLabelText("Valor (R$)") as HTMLInputElement).disabled).toBe(true),
+    );
+  });
+
+  it("não ganha com o checklist pela metade", async () => {
+    abrirPipeline("super");
+    const ficha = await abrirFicha("Consultório Teste");
+    expect(ficha.getByText("Checklist: 1 de 2")).toBeTruthy();
+    escolher(ficha.getByLabelText("Etapa"), "sv-ganho");
+    await new Promise((r) => setTimeout(r, 300));
+    expect((await card("sn9"))["situacao"]).toBe("aberto");
+    fireEvent.click(ficha.getByLabelText("Dados de cobrança conferidos"));
+    await ficha.findByText("Checklist: 2 de 2");
+    escolher(ficha.getByLabelText("Etapa"), "sv-ganho");
+    await waitFor(async () => expect((await card("sn9"))["situacao"]).toBe("ganho"));
+  });
+
+  it("card aberto passa de funil com o histórico, mesmo com checklist marcado", async () => {
+    abrirPipeline("super");
+    const ficha = await abrirFicha("Loja Amostra");
+    fireEvent.click(ficha.getByLabelText("Contrato assinado"));
+    await ficha.findByText("Checklist: 1 de 2");
+    escolher(ficha.getByLabelText("Passar para outro funil"), "sp");
+    fireEvent.click(await screen.findByRole("button", { name: "Passar" }));
+    await waitFor(async () => {
+      const n = await card("sn8");
+      expect(n["funil_id"]).toBe("sp");
+      expect(JSON.stringify(n["negocio_historico"])).toContain("Passou do funil Vendas para");
+    });
+  });
+
+  it("card ganho continua ganho e abre outro no funil escolhido", async () => {
+    abrirPipeline("super");
+    const antes = (await ler("negocios", "contato_id", "sc11")).length;
+    const ficha = await abrirFicha("Construtora Demo");
+    escolher(ficha.getByLabelText("Abrir também em outro funil"), "sp");
+    fireEvent.click(await screen.findByRole("button", { name: "Abrir" }));
+    await waitFor(async () =>
+      expect(await ler("negocios", "contato_id", "sc11")).toHaveLength(antes + 1),
+    );
+    expect(await card("sn11")).toMatchObject({ situacao: "ganho", funil_id: "sv" });
+  });
+
+  it("trocar o responsável leva o contato junto", async () => {
+    abrirPipeline("super");
+    const ficha = await abrirFicha("Escola Demo");
+    escolher(ficha.getByLabelText("Responsável"), "previa@exemplo.com");
+    await waitFor(async () => {
+      expect((await card("sn5"))["responsavel"]).toBe("previa@exemplo.com");
+      expect((await ler("contatos", "id", "sc5"))[0]!["responsavel"]).toBe("previa@exemplo.com");
+    });
+  });
+
+  it("filtra por prioridade e por atrasados, e mostra em lista", async () => {
+    abrirPipeline("super");
+    await screen.findByRole("button", { name: /Academia Teste/ });
+    fireEvent.click(screen.getByRole("button", { name: "Só atrasados" }));
+    expect(screen.queryByRole("button", { name: /Hotel Fictício/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Academia Teste/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Só atrasados" }));
+    escolher(screen.getByLabelText("Prioridade"), "baixa");
+    fireEvent.click(screen.getByRole("button", { name: "Ver em lista" }));
+    const tabela = within(screen.getByRole("table"));
+    expect(tabela.getByRole("button", { name: "Hotel Fictício" })).toBeTruthy();
+    expect(tabela.queryByRole("button", { name: "Mercado Modelo" })).toBeNull();
+  });
+
+  it("cria funil sem tirar o principal do lugar", async () => {
+    abrirPipeline("super");
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Configurar" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Novo funil" }));
+    escolher(await screen.findByLabelText("Nome do funil"), "Autoescolas");
+    fireEvent.click(screen.getByRole("button", { name: "Criar funil" }));
+    await waitFor(async () => {
+      const funis = (await ler("funis", "empresa_id", S)).sort(
+        (a, b) =>
+          Number(a["ordem"]) - Number(b["ordem"]) ||
+          String(a["nome"]).localeCompare(String(b["nome"])),
+      );
+      expect(funis.map((f) => f["nome"])).toEqual(["Vendas", "Autoescolas", "Prospecção"]);
+    });
+  });
+});

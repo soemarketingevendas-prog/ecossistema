@@ -1,37 +1,50 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import { Campo } from "@/components/base";
+import { Campo, Escolha, type Opcao } from "@/components/base";
 import { Confirmar, Janela } from "@/components/janela";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { executar } from "@/lib/executar";
-import { VIA } from "@/lib/rotulos";
-import { useNegocios, type FunilComEtapas } from "@/modulos/crm/dados/negocios";
 import { podeApagar, type Etapa } from "@/modulos/crm/regras/etapas";
 
+interface FunilEditavel {
+  id: string;
+  nome: string;
+  ordem: number;
+  etapas: Etapa[];
+}
+
 export function NovoFunil({
+  empresa,
+  modelos,
+  descricao,
   principal,
   criado,
+  atualizar,
   fechar,
 }: {
-  principal: FunilComEtapas | undefined;
+  empresa: string;
+  /** Com mais de um, a pessoa escolhe de qual copiar as etapas. */
+  modelos: [Opcao, ...Opcao[]];
+  descricao: string;
+  principal: FunilEditavel | undefined;
   criado: (id: string) => void;
+  atualizar: () => Promise<unknown>;
   fechar: () => void;
 }) {
-  const qc = useQueryClient();
+  const [modelo, setModelo] = useState(modelos[0].v);
   return (
     <Confirmar
       titulo="Novo funil"
-      descricao="Ele começa com as mesmas etapas do modelo da Via Direta. Depois você muda como quiser."
+      descricao={descricao}
       campo="Nome do funil"
       botao="Criar funil"
       fechar={fechar}
       aoConfirmar={async (nome) => {
         // O funil novo nasce com a ordem do modelo. O principal vai para o começo antes,
-        // senão o banco poderia pôr os próximos alunos no funil errado.
+        // senão o banco poderia pôr os próximos leads no funil errado.
         if (principal && principal.ordem > 0) {
           const ok = await executar(() =>
             supabase.from("funis").update({ ordem: 0 }).eq("id", principal.id).select("id"),
@@ -41,40 +54,56 @@ export function NovoFunil({
         let id: string | null = null;
         const ok = await executar(async () => {
           const r = await supabase.rpc("criar_funil", {
-            p_empresa: VIA,
-            p_modelo: "via_direta",
+            p_empresa: empresa,
+            p_modelo: modelo,
             p_nome: nome,
           });
           id = r.data;
           return r;
         }, "Funil criado.");
-        await qc.invalidateQueries({ queryKey: ["funis"] });
+        await atualizar();
         if (ok && id) criado(id);
         return ok;
       }}
-    />
+    >
+      {modelos.length > 1 && (
+        <Campo rotulo="Começar com as etapas de">
+          <Escolha
+            rotulo="Começar com as etapas de"
+            value={modelo}
+            onChange={setModelo}
+            opcoes={modelos}
+          />
+        </Campo>
+      )}
+    </Confirmar>
   );
 }
 
 export function EditorFunil({
   funil,
   principal,
+  negocios,
+  nomes: [um, varios],
   apagado,
+  atualizar,
   fechar,
 }: {
-  funil: FunilComEtapas;
+  funil: FunilEditavel;
   principal: boolean;
+  /** Vazio enquanto carrega: sem saber quem está na etapa, não dá para apagar. */
+  negocios: { etapa_id: string }[] | undefined;
+  /** Como a empresa chama quem está no funil, no singular e no plural. */
+  nomes: [string, string];
   apagado: () => void;
+  atualizar: () => Promise<unknown>;
   fechar: () => void;
 }) {
-  const qc = useQueryClient();
-  const negocios = useNegocios();
   const [nome, setNome] = useState(funil.nome);
   const [etapas, setEtapas] = useState<Etapa[]>(funil.etapas);
   const [salvando, setSalvando] = useState(false);
   const [apagando, setApagando] = useState(false);
-  const alunos = (etapa: string) =>
-    (negocios.data ?? []).filter((n) => n.etapa_id === etapa).length;
+  const quantos = (etapa: string) => (negocios ?? []).filter((n) => n.etapa_id === etapa).length;
 
   function trocar(n: number, com: number) {
     const lista = [...etapas];
@@ -125,10 +154,7 @@ export function EditorFunil({
     setSalvando(true);
     const ok = await gravar();
     setSalvando(false);
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: ["funis"] }),
-      qc.invalidateQueries({ queryKey: ["negocios"] }),
-    ]);
+    await atualizar();
     if (ok) fechar();
   }
 
@@ -136,7 +162,7 @@ export function EditorFunil({
     return (
       <Confirmar
         titulo={`Apagar o funil ${funil.nome}`}
-        descricao="Não dá para desfazer. Se houver algum aluno nele, o banco não deixa apagar."
+        descricao={`Não dá para desfazer. Se houver ${um} nele, o banco não deixa apagar.`}
         botao="Apagar funil"
         fechar={() => setApagando(false)}
         aoConfirmar={async () => {
@@ -146,7 +172,7 @@ export function EditorFunil({
           );
           if (ok) {
             apagado();
-            await qc.invalidateQueries({ queryKey: ["funis"] });
+            await atualizar();
           }
           return ok;
         }}
@@ -172,11 +198,11 @@ export function EditorFunil({
         </Campo>
         <ol className="grid gap-3">
           {etapas.map((e, n) => {
-            const total = alunos(e.id);
+            const total = quantos(e.id);
             const nota = e.automatica
               ? "Muda sozinha pela venda"
               : total > 0
-                ? `${total} ${total === 1 ? "aluno" : "alunos"} aqui: mova antes de apagar`
+                ? `${total} ${total === 1 ? um : varios} aqui: mova antes de apagar`
                 : !podeApagar(e, etapas)
                   ? "O sistema precisa desta etapa"
                   : null;
@@ -220,7 +246,7 @@ export function EditorFunil({
                     variant="ghost"
                     size="icon"
                     aria-label={`Apagar ${e.nome}`}
-                    disabled={!negocios.data || total > 0 || !podeApagar(e, etapas)}
+                    disabled={!negocios || total > 0 || !podeApagar(e, etapas)}
                     onClick={() => setEtapas(etapas.filter((x) => x.id !== e.id))}
                   >
                     <Trash2 />

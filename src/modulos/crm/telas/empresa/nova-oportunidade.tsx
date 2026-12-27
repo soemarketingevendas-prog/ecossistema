@@ -5,6 +5,7 @@ import { Janela } from "@/components/janela";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { banco, useGravar, type Contato, type Funil } from "@/modulos/crm/dados/empresa";
+import { lerReais } from "@/modulos/crm/regras/oportunidade";
 
 /** Com funil, cria o contato e já abre a oportunidade. Sem funil, só o contato. */
 export function NovaOportunidade({
@@ -29,7 +30,7 @@ export function NovaOportunidade({
     valor: "",
   });
   const [enviando, setEnviando] = useState(false);
-  const valor = Number(f.valor.replace(",", ".") || 0);
+  const valor = lerReais(f.valor);
   const campo = (chave: keyof typeof f, rotulo: string, tipo = "text") => (
     <Campo rotulo={rotulo}>
       <Input

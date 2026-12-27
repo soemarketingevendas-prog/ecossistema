@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -32,11 +32,18 @@ export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) 
   const [janela, setJanela] = useState<"aluno" | "novo-funil" | "editar-funil" | null>(null);
   const [escolhido, setEscolhido] = useState("");
   const funis = useFunis();
+  const negocios = useNegocios();
+  const qc = useQueryClient();
   const [busca, setBusca] = useState("");
   if (!ve(VIA, "admin", "comercial", "suporte")) return <SemPermissao />;
   const principal = funis.data?.[0];
   const funil = funis.data?.find((f) => f.id === escolhido) ?? principal;
   const fechar = () => setJanela(null);
+  const atualizar = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["funis"] }),
+      qc.invalidateQueries({ queryKey: ["negocios"] }),
+    ]);
 
   return (
     <div>
@@ -98,13 +105,24 @@ export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) 
         <FormAluno fechar={fechar} {...(funil && funil !== principal ? { funil } : {})} />
       )}
       {janela === "novo-funil" && (
-        <NovoFunil principal={principal} criado={setEscolhido} fechar={fechar} />
+        <NovoFunil
+          empresa={VIA}
+          modelos={[{ v: "via_direta", l: "Via Direta" }]}
+          descricao="Ele começa com as mesmas etapas do modelo da Via Direta. Depois você muda como quiser."
+          principal={principal}
+          criado={setEscolhido}
+          atualizar={atualizar}
+          fechar={fechar}
+        />
       )}
       {janela === "editar-funil" && funil && (
         <EditorFunil
           key={funil.id}
           funil={funil}
           principal={funil === principal}
+          negocios={negocios.data}
+          nomes={["aluno", "alunos"]}
+          atualizar={atualizar}
           apagado={() => {
             setEscolhido("");
             fechar();

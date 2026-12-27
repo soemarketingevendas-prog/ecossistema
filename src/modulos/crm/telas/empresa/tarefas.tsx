@@ -22,9 +22,8 @@ function grupo(t: Tarefa, agora: Date): string {
 }
 
 export function Tarefas({ empresa }: { empresa: string }) {
-  const { email, pode } = useAcesso();
+  const { pode } = useAcesso();
   const q = useTarefasDa(empresa);
-  const gravar = useGravar(empresa);
   const [nova, setNova] = useState(false);
   const agora = new Date();
   const podeMexer = pode(
@@ -65,43 +64,7 @@ export function Tarefas({ empresa }: { empresa: string }) {
                 <ul className="divide-y rounded-lg border bg-card">
                   {itens.map((t) => (
                     <li key={t.id}>
-                      <label
-                        className={`flex items-start gap-3 px-4 py-3 text-sm ${podeMexer ? "cursor-pointer" : ""}`}
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 size-5 accent-foreground"
-                          disabled={!podeMexer}
-                          checked={t.feita_em !== null}
-                          onChange={() =>
-                            void gravar(
-                              () =>
-                                banco
-                                  .from("tarefas")
-                                  .update({ feita_em: t.feita_em ? null : agora.toISOString() })
-                                  .eq("id", t.id)
-                                  .select("id"),
-                              t.feita_em ? "Tarefa reaberta." : "Tarefa feita.",
-                            )
-                          }
-                        />
-                        <span className="min-w-0">
-                          <span
-                            className={`block font-medium ${t.feita_em ? "text-muted-foreground line-through" : ""}`}
-                          >
-                            {t.titulo}
-                          </span>
-                          <span className="block text-xs text-muted-foreground">
-                            {[
-                              t.contato?.nome,
-                              t.vence_em ? fmtDataHora(t.vence_em) : null,
-                              t.responsavel && t.responsavel !== email ? t.responsavel : null,
-                            ]
-                              .filter(Boolean)
-                              .join(", ")}
-                          </span>
-                        </span>
-                      </label>
+                      <LinhaDaTarefa empresa={empresa} tarefa={t} podeMexer={podeMexer} />
                     </li>
                   ))}
                 </ul>
@@ -115,13 +78,68 @@ export function Tarefas({ empresa }: { empresa: string }) {
   );
 }
 
+export function LinhaDaTarefa({
+  empresa,
+  tarefa: t,
+  podeMexer,
+}: {
+  empresa: string;
+  tarefa: Tarefa;
+  podeMexer: boolean;
+}) {
+  const { email } = useAcesso();
+  const gravar = useGravar(empresa);
+  return (
+    <label
+      className={`flex items-start gap-3 px-4 py-3 text-sm ${podeMexer ? "cursor-pointer" : ""}`}
+    >
+      <input
+        type="checkbox"
+        className="mt-0.5 size-5 accent-foreground"
+        disabled={!podeMexer}
+        checked={t.feita_em !== null}
+        onChange={() =>
+          void gravar(
+            () =>
+              banco
+                .from("tarefas")
+                .update({ feita_em: t.feita_em ? null : new Date().toISOString() })
+                .eq("id", t.id)
+                .select("id"),
+            t.feita_em ? "Tarefa reaberta." : "Tarefa feita.",
+          )
+        }
+      />
+      <span className="min-w-0">
+        <span
+          className={`block font-medium ${t.feita_em ? "text-muted-foreground line-through" : ""}`}
+        >
+          {t.titulo}
+        </span>
+        <span className="block text-xs text-muted-foreground">
+          {[
+            t.contato?.nome,
+            t.vence_em ? fmtDataHora(t.vence_em) : null,
+            t.responsavel && t.responsavel !== email ? t.responsavel : null,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </span>
+      </span>
+    </label>
+  );
+}
+
 export function NovaTarefa({
   empresa,
   contato: fixo,
+  negocio,
   fechar,
 }: {
   empresa: string;
   contato?: string;
+  /** Liga a tarefa à oportunidade, além do contato. */
+  negocio?: string;
   fechar: () => void;
 }) {
   const { email } = useAcesso();
@@ -141,6 +159,7 @@ export function NovaTarefa({
             titulo: titulo.trim(),
             vence_em: deInputLocal(vence),
             contato_id: contato === "nenhum" ? null : contato,
+            negocio_id: negocio ?? null,
             responsavel: email,
             feita_em: null,
           })
