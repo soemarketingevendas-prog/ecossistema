@@ -33,7 +33,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Operação e Atendimento separados | Falta | Hoje os dois departamentos abrem as mesmas telas |
 | Entrada do cliente (onboarding) | Falta | É o próximo desenho. Dele dependem "Clientes em entrada" e "Treinamentos em andamento" na página inicial |
 | Pipeline com motivo de perda | Pronto | |
-| Funil completo em cada empresa (0.12.0) | Parcial | Feito no ramo `funil-crm`, conferido na demonstração. Falta o sim do Neto para ir ao site de teste e comparar o visual com a SOE Sales |
+| Funil completo em cada empresa (0.12.0) | Parcial | No site de teste desde 27/12/2026. Falta o Neto validar, comparar o visual com a SOE Sales e dar o sim para a produção |
 | Página inicial com números por cargo | Parcial | No banco de teste desde 25/12/2026 (`banco/10` e `11`), com a conferência passando. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas; as 16 etapas, da ficha de implantação |
 | Alerta de lead parado | Parcial | O número está na página inicial (5 dias); o cartão do pipeline mostra o tempo na etapa; falta o destaque de parado |
 | Contatos, etiquetas, tarefas e relatórios | Pronto | Só a SOE Sales está ligada |
