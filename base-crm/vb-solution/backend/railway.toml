@@ -1,0 +1,19 @@
+# railway.toml da PASTA ./backend (FALLBACK / COERÊNCIA).
+# O arquivo principal de deploy é /railway.toml na RAIZ do repositório.
+# Este existe apenas para retrocompatibilidade caso o Railway esteja apontando aqui.
+#
+# NOTA: o Dockerfile desta pasta foi reescrito para funcionar com AMBOS os contextos:
+#   • build context = raiz do repositório  (padrão Railway ao conectar repo inteiro)
+#   • build context = ./backend            (se Railway rootDirectory = backend)
+# Em ambos os casos, o runtime cria symlink bidirecional /app ↔ /app/backend.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "sh -c 'if [ -d /app/backend ]; then cd /app/backend; else cd /app; fi; node scripts/prepare-and-migrate.js 2>&1 || true; exec node dist/server.js'"
+healthcheckPath = "/health"
+healthcheckTimeout = 180
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
