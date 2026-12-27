@@ -27,8 +27,8 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | --- | --- | --- |
 | Sete empresas, cada uma com cor e logo | Parcial | Logos originais da ElevAuto e da Elevare |
 | Cargos e permissões | Parcial | Provado no banco de teste (`banco/07` a `09`): cargos novos, prazo do consultor, leads, aulas, repasses e dados do instrutor. Falta provar ali reuniões e tarefas do gestor comercial |
-| Hierarquia, cargos criados e departamentos por pessoa | Parcial | Provado no banco de teste em 26/12/2026 (`banco/16` a `18`). Falta o sim do Neto para rodar `12`, `13`, `16`, `17` e `19` no `rota-producao` e publicar lá |
-| Registros: atividades e erros | Parcial | Provado no banco de teste (`banco/19`). Falta produção, junto com a linha de cima |
+| Hierarquia, cargos criados e departamentos por pessoa | Parcial | Provado no banco de teste em 26/12/2026 (`banco/16` a `18`) e levado à produção no mesmo dia. Falta o diretor entrar e usar |
+| Registros: atividades e erros | Parcial | Provado no banco de teste (`banco/19`) e levado à produção, junto com a linha de cima |
 | Grupo e empresa separados no menu (0.11.0) | Parcial | Feito no ramo `grupo-e-empresa`, conferido na demonstração. Falta o sim do Neto para ir ao site de teste. É a primeira de cinco entregas do CRM próprio: depois vêm indicadores, CRM na SOE Sales, clientes e licenças, agenda com Meet |
 | Operação e Atendimento separados | Falta | Hoje os dois departamentos abrem as mesmas telas |
 | Entrada do cliente (onboarding) | Falta | É o próximo desenho. Dele dependem "Clientes em entrada" e "Treinamentos em andamento" na página inicial |
