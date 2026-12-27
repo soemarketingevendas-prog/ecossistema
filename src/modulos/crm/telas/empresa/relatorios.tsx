@@ -20,7 +20,7 @@ export function Relatorios({ empresa }: { empresa: string }) {
   return (
     <div>
       <Cabecalho
-        titulo="Indicadores"
+        titulo="Relatórios"
         descricao="Conta quem chegou no período e até onde cada um foi."
       >
         {(funis.data?.length ?? 0) > 1 && funil && (

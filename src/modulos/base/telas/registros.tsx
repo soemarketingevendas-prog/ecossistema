@@ -24,7 +24,6 @@ import {
   type FiltroRegistros,
 } from "@/modulos/base/dados/registros";
 import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
-import { veRegistrosDa, veRegistrosDoGrupo } from "@/modulos/base/regras/navegacao";
 import {
   ROTULO_TIPO_ERRO,
   departamentoDa,
@@ -48,19 +47,15 @@ function comoObjeto(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
-/** Sem empresa: registros do grupo, com filtro. Com empresa: só os dela. */
-export function Registros({ empresa: fixa }: { empresa?: string } = {}) {
-  const acesso = useAcesso();
-  const { empresas, ve } = acesso;
-  const veAtividades = fixa
-    ? veRegistrosDa(fixa, acesso) && ve(fixa, "admin")
-    : empresas.some((e) => e.tipo === "propria" && ve(e.id, "admin"));
-  const veErros = fixa ? veRegistrosDa(fixa, acesso) : veRegistrosDoGrupo(acesso);
+export function Registros() {
+  const { empresas, ve } = useAcesso();
+  const veAtividades = empresas.some((e) => e.tipo === "propria" && ve(e.id, "admin"));
+  const veErros = empresas.some((e) => e.tipo === "propria" && ve(e.id, "admin", "gestor_crm"));
   if (!veAtividades && !veErros) return <SemPermissao />;
-  return <Tela veAtividades={veAtividades} fixa={fixa} />;
+  return <Tela veAtividades={veAtividades} />;
 }
 
-function Tela({ veAtividades, fixa }: { veAtividades: boolean; fixa: string | undefined }) {
+function Tela({ veAtividades }: { veAtividades: boolean }) {
   const { empresas, souSuper, ve } = useAcesso();
   const [aba, setAba] = useState<"atividades" | "erros">(veAtividades ? "atividades" : "erros");
   const [empresa, setEmpresa] = useState("todas");
@@ -84,8 +79,7 @@ function Tela({ veAtividades, fixa }: { veAtividades: boolean; fixa: string | un
     )
     .sort(porOrdemDoGrupo);
   const empresaValida =
-    fixa ??
-    (empresa !== "todas" && empresasVisiveis.some((e) => e.id === empresa) ? empresa : "todas");
+    empresa !== "todas" && empresasVisiveis.some((e) => e.id === empresa) ? empresa : "todas";
 
   const filtro: FiltroRegistros = {
     empresa: empresaValida === "todas" ? null : empresaValida,
@@ -108,19 +102,17 @@ function Tela({ veAtividades, fixa }: { veAtividades: boolean; fixa: string | un
       />
 
       <div className="mb-4 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end">
-        {!fixa && (
-          <Campo rotulo="Empresa" className="w-full sm:w-48">
-            <Escolha
-              rotulo="Empresa"
-              value={empresaValida}
-              onChange={setEmpresa}
-              opcoes={[
-                { v: "todas", l: "Todas" },
-                ...empresasVisiveis.map((e) => ({ v: e.id, l: e.nome })),
-              ]}
-            />
-          </Campo>
-        )}
+        <Campo rotulo="Empresa" className="w-full sm:w-48">
+          <Escolha
+            rotulo="Empresa"
+            value={empresaValida}
+            onChange={setEmpresa}
+            opcoes={[
+              { v: "todas", l: "Todas" },
+              ...empresasVisiveis.map((e) => ({ v: e.id, l: e.nome })),
+            ]}
+          />
+        </Campo>
         <Campo rotulo="Departamento" className="w-full sm:w-48">
           <Escolha
             rotulo="Departamento"

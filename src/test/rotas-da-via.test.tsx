@@ -22,13 +22,13 @@ vi.mock("@/modulos/crm/dados/empresa", async (importOriginal) => ({
   useTempoReal: () => undefined,
 }));
 
-const ver = (tela: ReactNode, perfil: Perfil, empresa = "via-direta", tipo = "propria") => {
+const ver = (tela: ReactNode, perfil: Perfil, empresa = "via-direta") => {
   cleanup();
   const acesso = montarAcesso("a@exemplo.com", [
     {
       empresa_id: empresa,
       nome: empresa,
-      tipo,
+      tipo: "propria",
       perfil,
       marca: null,
       modulos: ["crm", "aulas"],
@@ -67,34 +67,4 @@ it("treinador não abre os clientes da SOE", () => {
 
 it("consultor na Via Direta vê o aviso de acesso liberado", () => {
   expect(ver(<Painel />, "consultor")).toContain("Seu acesso está liberado");
-});
-
-it("Acessos e Registros da Via Direta abrem só para quem pode", () => {
-  expect(abrir("admin", "acessos")).toBe("abriu a tela");
-  expect(abrir("admin", "registros")).toBe("abriu a tela");
-  expect(abrir("gestor_crm", "registros")).toBe("abriu a tela");
-  expect(abrir("gestor_crm", "acessos")).toBe("foi para /painel");
-  expect(abrir("comercial", "acessos")).toBe("foi para /painel");
-});
-
-it("endereço de Acessos de empresa cliente dá sem permissão", () => {
-  vi.spyOn(RotaTela, "useParams").mockReturnValue({ marcaId: "soe", tela: "acessos" } as never);
-  const Tela = RotaTela.options.component as () => ReactNode;
-  expect(ver(<Tela />, "comercial", "soe")).toContain("não tem acesso");
-});
-
-it("Acessos e Registros de empresa cliente dão sem permissão até para o diretor do grupo", () => {
-  const Tela = RotaTela.options.component as () => ReactNode;
-  for (const tela of ["acessos", "registros"]) {
-    vi.spyOn(RotaTela, "useParams").mockReturnValue({ marcaId: "clinica", tela } as never);
-    expect(ver(<Tela />, "super", "clinica", "cliente")).toContain("não tem acesso");
-  }
-});
-
-it("endereço com nome de tela inventado dá sem permissão, sem quebrar", () => {
-  const Tela = RotaTela.options.component as () => ReactNode;
-  for (const tela of ["constructor", "__proto__", "toString", "nada"]) {
-    vi.spyOn(RotaTela, "useParams").mockReturnValue({ marcaId: "soe", tela } as never);
-    expect(ver(<Tela />, "admin", "soe")).toContain("não tem acesso");
-  }
 });

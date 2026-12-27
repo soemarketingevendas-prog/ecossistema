@@ -2,9 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { SemPermissao } from "@/components/base";
 import { useAcesso } from "@/lib/acesso";
-import { veAcessosDa, veRegistrosDa } from "@/modulos/base/regras/navegacao";
-import { Acessos } from "@/modulos/base/telas/acessos";
-import { Registros } from "@/modulos/base/telas/registros";
 import { telasDa } from "@/modulos/crm/regras/menu";
 import { Agenda } from "@/modulos/crm/telas/empresa/agenda";
 import { Clientes } from "@/modulos/crm/telas/empresa/clientes";
@@ -35,26 +32,10 @@ const TELAS: Record<string, (p: { empresa: string }) => React.ReactNode> = {
   inbox: InboxNaRota,
 };
 
-/** Acessos e Registros da empresa não dependem do módulo de CRM: cada um tem a própria regra. */
-const DA_EMPRESA: Record<string, typeof veAcessosDa> = {
-  acessos: veAcessosDa,
-  registros: veRegistrosDa,
-};
-
 function Tela() {
   const { marcaId, tela } = Route.useParams();
   const acesso = useAcesso();
-  // hasOwn: "constructor" e afins também são chaves de qualquer objeto.
-  const daEmpresa = Object.hasOwn(DA_EMPRESA, tela) ? DA_EMPRESA[tela] : undefined;
-  if (daEmpresa) {
-    if (!daEmpresa(marcaId, acesso)) return <SemPermissao />;
-    return tela === "acessos" ? (
-      <Acessos key={marcaId} empresa={marcaId} />
-    ) : (
-      <Registros key={marcaId} empresa={marcaId} />
-    );
-  }
-  const Componente = Object.hasOwn(TELAS, tela) ? TELAS[tela] : undefined;
+  const Componente = TELAS[tela];
   if (!Componente || !telasDa(marcaId, acesso).some((t) => t.tela === tela))
     return <SemPermissao />;
   return <Componente key={marcaId} empresa={marcaId} />;

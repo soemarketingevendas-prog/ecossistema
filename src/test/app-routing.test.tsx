@@ -146,10 +146,9 @@ describe("Menu lateral", () => {
 
     const itens = itensMenu();
     expect(itens.map((i) => i.rotulo)).toContain("Pipeline");
-    expect(itens[0]?.rotulo).toBe("Indicadores");
     expect(itens.slice(-2)).toEqual([
-      { rotulo: "Acessos", href: "/marca/soe/acessos", ativo: false },
-      { rotulo: "Registros", href: "/marca/soe/registros", ativo: false },
+      { rotulo: "Acessos", href: "/acessos", ativo: false },
+      { rotulo: "Registros", href: "/registros", ativo: false },
     ]);
   });
 
@@ -169,35 +168,33 @@ describe("Menu lateral", () => {
     await abrirMenu("/marca/soe/pipeline", linhas);
     const soe = itensMenu().map((i) => i.rotulo);
     expect(soe).toContain("Pipeline");
-    expect(soe).toContain("Indicadores");
+    expect(soe).toContain("Relatórios");
     expect(soe).not.toContain("Acessos");
     expect(soe).not.toContain("Registros");
     expect(soe).not.toContain("Conexões");
   });
 
-  it("Acessos e Registros de dentro da empresa não trocam de empresa", async () => {
+  it("em /acessos, quem não é da Via Direta continua vendo o menu da própria empresa", async () => {
     const linhas = [
-      linha("via-direta", "Via Direta", "admin", ["crm", "aulas"]),
       linha("soe-sales", "SOE Sales", "admin", ["crm", "conversas"]),
       linha("soe", "SOE", "admin", ["crm", "conversas"]),
     ];
-    for (const tela of ["acessos", "registros"]) {
-      await abrirMenu(`/marca/soe-sales/${tela}`, linhas);
+    const acesso = montarAcesso("a@exemplo.com", linhas);
+    expect(empresaDoCaminho("/acessos", acesso.empresas)).toBe("soe");
 
-      const logo = document.querySelector<HTMLImageElement>('[data-sidebar="header"] img');
-      expect(logo?.getAttribute("alt")).toBe("SOE Sales");
-      const itens = itensMenu();
-      expect(itens.map((i) => i.rotulo)).toContain("Pipeline");
-      expect(itens.map((i) => i.rotulo)).not.toContain("Painel da central");
-      expect(itens.filter((i) => i.ativo).map((i) => i.href)).toEqual([`/marca/soe-sales/${tela}`]);
-    }
+    await abrirMenu("/acessos", linhas);
 
-    await abrirMenu("/painel", linhas);
-    expect(
-      itensMenu()
-        .slice(-2)
-        .map((i) => i.href),
-    ).toEqual(["/marca/via-direta/acessos", "/marca/via-direta/registros"]);
+    const logo = document.querySelector<HTMLImageElement>('[data-sidebar="header"] img');
+    expect(logo?.getAttribute("alt")).toBe("SOE");
+
+    const itens = itensMenu();
+    expect(itens.map((i) => i.rotulo)).toContain("Pipeline");
+    expect(itens.map((i) => i.rotulo)).not.toContain("Painel da central");
+    expect(itens.find((i) => i.rotulo === "Acessos")).toEqual({
+      rotulo: "Acessos",
+      href: "/acessos",
+      ativo: true,
+    });
   });
 
   it("sócio vê Acessos e Registros; financeiro não vê; implantador vê só Registros", async () => {
@@ -245,80 +242,47 @@ describe("Menu lateral", () => {
     expect(itens).not.toContain("Registros");
   });
 
-  const seletor = () => document.querySelector<HTMLSelectElement>('[data-sidebar="header"] select');
-  const voltar = () =>
-    [...document.querySelectorAll<HTMLAnchorElement>('[data-sidebar="header"] a')].find((a) =>
-      a.textContent?.includes("ROTA"),
-    );
-
-  it("quem tem uma empresa só volta ao grupo pelo link, sem seletor", async () => {
+  it("quem tem uma empresa só consegue voltar ao Início", async () => {
     const linhas = [linha("soe", "SOE", "admin", ["crm", "conversas"])];
     await abrirMenu("/marca/soe/pipeline", linhas);
 
-    expect(seletor()).toBeNull();
-    expect(voltar()?.getAttribute("href")).toBe("/inicio");
+    const seletor = document.querySelector<HTMLSelectElement>(
+      'select[aria-label="Trocar de empresa"]',
+    );
+    expect(seletor).not.toBeNull();
+    expect([...seletor!.options].map((o) => o.textContent)).toEqual(["ROTA", "SOE"]);
+
+    await act(async () => {
+      fireEvent.change(seletor!, { target: { value: GRUPO } });
+    });
+    expect(rota.navegar).toHaveBeenCalledWith({ to: "/inicio" });
 
     await abrirMenu("/inicio", linhas);
-    expect(voltar()).toBeUndefined();
-    expect(seletor()?.getAttribute("aria-label")).toBe("Ir para empresa");
     expect(itensMenu()).toEqual([
       { rotulo: "Início", href: "/inicio", ativo: true },
-      { rotulo: "Acessos e cargos", href: "/acessos", ativo: false },
       { rotulo: "Registros", href: "/registros", ativo: false },
     ]);
     const rodape = document.querySelector('[data-sidebar="footer"]')?.textContent ?? "";
     expect(rodape).toContain("Diretor da empresa");
   });
 
-  it("equipe de cliente com uma empresa só não vê seletor nem volta ao grupo", async () => {
-    await abrirMenu("/marca/clinica/pipeline", [
-      linha("clinica", "Clínica", "admin", ["crm"], "cliente"),
-    ]);
-    expect(seletor()).toBeNull();
-    expect(voltar()).toBeUndefined();
-  });
-
-  it("seletor não tem ROTA e só mostra cliente dentro da empresa dona", async () => {
-    const marca = (id: string) => ({ marca: { id } });
-    const linhas = [
-      linha("soe", "SOE", "super", ["crm"], "propria", marca("soe")),
-      linha("soe-sales", "SOE Sales", "super", ["crm"], "propria", marca("soe-sales")),
-      linha("cfc-modelo", "CFC Modelo", "super", ["crm"], "cliente", marca("soe-sales")),
-    ];
-    const opcoes = () => [...(seletor()?.options ?? [])].map((o) => o.textContent);
-
-    await abrirMenu("/marca/soe/pipeline", linhas);
-    expect(opcoes()).toEqual(["SOE", "SOE Sales"]);
-    await abrirMenu("/marca/soe-sales/pipeline", linhas);
-    expect(opcoes()).toEqual(["SOE", "SOE Sales", "CFC Modelo"]);
-    await abrirMenu("/inicio", linhas);
-    expect(opcoes()).toEqual(["SOE", "SOE Sales"]);
-
-    await act(async () => {
-      fireEvent.change(seletor()!, { target: { value: "soe-sales" } });
-    });
-    expect(rota.navegar).toHaveBeenCalledWith({
-      to: "/marca/$marcaId",
-      params: { marcaId: "soe-sales" },
-    });
-  });
-
-  it("/acessos e /registros são páginas do grupo", async () => {
+  it("painel geral não aparece mais no menu e /registros conta como página do grupo", async () => {
     const linhas = [
       linha("via-direta", "Via Direta", "super", ["crm", "aulas"]),
       linha("soe", "SOE", "super", ["crm", "conversas"]),
     ];
-    expect(empresaDoCaminho("/registros")).toBe(GRUPO);
-    expect(empresaDoCaminho("/acessos")).toBe(GRUPO);
+    expect(empresaDoCaminho("/registros", montarAcesso("a@exemplo.com", linhas).empresas)).toBe(
+      GRUPO,
+    );
 
     await abrirMenu("/registros", linhas);
 
     const itens = itensMenu();
     expect(itens).toEqual([
       { rotulo: "Início", href: "/inicio", ativo: false },
-      { rotulo: "Acessos e cargos", href: "/acessos", ativo: false },
       { rotulo: "Registros", href: "/registros", ativo: true },
     ]);
+    expect(itens.map((i) => i.rotulo)).not.toContain("Painel geral");
     const rodape = document.querySelector('[data-sidebar="footer"]')?.textContent ?? "";
     expect(rodape).toContain("Diretor do grupo");
     expect(rodape).not.toContain("Diretor do grupo, Diretor do grupo");

@@ -16,22 +16,28 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useSair } from "@/hooks/use-sair";
-import { useAcesso, type Perfil } from "@/lib/acesso";
+import { useAcesso, type Empresa, type Perfil } from "@/lib/acesso";
 import { VIA } from "@/lib/rotulos";
 import { VERSAO } from "@/lib/versao";
+import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
 import { usaInicio } from "@/modulos/base/regras/inicio";
-import {
-  GRUPO,
-  empresaDoCaminho,
-  opcoesDeTroca,
-  veAcessosDa,
-  veAcessosDoGrupo,
-  veRegistrosDa,
-  veRegistrosDoGrupo,
-} from "@/modulos/base/regras/navegacao";
 import { telasDa, telasDaVia } from "@/modulos/crm/regras/menu";
 
-export { GRUPO, empresaDoCaminho };
+/** Início não é de nenhuma empresa: mostra o grupo todo para a equipe. */
+export const GRUPO = "ecossistema";
+const DO_GRUPO = [{ to: "/inicio", rotulo: "Início" }] as const;
+
+const emAcessos = (path: string) => path === "/acessos" || path.startsWith("/acessos/");
+const emRegistros = (path: string) => path === "/registros" || path.startsWith("/registros/");
+
+export function empresaDoCaminho(path: string, empresas: Empresa[] = []): string {
+  if (path === "/geral" || emRegistros(path) || DO_GRUPO.some((i) => i.to === path)) return GRUPO;
+  if (path.startsWith("/marca/")) return decodeURIComponent(path.split("/")[2] ?? "");
+  if (emAcessos(path) && !empresas.some((e) => e.id === VIA)) {
+    return [...empresas].sort(porOrdemDoGrupo)[0]?.id ?? VIA;
+  }
+  return VIA;
+}
 
 const EQUIPE: Perfil[] = ["admin", "comercial", "suporte", "financeiro"];
 const MENU = [
@@ -110,18 +116,17 @@ function ItensCrm({
 
 export function AppSidebar() {
   const acesso = useAcesso();
-  const { email, empresas, ve, cargos, perfis, temModulo } = acesso;
+  const { email, empresas, ve, dirige, cargos, perfis, temModulo } = acesso;
   const { setOpenMobile } = useSidebar();
   const navigate = useNavigate();
   const sair = useSair();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const atual = empresaDoCaminho(path);
+  const atual = empresaDoCaminho(path, empresas);
   const empresaAtual = empresas.find((e) => e.id === atual);
   const nome = empresaAtual?.nome ?? "ROTA";
   const meus = perfis(VIA);
   const temInicio = usaInicio(acesso);
-  const veAcessos = veAcessosDoGrupo(acesso);
-  const veRegistros = veRegistrosDoGrupo(acesso);
+  const veRegistros = empresas.some((e) => e.tipo === "propria" && ve(e.id, "admin", "gestor_crm"));
 
   const itens = MENU.filter(
     (i) =>
@@ -131,47 +136,31 @@ export function AppSidebar() {
         ? meus.some((p) => (i.perfis as Perfil[]).includes(p))
         : ve(VIA, ...i.perfis)),
   );
-  const troca = opcoesDeTroca(atual, empresas);
-  // Clientes só aparecem dentro da empresa dona deles, num grupo à parte.
-  const dona = troca.grupo.find((e) => e.id === empresaAtual?.marca)?.nome;
+  const ordenadas = [...empresas].sort(porOrdemDoGrupo);
   const opcoesTroca = [
-    ...troca.grupo.map((e) => ({ v: e.id, l: e.nome })),
-    ...troca.clientes.map((e) => ({
-      v: e.id,
-      l: e.nome,
-      ...(troca.grupo.length > 0 ? { grupo: dona ? `Clientes da ${dona}` : "Clientes" } : {}),
-    })),
+    ...(temInicio ? [{ v: GRUPO, l: "ROTA" }] : []),
+    ...ordenadas.map((e) => ({ v: e.id, l: e.nome })),
   ];
-  const noGrupo = atual === GRUPO;
   const cargosRodape =
     atual === GRUPO ? [...new Set(empresas.flatMap((e) => cargos(e.id)))] : cargos(atual);
 
   function trocar(id: string) {
     setOpenMobile(false);
-    if (id === VIA) void navigate({ to: "/painel" });
+    if (id === GRUPO) void navigate({ to: "/inicio" });
+    else if (id === VIA) void navigate({ to: "/painel" });
     else void navigate({ to: "/marca/$marcaId", params: { marcaId: id } });
   }
 
   return (
     <Sidebar collapsible="offcanvas">
       <SidebarHeader className="gap-4 p-4">
-        {!noGrupo && temInicio && (
-          <Link
-            to="/inicio"
-            onClick={() => setOpenMobile(false)}
-            className="-mb-2 text-sm font-medium text-sidebar-foreground/80 hover:text-sidebar-accent-foreground"
-          >
-            ← ROTA
-          </Link>
-        )}
         <span className="text-lg font-semibold tracking-tight text-sidebar-accent-foreground">
           <Logo id={atual} nome={nome} tamanho="barra" />
         </span>
-        {opcoesTroca.length > (noGrupo ? 0 : 1) && (
+        {opcoesTroca.length > 1 && (
           <Escolha
-            rotulo={noGrupo ? "Ir para empresa" : "Trocar de empresa"}
-            placeholder={noGrupo ? "Ir para empresa" : "Escolha"}
-            value={noGrupo ? "" : atual}
+            rotulo="Trocar de empresa"
+            value={atual}
             onChange={trocar}
             opcoes={opcoesTroca}
             className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground"
@@ -179,31 +168,23 @@ export function AppSidebar() {
         )}
       </SidebarHeader>
       <SidebarContent>
-        {noGrupo && (temInicio || veAcessos || veRegistros) && (
+        {atual === GRUPO && (temInicio || veRegistros) && (
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
-                {temInicio && (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={path === "/inicio"} className={ITEM}>
-                      <Link to="/inicio" onClick={() => setOpenMobile(false)}>
-                        Início
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )}
-                {veAcessos && (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={path === "/acessos"} className={ITEM}>
-                      <Link to="/acessos" onClick={() => setOpenMobile(false)}>
-                        Acessos e cargos
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )}
+                {temInicio &&
+                  DO_GRUPO.map((i) => (
+                    <SidebarMenuItem key={i.to}>
+                      <SidebarMenuButton asChild isActive={path === i.to} className={ITEM}>
+                        <Link to={i.to} onClick={() => setOpenMobile(false)}>
+                          {i.rotulo}
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
                 {veRegistros && (
                   <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={path === "/registros"} className={ITEM}>
+                    <SidebarMenuButton asChild isActive={emRegistros(path)} className={ITEM}>
                       <Link to="/registros" onClick={() => setOpenMobile(false)}>
                         Registros
                       </Link>
@@ -224,35 +205,19 @@ export function AppSidebar() {
                   path={path}
                   aoClicar={() => setOpenMobile(false)}
                 />
-                {veAcessosDa(atual, acesso) && (
+                {empresaAtual?.tipo === "propria" && dirige(atual) && (
                   <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={path === `/marca/${atual}/acessos`}
-                      className={ITEM}
-                    >
-                      <Link
-                        to="/marca/$marcaId/$tela"
-                        params={{ marcaId: atual, tela: "acessos" }}
-                        onClick={() => setOpenMobile(false)}
-                      >
+                    <SidebarMenuButton asChild isActive={emAcessos(path)} className={ITEM}>
+                      <Link to="/acessos" onClick={() => setOpenMobile(false)}>
                         Acessos
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )}
-                {veRegistrosDa(atual, acesso) && (
+                {empresaAtual?.tipo === "propria" && ve(atual, "admin", "gestor_crm") && (
                   <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={path === `/marca/${atual}/registros`}
-                      className={ITEM}
-                    >
-                      <Link
-                        to="/marca/$marcaId/$tela"
-                        params={{ marcaId: atual, tela: "registros" }}
-                        onClick={() => setOpenMobile(false)}
-                      >
+                    <SidebarMenuButton asChild isActive={emRegistros(path)} className={ITEM}>
+                      <Link to="/registros" onClick={() => setOpenMobile(false)}>
                         Registros
                       </Link>
                     </SidebarMenuButton>
@@ -285,35 +250,19 @@ export function AppSidebar() {
                   path={path}
                   aoClicar={() => setOpenMobile(false)}
                 />
-                {veAcessosDa(VIA, acesso) && (
+                {dirige(VIA) && (
                   <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={path === `/marca/${VIA}/acessos`}
-                      className={ITEM}
-                    >
-                      <Link
-                        to="/marca/$marcaId/$tela"
-                        params={{ marcaId: VIA, tela: "acessos" }}
-                        onClick={() => setOpenMobile(false)}
-                      >
+                    <SidebarMenuButton asChild isActive={emAcessos(path)} className={ITEM}>
+                      <Link to="/acessos" onClick={() => setOpenMobile(false)}>
                         Acessos
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )}
-                {veRegistrosDa(VIA, acesso) && (
+                {ve(VIA, "admin", "gestor_crm") && (
                   <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={path === `/marca/${VIA}/registros`}
-                      className={ITEM}
-                    >
-                      <Link
-                        to="/marca/$marcaId/$tela"
-                        params={{ marcaId: VIA, tela: "registros" }}
-                        onClick={() => setOpenMobile(false)}
-                      >
+                    <SidebarMenuButton asChild isActive={emRegistros(path)} className={ITEM}>
+                      <Link to="/registros" onClick={() => setOpenMobile(false)}>
                         Registros
                       </Link>
                     </SidebarMenuButton>
