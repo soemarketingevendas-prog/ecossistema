@@ -62,7 +62,7 @@ export function CorpoDaPagina({
 }) {
   return (
     <main data-marca={p.marca} className="bg-background text-foreground">
-      <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 md:grid-cols-2 md:gap-x-10 md:py-14">
+      <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-10 md:py-14">
         <header className="grid content-start gap-3">
           <h1 className="text-3xl font-bold break-words md:text-4xl">{p.titulo}</h1>
           {p.subtitulo && (
@@ -78,6 +78,7 @@ export function CorpoDaPagina({
             {...(atualizar && { atualizar })}
             botao={p.botao}
             naPagina
+            semTitulo={p.titulo === p.oferta}
           />
           {p.com_whatsapp && p.whatsapp && (
             <Button asChild variant="outline">

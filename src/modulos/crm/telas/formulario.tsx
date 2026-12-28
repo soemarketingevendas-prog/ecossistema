@@ -65,6 +65,7 @@ export function CorpoDoFormulario({
   atualizar,
   botao = "Enviar",
   naPagina = false,
+  semTitulo = false,
 }: {
   form: Formulario;
   enviar?: (p: Envio) => ReturnType<typeof enviarFormulario>;
@@ -72,6 +73,8 @@ export function CorpoDoFormulario({
   botao?: string;
   /** Na landing page o título principal é o da página. */
   naPagina?: boolean;
+  /** Quando o título da página já é a oferta, não repete. */
+  semTitulo?: boolean;
 }) {
   const Titulo = naPagina ? "h2" : "h1";
   const [f, setF] = useState(VAZIO);
@@ -119,7 +122,8 @@ export function CorpoDoFormulario({
       {situacao === "enviado" ? (
         <div role="status" className="grid gap-4">
           <p className="break-words whitespace-pre-wrap">{form.agradecimento}</p>
-          {form.whatsapp && (
+          {/* Na landing page o botão de WhatsApp é o da página, que leva o código. */}
+          {form.whatsapp && !naPagina && (
             <Button asChild>
               <a href={`https://wa.me/${form.whatsapp}`} target="_blank" rel="noreferrer">
                 <MessageCircle className="size-4" /> Falar no WhatsApp
@@ -129,7 +133,9 @@ export function CorpoDoFormulario({
         </div>
       ) : (
         <form onSubmit={mandar} className="grid gap-4">
-          <Titulo className="text-xl font-semibold break-words">{form.oferta}</Titulo>
+          {!semTitulo && (
+            <Titulo className="text-xl font-semibold break-words">{form.oferta}</Titulo>
+          )}
           <Linha nome="Nome" obrigatoria>
             <Input
               required

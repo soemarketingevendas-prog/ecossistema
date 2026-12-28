@@ -67,7 +67,10 @@ export function contarPagina(
   tipo: "visita" | "clique",
   origem: Record<string, string>,
 ) {
-  void banco.rpc("contar_pagina", { p_codigo: codigo, p_tipo: tipo, p_origem: origem });
+  // O pedido só sai quando alguém espera por ele: sem o then(), nada é enviado.
+  void banco
+    .rpc("contar_pagina", { p_codigo: codigo, p_tipo: tipo, p_origem: origem })
+    .then(() => undefined);
 }
 
 export interface DadosDoEnvio {
