@@ -232,6 +232,18 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.21.0 (28/12/2026)
+
+- Captação, ao criar ou editar a campanha: **Quem atende** virou uma fila. Dá para pôr várias pessoas, mudar a
+  ordem, pausar (férias, folga) e tirar.
+- **Rodízio:** cada lead novo vai para quem está há mais tempo sem receber. Quem entra na fila depois recebe o
+  próximo. Com uma pessoa só, tudo vai para ela, como antes.
+- Quem já atende o contato continua com ele, e esse lead não gasta a vez de ninguém.
+- Quem está em pausa ou perdeu o acesso à empresa é pulado. Sem ninguém disponível, o lead entra sem
+  responsável e o aviso vai para a direção e a gestão comercial.
+- A lista de campanhas mostra de quem é o próximo lead. A contagem de cada pessoa aparece ao editar a campanha.
+- As campanhas que já existiam começam com o responsável antigo como único da fila.
+
 ## 0.20.0 (28/12/2026)
 
 - Captação, botão **Conexões** de cada campanha: o lead do formulário de anúncio entra no funil na hora em que a

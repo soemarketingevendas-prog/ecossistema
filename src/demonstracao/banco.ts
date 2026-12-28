@@ -784,6 +784,11 @@ const campanhas: Linha[] = [
     etapa_id: "sv-novo",
     produto_id: null,
     responsavel: VENDEDORES[0],
+    fila: [
+      { email: VENDEDORES[0], pausada: false, recebidos: 7, atende: true },
+      { email: VENDEDORES[1], pausada: false, recebidos: 5, atende: true },
+    ],
+    vez: VENDEDORES[1],
     etiquetas: [],
     perguntas: [
       { campo: "email", obrigatoria: false },
@@ -1498,7 +1503,16 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       funil_id: p.funil,
       etapa_id: p.etapa,
       produto_id: p.produto,
-      responsavel: p.responsavel,
+      responsavel: p.fila[0]?.email ?? null,
+      fila: p.fila.map((x: Linha) => ({
+        ...x,
+        atende: true,
+        recebidos:
+          (velha?.["fila"] as Linha[] | undefined)?.find((y) => y["email"] === x["email"])?.[
+            "recebidos"
+          ] ?? 0,
+      })),
+      vez: p.fila.find((x: Linha) => !x["pausada"])?.email ?? null,
       etiquetas: p.etiquetas,
       perguntas: p.perguntas,
       agradecimento: p.agradecimento,

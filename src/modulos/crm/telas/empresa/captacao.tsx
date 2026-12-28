@@ -85,6 +85,11 @@ export function Captacao({ empresa }: { empresa: string }) {
               <div className="min-w-48 flex-1">
                 <p className="font-medium break-words">{c.nome}</p>
                 <p className="text-xs break-words text-muted-foreground">{c.oferta}</p>
+                <p className="text-xs break-all text-muted-foreground">
+                  {c.vez
+                    ? `${c.fila.length > 1 ? "Próximo lead" : "Atende"}: ${c.vez}`
+                    : "Sem ninguém para atender: o lead entra sem responsável"}
+                </p>
               </div>
               <div className="flex items-center gap-5 tabular-nums">
                 <span>
@@ -312,7 +317,7 @@ function EditorDeCampanha({
     funil: atual?.funil_id ?? d.funis[0]?.id ?? "",
     etapa: atual ? (atual.etapa_id ?? "") : (d.funis[0]?.etapas[0]?.id ?? ""),
     produto: atual?.produto_id ?? NENHUM,
-    responsavel: atual?.responsavel ?? NENHUM,
+    fila: atual?.fila ?? [],
     etiquetas: atual?.etiquetas ?? [],
     perguntas: atual?.perguntas ?? [],
     agradecimento: atual?.agradecimento ?? "Recebemos o seu pedido. Em breve falamos com você.",
@@ -326,8 +331,7 @@ function EditorDeCampanha({
   );
   const escolhidas = (lista: typeof perguntas) =>
     mudar({ perguntas: lista.map(({ campo, obrigatoria }) => ({ campo, obrigatoria })) });
-  // O produto e a pessoa guardados podem ter saído da lista: sem isto, o campo apareceria vazio.
-  const pessoas = [...new Set([...d.pessoas, ...(atual?.responsavel ? [atual.responsavel] : [])])];
+  const foraDaFila = d.pessoas.filter((p) => !f.fila.some((x) => x.email === p));
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
@@ -340,7 +344,7 @@ function EditorDeCampanha({
             ...f,
             id: atual?.id ?? null,
             produto: f.produto === NENHUM ? null : f.produto,
-            responsavel: f.responsavel === NENHUM ? null : f.responsavel,
+            fila: f.fila.map(({ email, pausada }) => ({ email, pausada })),
             perguntas: perguntas.map(({ campo, obrigatoria }) => ({ campo, obrigatoria })),
           },
         }),
@@ -425,17 +429,6 @@ function EditorDeCampanha({
               opcoes={etapas.map((x) => ({ v: x.id, l: x.nome }))}
             />
           </Campo>
-          <Campo rotulo="Quem atende">
-            <Escolha
-              rotulo="Quem atende"
-              value={f.responsavel}
-              onChange={(responsavel) => mudar({ responsavel })}
-              opcoes={[
-                { v: NENHUM, l: "Ninguém: entra sem responsável" },
-                ...pessoas.map((p) => ({ v: p, l: p })),
-              ]}
-            />
-          </Campo>
           <Campo rotulo="Produto">
             <Escolha
               rotulo="Produto"
@@ -477,6 +470,88 @@ function EditorDeCampanha({
             </div>
           </fieldset>
         )}
+        <div className="grid gap-1.5">
+          <p className="text-sm font-medium">Quem atende</p>
+          {f.fila.length > 0 && (
+            <ul className="divide-y rounded-lg border text-sm">
+              {f.fila.map((p, i) => (
+                <li key={p.email} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
+                  <span className="min-w-32 flex-1 break-all">
+                    {p.email}
+                    <span className="block text-xs text-muted-foreground">
+                      {p.atende === false
+                        ? "Sem acesso à empresa: o rodízio pula"
+                        : `${p.recebidos ?? 0} ${p.recebidos === 1 ? "lead recebido" : "leads recebidos"}`}
+                    </span>
+                  </span>
+                  <label className="flex items-center gap-2">
+                    <Switch
+                      aria-label={`${p.email} recebe leads`}
+                      checked={!p.pausada}
+                      onCheckedChange={(recebe) =>
+                        mudar({
+                          fila: f.fila.map((x) =>
+                            x.email === p.email ? { ...x, pausada: !recebe } : x,
+                          ),
+                        })
+                      }
+                    />
+                    {p.pausada ? "Em pausa" : "Recebendo"}
+                  </label>
+                  <span className="flex">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={i === 0}
+                      aria-label={`Subir ${p.email}`}
+                      onClick={() => mudar({ fila: mover(f.fila, i, -1) })}
+                    >
+                      <ArrowUp />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={i === f.fila.length - 1}
+                      aria-label={`Descer ${p.email}`}
+                      onClick={() => mudar({ fila: mover(f.fila, i, 1) })}
+                    >
+                      <ArrowDown />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Tirar ${p.email}`}
+                      onClick={() => mudar({ fila: f.fila.filter((x) => x.email !== p.email) })}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {foraDaFila.length > 0 && f.fila.length < 30 && (
+            <Escolha
+              rotulo="Adicionar pessoa"
+              placeholder="Adicionar pessoa"
+              value=""
+              onChange={(email) =>
+                mudar({ fila: [...f.fila, { email, pausada: false, recebidos: 0, atende: true }] })
+              }
+              opcoes={foraDaFila.map((p) => ({ v: p, l: p }))}
+            />
+          )}
+          <p className="text-xs text-muted-foreground">
+            {f.fila.length === 0
+              ? "Sem ninguém, o lead entra sem responsável e o aviso vai para a gestão."
+              : f.fila.length === 1
+                ? "Todo lead novo vai para esta pessoa. Com mais gente, vira rodízio."
+                : "Rodízio: cada lead novo vai para quem está há mais tempo sem receber. Quem já atende o contato continua com ele."}
+          </p>
+        </div>
         <div className="grid gap-1.5">
           <p className="text-sm font-medium">Perguntas</p>
           {perguntas.length > 0 && (

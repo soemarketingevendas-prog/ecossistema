@@ -42,6 +42,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Venda com responsáveis e painel de atividades (0.18.0) | Parcial | No site de teste, com o `28` e o `29`. Falta o Neto validar, cadastrar na produção o que cada empresa vende e quem cuida, e dar o sim: a produção recebe só o `28` |
 | Formulário que vira card (0.19.0) | Parcial | No site de teste, com o `30` e o `31`. Falta o Neto validar, cada empresa entregar o texto de autorização e a política de privacidade conferidos pelo advogado, e dar o sim para a produção, que recebe só o `30`. O site de teste pede login da Vercel: o link do formulário só abre lá para quem tem esse login |
 | Conexões de anúncios (0.20.0) | Parcial | No site de teste, com o `32`, o `33` e o serviço `captacao` no Supabase de teste. Google e Outra plataforma funcionam. A Meta está pronta e testada só com avisos simulados: falta o aplicativo do grupo na Meta (quem administra o gerenciador de negócios cria, a Meta aprova) e os três segredos `META_APP_ID`, `META_APP_SECRET` e `META_AVISO_SENHA` no serviço. Ligação direta com o TikTok depende de conta de desenvolvedor de lá. Falta o Neto validar e dar o sim para a produção, que recebe o `32` e o serviço |
+| Rodízio de leads (0.21.0) | Parcial | No site de teste, com o `34` e o `35`. Fila por campanha, pausa e rodízio prontos. Ficaram de fora: limite de leads abertos por vendedor, pesos, horário de trabalho e passar o lead adiante se ninguém atender (entra com as automações). Falta o Neto validar |
 | Gestor de tráfego: clientes ativos e botão para a BM | Falta | Desenho aprovado em 27/12/2026: terceira entrega |
 | Entrada por empresa (0.14.0) | Parcial | No site de teste desde 27/12/2026, com o `22` no banco de teste e a chave ligada só lá. Falta o Neto validar e dar o sim para a produção |
 | Página inicial com números por cargo | Parcial | No banco de teste desde 25/12/2026 (`banco/10` e `11`), com a conferência passando. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas; as 16 etapas, da ficha de implantação |
@@ -50,7 +51,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Inbox no estilo do WhatsApp Web | Parcial | Testar com número real; reagir, editar e apagar; transferência |
 | Transcrição de áudio | Falta | Entrega 3 cria o botão; o serviço vem depois |
 | Follow-up por WhatsApp e e-mail | Falta | Entrega 3 cria a tela, sem enviar |
-| Entrada automática de leads | Parcial | Formulário pronto na 0.19.0 e entradas do Google e de outras plataformas na 0.20.0; faltam o aplicativo da Meta e o rodízio entre vendedores |
+| Entrada automática de leads | Parcial | Formulário pronto na 0.19.0 e entradas do Google e de outras plataformas na 0.20.0; rodízio entre vendedores na 0.21.0; falta o aplicativo da Meta |
 | Agenda da equipe comercial | Parcial | Provada no banco de teste como super administrador e vendedor; falta ligar o Google Agenda |
 
 ## Etapa 2: Via Direta

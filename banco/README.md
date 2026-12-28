@@ -37,6 +37,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `31-captacao-ficticia.sql`                | **Só no teste, nunca em banco real:** autorização de exemplo, uma campanha e dois envios inventados. Precisa do `29` e do `30`                                                            |
 | `32-conexoes-de-anuncios.sql`             | Entradas de lead por plataforma de anúncio (Google, Meta e outras) e chegada do lead na hora. Precisa do `30`. Vale para teste e produção                                                 |
 | `33-conexoes-ficticias.sql`               | **Só no teste, nunca em banco real:** duas entradas de exemplo e um lead inventado do Google. Precisa do `31` e do `32`                                                                   |
+| `34-rodizio-de-leads.sql`                 | Fila de quem atende em cada campanha e rodízio dos leads novos. Precisa do `32`. Vale para teste e produção                                                                               |
+| `35-rodizio-ficticio.sql`                 | **Só no teste, nunca em banco real:** filas de exemplo em duas campanhas inventadas. Precisa do `33` e do `34`                                                                            |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

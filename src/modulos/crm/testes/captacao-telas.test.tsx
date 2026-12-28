@@ -50,6 +50,11 @@ const dados: Dados = {
       etapa_id: "e",
       produto_id: null,
       responsavel: "saiu@exemplo.com",
+      fila: [
+        { email: "saiu@exemplo.com", pausada: false, recebidos: 3, atende: false },
+        { email: "ana@exemplo.com", pausada: false, recebidos: 1, atende: true },
+      ],
+      vez: "ana@exemplo.com",
       etiquetas: [],
       perguntas: [
         { campo: "email", obrigatoria: false },
@@ -190,9 +195,47 @@ describe("tela Captação", () => {
           id: "c1",
           etapa: "e",
           produto: null,
-          responsavel: "saiu@exemplo.com",
+          fila: [
+            { email: "saiu@exemplo.com", pausada: false },
+            { email: "ana@exemplo.com", pausada: false },
+          ],
           perguntas: [{ campo: "email", obrigatoria: false }],
         }),
+      }),
+    );
+  });
+
+  it("mostra de quem é a vez e salva a fila com pausa, ordem nova e sem quem foi tirado", async () => {
+    abrir("gestor_comercial");
+    expect(screen.getByText("Próximo lead: ana@exemplo.com")).toBeTruthy();
+    fireEvent.click(botao("Editar Campanha A")!);
+    expect(screen.getByText("Sem acesso à empresa: o rodízio pula")).toBeTruthy();
+    expect(screen.getByText("1 lead recebido")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "ana@exemplo.com recebe leads" }));
+    fireEvent.click(botao("Subir ana@exemplo.com")!);
+    fireEvent.click(botao("Salvar")!);
+    await waitFor(() =>
+      expect(m.rpc).toHaveBeenCalledWith("salvar_campanha", {
+        p_empresa: "soe",
+        p: expect.objectContaining({
+          fila: [
+            { email: "ana@exemplo.com", pausada: true },
+            { email: "saiu@exemplo.com", pausada: false },
+          ],
+        }),
+      }),
+    );
+    fireEvent.click(botao("Editar Campanha A")!);
+    fireEvent.click(botao("Tirar saiu@exemplo.com")!);
+    fireEvent.click(botao("Tirar ana@exemplo.com")!);
+    expect(
+      screen.getByText(/o lead entra sem responsável e o aviso vai para a gestão/),
+    ).toBeTruthy();
+    fireEvent.click(botao("Salvar")!);
+    await waitFor(() =>
+      expect(m.rpc).toHaveBeenCalledWith("salvar_campanha", {
+        p_empresa: "soe",
+        p: expect.objectContaining({ fila: [] }),
       }),
     );
   });

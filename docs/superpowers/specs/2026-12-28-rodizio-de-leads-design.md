@@ -1,6 +1,6 @@
 # Rodízio de leads por campanha — desenho
 
-Data: 28/12/2026 · Situação: aguardando aprovação do Neto
+Data: 28/12/2026 · Situação: aprovado pelo Neto em 28/12/2026 e construído na 0.21.0
 
 ## Para que serve
 
@@ -33,7 +33,7 @@ da fila, na hora em que chega (formulário, Google, Meta ou outra plataforma).
 
 - **Formulário da campanha:** o campo "Responsável" vira "Quem atende": escolher várias pessoas,
   mudar a ordem, pausar e tirar.
-- **Lista de campanhas:** mostra de quem é a próxima vez e quantos leads cada um recebeu.
+- **Lista de campanhas:** mostra de quem é a próxima vez. Quantos leads cada um recebeu aparece ao editar a campanha.
 - Só quem já pode criar e mudar campanha mexe na fila. O vendedor vê, não muda.
 
 ## Banco
@@ -41,7 +41,7 @@ da fila, na hora em que chega (formulário, Google, Meta ou outra plataforma).
 - Arquivo novo `banco/34-rodizio-de-leads.sql` (teste e produção): tabela da fila
   (campanha, pessoa, ordem, pausada, última vez que recebeu); a fila nasce com o responsável atual de
   cada campanha; `entrar_lead`, `salvar_campanha` e `captacao_da` passam a usar a fila.
-  A coluna `responsavel` da campanha fica, sem uso, para não quebrar nada que já rodou.
+  A coluna `responsavel` da campanha fica com a primeira pessoa da fila, para não quebrar nada que já rodou.
 - Arquivo `banco/35-rodizio-ficticio.sql` (só teste): duas campanhas fictícias com fila de três pessoas.
 
 ## Fora desta entrega

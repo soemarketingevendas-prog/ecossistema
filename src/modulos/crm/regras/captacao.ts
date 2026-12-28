@@ -44,6 +44,17 @@ export interface Campanha {
   leads: number;
   vendas: number;
   entradas: Entrada[];
+  /** Quem atende, em ordem. Cada lead novo vai para quem está há mais tempo sem receber. */
+  fila: NaFila[];
+  /** De quem é a vez. Nulo: ninguém disponível, o lead entra sem responsável. */
+  vez: string | null;
+}
+export interface NaFila {
+  email: string;
+  pausada: boolean;
+  recebidos: number;
+  /** Falso para quem perdeu o acesso à empresa: o rodízio pula. */
+  atende: boolean;
 }
 /** Uma plataforma de anúncio ligada à campanha: o lead de lá entra no funil na hora. */
 export interface Entrada {
