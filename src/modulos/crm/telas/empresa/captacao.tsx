@@ -83,9 +83,9 @@ export function Captacao({ empresa }: { empresa: string }) {
           {campanhas.map((c) => (
             <li
               key={c.id}
-              className="grid gap-3 px-4 py-3 text-sm lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center"
+              className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm"
             >
-              <div className="min-w-0">
+              <div className="min-w-48 flex-1">
                 <p className="font-medium break-words">{c.nome}</p>
                 <p className="text-xs break-words text-muted-foreground">{c.oferta}</p>
               </div>
