@@ -20,6 +20,7 @@ import { ListaDeLigacoes } from "@/modulos/crm/telas/empresa/ligacoes";
 import { Pipeline } from "@/modulos/crm/telas/empresa/quadro";
 import { Relatorios } from "@/modulos/crm/telas/empresa/relatorios";
 import { Tarefas } from "@/modulos/crm/telas/empresa/tarefas";
+import { Trafego } from "@/modulos/crm/telas/empresa/trafego";
 
 export const Route = createFileRoute("/_authenticated/marca/$marcaId/$tela")({
   validateSearch: (s: Record<string, unknown>): { conversa?: string } =>
@@ -34,6 +35,7 @@ const TELAS: Record<string, (p: { empresa: string }) => React.ReactNode> = {
   pipeline: Pipeline,
   contatos: Contatos,
   captacao: Captacao,
+  trafego: Trafego,
   clientes: Clientes,
   agenda: Agenda,
   tarefas: Tarefas,

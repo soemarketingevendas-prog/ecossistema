@@ -161,7 +161,7 @@ const Titulo = ({ children }: { children: ReactNode }) => (
   <h2 className="mb-3 text-base font-semibold">{children}</h2>
 );
 
-function Numero({ nome, valor, nota }: { nome: string; valor: ReactNode; nota: string }) {
+export function Numero({ nome, valor, nota }: { nome: string; valor: ReactNode; nota: string }) {
   return (
     <Cartao className="h-full">
       <p className="text-sm text-muted-foreground">{nome}</p>

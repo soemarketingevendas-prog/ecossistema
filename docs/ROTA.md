@@ -65,6 +65,7 @@ equipe e Atividades aparecem para `cs`, `social_media`, `trafego`, `treinador` e
 | Ligações                 | `/marca/<empresa>/ligacoes`   | admin, comercial, suporte, financeiro                                       | conversas |
 | Contatos                 | `/marca/<empresa>/contatos`   | admin, comercial, suporte, financeiro                                       | crm       |
 | Captação                 | `/marca/<empresa>/captacao`   | admin, gestor_comercial, trafego; só a direção muda a autorização           | crm       |
+| Tráfego                  | `/marca/<empresa>/trafego`    | admin, gestor_comercial, trafego; só números, sem dado de lead              | crm       |
 | Clientes                 | `/marca/<empresa>/clientes`   | admin, comercial, cs, social_media, trafego, treinador; cada um vê os seus  | crm       |
 | Agenda                   | `/marca/<empresa>/agenda`     | admin, comercial, suporte, cs, social_media, trafego, treinador             | crm       |
 | Atividades               | `/marca/<empresa>/tarefas`    | admin, comercial, suporte, financeiro, cs, social_media, trafego, treinador | crm       |

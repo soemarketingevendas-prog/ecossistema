@@ -41,6 +41,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `35-rodizio-ficticio.sql`                 | **Só no teste, nunca em banco real:** filas de exemplo em duas campanhas inventadas. Precisa do `33` e do `34`                                                                            |
 | `36-pagina-da-campanha.sql`               | Landing page da campanha e contagem de visitas e cliques. Precisa do `34`. Vale para teste e produção                                                                                     |
 | `37-pagina-ficticia.sql`                  | **Só no teste, nunca em banco real:** página de exemplo e visitas inventadas nas duas campanhas fictícias. Precisa do `35` e do `36`                                                      |
+| `38-painel-de-trafego.sql`                | Investimento digitado por campanha, origem e mês, e a consulta do painel de tráfego. Precisa do `36`. Vale para teste e produção                                                          |
+| `39-trafego-ficticio.sql`                 | **Só no teste, nunca em banco real:** investimento inventado nas duas campanhas fictícias. Precisa do `35` e do `38`                                                                      |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

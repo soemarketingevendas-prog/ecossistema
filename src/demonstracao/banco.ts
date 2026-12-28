@@ -773,6 +773,7 @@ const envios: Linha[] = [
     criado_em: iso(0, 8),
   },
 ];
+const investimentos: Linha[] = [];
 const campanhas: Linha[] = [
   {
     id: "ca1",
@@ -1542,6 +1543,37 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       ...dados,
     });
     return id;
+  },
+  // Uma origem só por campanha: basta para mostrar o painel.
+  trafego_da: (p) => {
+    const daqui = campanhas.filter((c) => c["empresa_id"] === p["p_empresa"]);
+    const ids = daqui.map((c) => c["id"]);
+    const meus = investimentos.filter((i) => ids.includes(i["campanha_id"]));
+    return structuredClone({
+      campanhas: daqui.map((c) => ({ id: c["id"], nome: c["nome"], ativa: c["ativa"] })),
+      linhas: daqui.map((c) => ({
+        campanha_id: c["id"],
+        canal: "Meta",
+        visitas: c["visitas"],
+        cliques: c["cliques"],
+        leads: c["leads"],
+        abertas: c["leads"] - c["vendas"],
+        vendas: c["vendas"],
+        valor: c["vendas"] * 1500,
+        investimento: meus
+          .filter((i) => i["campanha_id"] === c["id"] && i["canal"] === "Meta")
+          .reduce((t, i) => t + i["valor"], 0),
+        anuncios: [],
+      })),
+      investimentos: meus,
+    });
+  },
+  salvar_investimento: (p) => {
+    const chave = { campanha_id: p["p_campanha"], canal: p["p_canal"], mes: p["p_mes"] };
+    const i = investimentos.findIndex((x) => Object.entries(chave).every(([k, v]) => x[k] === v));
+    if (i >= 0) investimentos.splice(i, 1);
+    investimentos.push({ ...chave, valor: p["p_valor"] });
+    return null;
   },
   salvar_pagina: ({ p_campanha, p }) => {
     campanhas.find((c) => c["id"] === p_campanha)!["pagina"] = {

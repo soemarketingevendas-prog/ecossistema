@@ -24,6 +24,13 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
     modulo: "crm",
     perfis: ["admin", "gestor_comercial", "trafego"],
   },
+  // Mesmos cargos da Captação: é o banco que decide, por cuida_da_captacao().
+  {
+    tela: "trafego",
+    rotulo: "Tráfego",
+    modulo: "crm",
+    perfis: ["admin", "gestor_comercial", "trafego"],
+  },
   {
     tela: "clientes",
     rotulo: "Clientes",

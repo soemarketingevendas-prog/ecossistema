@@ -170,7 +170,7 @@ describe("cargos", () => {
       "agenda",
       "tarefas",
     ]);
-    expect(telas(de("trafego"))).toEqual(["captacao", "clientes", "agenda", "tarefas"]);
+    expect(telas(de("trafego"))).toEqual(["captacao", "trafego", "clientes", "agenda", "tarefas"]);
     for (const p of ["treinador", "social_media"] as const)
       expect(telas(de(p)), p).toEqual(["clientes", "agenda", "tarefas"]);
     // Quem vende acompanha os clientes que fechou.

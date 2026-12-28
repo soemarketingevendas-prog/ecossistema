@@ -232,6 +232,19 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.23.0 (28/12/2026)
+
+- Página nova **Tráfego**, no menu de cada empresa, para a direção, o gestor comercial e o gestor de tráfego.
+  Mostra só números: nenhum dado de lead aparece ali.
+- Escolha o período: este mês, mês passado, 7 dias, 30 dias ou as datas que quiser.
+- Para cada campanha, uma linha por origem (Meta, Google, TikTok, Site): visitas, cliques no WhatsApp, leads,
+  oportunidades em aberto, vendas e valor vendido. **Ver anúncios** abre os números por campanha de anúncio e por
+  anúncio, quando a plataforma manda esses nomes.
+- Conta quem chegou no período e até onde cada um foi: a venda de um lead de novembro aparece em novembro.
+- Botão **Investimento** da campanha: digite quanto foi gasto por origem e mês. Com isso aparecem custo por
+  lead, custo por venda e retorno (vendido dividido pelo investido). Sem investimento, ficam com um traço.
+- Num período menor que o mês, o painel usa a parte do investimento proporcional aos dias.
+
 ## 0.22.0 (28/12/2026)
 
 - Captação, botão **Página** de cada campanha: uma landing page pronta, com a cor e o logo da empresa, para
