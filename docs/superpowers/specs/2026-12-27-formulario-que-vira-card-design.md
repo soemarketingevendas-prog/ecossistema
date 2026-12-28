@@ -1,6 +1,6 @@
 # Formulário que vira card (Captação A)
 
-Segunda entrega da ordem aprovada em `2026-12-27-modelo-proprio-design.md`. Aguarda o sim do Neto.
+Segunda entrega da ordem aprovada em `2026-12-27-modelo-proprio-design.md`. Aprovado pelo Neto em 28/12/2026.
 
 ## Para quê
 

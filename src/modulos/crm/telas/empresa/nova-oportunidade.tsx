@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { banco, useGravar, type Contato, type Funil } from "@/modulos/crm/dados/empresa";
 import { lerReais } from "@/modulos/crm/regras/oportunidade";
 
+import { CampoDeOrigem } from "./origem";
+
 /** Com funil, cria o contato e já abre a oportunidade. Sem funil, só o contato. */
 export function NovaOportunidade({
   empresa,
@@ -91,7 +93,7 @@ export function NovaOportunidade({
               {campo("telefone", "WhatsApp", "tel")}
               {campo("email", "E-mail", "email")}
               {campo("cidade", "Cidade")}
-              {campo("origem", "Origem")}
+              <CampoDeOrigem valor={f.origem} mudar={(origem) => setF({ ...f, origem })} />
             </>
           )}
           {funil && campo("valor", "Valor (R$)")}
@@ -100,7 +102,10 @@ export function NovaOportunidade({
           <Button type="button" variant="outline" onClick={fechar}>
             Voltar
           </Button>
-          <Button type="submit" disabled={enviando || !f.nome.trim() || !(valor >= 0)}>
+          <Button
+            type="submit"
+            disabled={enviando || !f.nome.trim() || (!pronto && !f.origem.trim()) || !(valor >= 0)}
+          >
             Salvar
           </Button>
         </div>

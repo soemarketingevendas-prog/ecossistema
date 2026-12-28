@@ -4,6 +4,7 @@
 import type { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { idDe } from "@/modulos/base/regras/entrada";
+import { perguntasDe } from "@/modulos/crm/regras/captacao";
 
 type Linha = Record<string, any>;
 const V = "via-direta";
@@ -734,7 +735,70 @@ const clienteNovo = (id: string, nome: string, pronto: boolean): Linha => ({
     : [{ motivo: "Conferir a implantação", pedido_em: iso(-1), liberado_em: null }],
 });
 
+/** Um cadastro repetido de propósito, para mostrar "Juntar com outro". */
+contatos.push({
+  id: "sc-repetido",
+  empresa_id: S_,
+  nome: "Clínica Exemplo (formulário)",
+  telefone: "(00) 90000-2099",
+  email: "cliente0@exemplo.com",
+  cidade: null,
+  origem: "Meta",
+  observacao: null,
+  responsavel: VENDEDORES[0],
+  repetido_de: "sc0",
+});
+const LGPD = {
+  texto:
+    "Exemplo: autorizo a empresa a guardar estes dados e a falar comigo por WhatsApp, telefone ou e-mail sobre este pedido.",
+  politica: "https://example.com/privacidade",
+  ofertas: "Quero receber novidades e ofertas.",
+};
+const lgpd: Record<string, Linha> = { [S_]: LGPD };
+const envios: Linha[] = [
+  {
+    id: "ev1",
+    empresa_id: S_,
+    contato_id: "sc0",
+    campanha: "Diagnóstico gratuito",
+    gerou_card: true,
+    nome: "Clínica Exemplo",
+    telefone: "(00) 90000-2000",
+    respostas: [{ pergunta: "Porte", resposta: "Pequeno" }],
+    canal: "Meta",
+    origem: { utm_source: "instagram", utm_campaign: "campanha-exemplo", aparelho: "celular" },
+    aceite: LGPD.texto,
+    politica: LGPD.politica,
+    ofertas: null,
+    criado_em: iso(0, 8),
+  },
+];
+const campanhas: Linha[] = [
+  {
+    id: "ca1",
+    codigo: "exemplo",
+    empresa_id: S_,
+    nome: "Diagnóstico gratuito",
+    oferta: "Diagnóstico gratuito do seu atendimento",
+    funil_id: "sv",
+    etapa_id: "sv-novo",
+    produto_id: null,
+    responsavel: VENDEDORES[0],
+    etiquetas: [],
+    perguntas: [
+      { campo: "email", obrigatoria: false },
+      { campo: "cp1", obrigatoria: true },
+    ],
+    agradecimento: "Recebemos o seu pedido. Em breve falamos com você.",
+    whatsapp: "5500900000000",
+    ativa: true,
+    leads: 12,
+    vendas: 2,
+  },
+];
+
 const tabelas: Record<string, Linha[]> = {
+  captacao_envios: envios,
   empresas: [
     clienteNovo("cl1", "Auto Escola Exemplo", true),
     clienteNovo("cl2", "CFC Modelo", false),
@@ -1387,6 +1451,98 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       ordem: modelo === "sv" ? 1 : modelo === "sp" ? 2 : 3,
     });
     return id;
+  },
+  captacao_da: (p) => {
+    const da = (lista: Linha[]) =>
+      lista
+        .filter((l) => l["empresa_id"] === p["p_empresa"])
+        .map((l) => ({ ...l, id: l["id"], nome: l["nome"] }));
+    return structuredClone({
+      campanhas: campanhas.filter((c) => c["empresa_id"] === p["p_empresa"]),
+      lgpd: lgpd[p["p_empresa"]] ?? null,
+      marca: p["p_empresa"],
+      funis: da(tabelas["funis"]!).map((f) => ({
+        id: f.id,
+        nome: f.nome,
+        etapas: etapas.filter(
+          (e) => e["funil_id"] === f.id && e["tipo"] === "aberta" && !e["exige_data"],
+        ),
+      })),
+      produtos: da(produtos),
+      etiquetas: da(etiquetas),
+      campos: da(campos),
+      pessoas: [VENDEDORES[0], VENDEDORES[1]],
+    });
+  },
+  salvar_campanha: ({ p_empresa, p }) => {
+    const velha = campanhas.find((c) => c["id"] === p.id);
+    const dados = {
+      nome: p.nome,
+      oferta: p.oferta,
+      funil_id: p.funil,
+      etapa_id: p.etapa,
+      produto_id: p.produto,
+      responsavel: p.responsavel,
+      etiquetas: p.etiquetas,
+      perguntas: p.perguntas,
+      agradecimento: p.agradecimento,
+      whatsapp: p.whatsapp.replace(/\D/g, "") || null,
+    };
+    if (velha) return Object.assign(velha, dados)["id"];
+    const id = crypto.randomUUID();
+    const nova = { id, codigo: id.slice(0, 8), empresa_id: p_empresa, ativa: false };
+    campanhas.push({ ...nova, leads: 0, vendas: 0, ...dados });
+    return id;
+  },
+  ligar_campanha: (p) => {
+    campanhas.find((c) => c["id"] === p["p_id"])!["ativa"] = p["p_ligar"];
+    return null;
+  },
+  salvar_lgpd: (p) => {
+    lgpd[p["p_empresa"]] = {
+      texto: p["p_texto"],
+      politica: p["p_politica"],
+      ofertas: p["p_ofertas"],
+    };
+    return null;
+  },
+  formulario: (p) => {
+    const c = campanhas.find((x) => x["codigo"] === p["p_codigo"] && x["ativa"]);
+    const texto = c && lgpd[c["empresa_id"]];
+    if (!texto) return null;
+    return {
+      ...texto,
+      empresa: "SOE Sales",
+      marca: c["empresa_id"],
+      cliente: false,
+      cor: null,
+      logo: null,
+      oferta: c["oferta"],
+      agradecimento: c["agradecimento"],
+      whatsapp: c["whatsapp"],
+      versao: "1",
+      perguntas: perguntasDe(c["perguntas"], campos as never),
+    };
+  },
+  // Na demonstração, só conta o lead: quem cria contato e card é o banco.
+  enviar_formulario: (p) => {
+    campanhas.find((c) => c["codigo"] === p["p_codigo"])!["leads"]++;
+    return null;
+  },
+  juntar_contatos: ({ p_fica, p_sai }) => {
+    const fica = contatos.find((c) => c["id"] === p_fica)!;
+    for (const lista of [negocios, conversas, ligacoes, tarefas, reunioes, envios])
+      for (const l of lista)
+        if (l["contato_id"] === p_sai) {
+          l["contato_id"] = p_fica;
+          if ("contato" in l) l["contato"] = fica;
+        }
+    for (const c of contatos) if (c["repetido_de"] === p_sai) c["repetido_de"] = null;
+    contatos.splice(
+      contatos.findIndex((c) => c["id"] === p_sai),
+      1,
+    );
+    return null;
   },
   salvar_contato: (p) => {
     const chave = (v: unknown) => String(v ?? "").replace(/\D/g, "");

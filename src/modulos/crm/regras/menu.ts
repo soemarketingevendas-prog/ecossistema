@@ -19,6 +19,12 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
   { tela: "ligacoes", rotulo: "Ligações", modulo: "conversas", perfis: EQUIPE },
   { tela: "contatos", rotulo: "Contatos", modulo: "crm", perfis: EQUIPE },
   {
+    tela: "captacao",
+    rotulo: "Captação",
+    modulo: "crm",
+    perfis: ["admin", "gestor_comercial", "trafego"],
+  },
+  {
     tela: "clientes",
     rotulo: "Clientes",
     modulo: "crm",

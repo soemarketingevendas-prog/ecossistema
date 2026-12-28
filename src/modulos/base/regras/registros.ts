@@ -4,6 +4,8 @@ import type { Setor } from "@/lib/acesso";
 const TABELAS: Record<string, [string, Setor]> = {
   contatos: ["contato", "comercial"],
   negocios: ["negócio", "comercial"],
+  campanhas: ["campanha", "comercial"],
+  captacao_lgpd: ["autorização e privacidade", "tecnologia"],
   alunos: ["aluno", "operacao"],
   aulas: ["aula", "operacao"],
   agendamentos: ["agendamento", "operacao"],

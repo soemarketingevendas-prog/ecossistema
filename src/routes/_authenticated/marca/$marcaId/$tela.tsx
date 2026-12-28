@@ -11,6 +11,7 @@ import { BotaoEditarEmpresa } from "@/modulos/base/telas/editar-empresa";
 import { Registros } from "@/modulos/base/telas/registros";
 import { telasDa } from "@/modulos/crm/regras/menu";
 import { Agenda } from "@/modulos/crm/telas/empresa/agenda";
+import { Captacao } from "@/modulos/crm/telas/empresa/captacao";
 import { Clientes } from "@/modulos/crm/telas/empresa/clientes";
 import { Conexoes } from "@/modulos/crm/telas/empresa/conexoes";
 import { Contatos } from "@/modulos/crm/telas/empresa/contatos";
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/marca/$marcaId/$tela")({
 const TELAS: Record<string, (p: { empresa: string }) => React.ReactNode> = {
   pipeline: Pipeline,
   contatos: Contatos,
+  captacao: Captacao,
   clientes: Clientes,
   agenda: Agenda,
   tarefas: Tarefas,

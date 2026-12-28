@@ -38,8 +38,9 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Editar e excluir empresa, e conversas para o Sucesso do cliente (0.15.0) | Parcial | No site de teste desde 27/12/2026, com o `23` no banco de teste. Falta o Neto validar e dar o sim para a produção |
 | Entrada só com a ROTA e quem libera acessos (0.16.0) | Parcial | Com "Ver como" no site de teste (`24` e `25`). Falta o Neto validar e dar o sim para a produção, que recebe só o `24` |
 | Quem enxerga a ROTA, link por empresa e cores no CRM do cliente (0.17.0) | Parcial | No site de teste, com o `26` e o `27`. Falta o Neto e a direção validarem, escolher o portal e os domínios da produção, que recebe só o `26` |
-| Modelo próprio do CRM, em dez fases | Falta | Especificação e situação por fase em `docs/superpowers/specs/2026-12-27-modelo-proprio-design.md`. Ordem aprovada em 27/12/2026. Desenho do formulário que vira card pronto (`docs/superpowers/specs/2026-12-27-formulario-que-vira-card-design.md`); falta o Neto aprovar |
+| Modelo próprio do CRM, em dez fases | Falta | Especificação e situação por fase em `docs/superpowers/specs/2026-12-27-modelo-proprio-design.md`. Ordem aprovada em 27/12/2026. A venda com responsáveis e o formulário que vira card estão prontos no teste; a próxima é a distribuição de leads |
 | Venda com responsáveis e painel de atividades (0.18.0) | Parcial | No site de teste, com o `28` e o `29`. Falta o Neto validar, cadastrar na produção o que cada empresa vende e quem cuida, e dar o sim: a produção recebe só o `28` |
+| Formulário que vira card (0.19.0) | Parcial | No site de teste, com o `30` e o `31`. Falta o Neto validar, cada empresa entregar o texto de autorização e a política de privacidade conferidos pelo advogado, e dar o sim para a produção, que recebe só o `30`. O site de teste pede login da Vercel: o link do formulário só abre lá para quem tem esse login |
 | Gestor de tráfego: clientes ativos e botão para a BM | Falta | Desenho aprovado em 27/12/2026: terceira entrega |
 | Entrada por empresa (0.14.0) | Parcial | No site de teste desde 27/12/2026, com o `22` no banco de teste e a chave ligada só lá. Falta o Neto validar e dar o sim para a produção |
 | Página inicial com números por cargo | Parcial | No banco de teste desde 25/12/2026 (`banco/10` e `11`), com a conferência passando. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas; as 16 etapas, da ficha de implantação |
@@ -48,7 +49,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Inbox no estilo do WhatsApp Web | Parcial | Testar com número real; reagir, editar e apagar; transferência |
 | Transcrição de áudio | Falta | Entrega 3 cria o botão; o serviço vem depois |
 | Follow-up por WhatsApp e e-mail | Falta | Entrega 3 cria a tela, sem enviar |
-| Entrada automática de leads | Falta | Formulário e anúncios, depois do banco |
+| Entrada automática de leads | Parcial | Formulário pronto na 0.19.0; faltam os anúncios da Meta e o rodízio entre vendedores |
 | Agenda da equipe comercial | Parcial | Provada no banco de teste como super administrador e vendedor; falta ligar o Google Agenda |
 
 ## Etapa 2: Via Direta

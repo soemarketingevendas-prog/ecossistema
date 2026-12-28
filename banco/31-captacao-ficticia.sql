@@ -1,0 +1,13 @@
+-- SÓ PARA O BANCO DE TESTE, NUNCA EM BANCO REAL: texto de exemplo, campanhas e envios inventados. Rode depois do 29 e do 30.
+do $$ begin if not exists(select 1 from auth.users where email='super@teste.example') then raise exception 'Este arquivo é só do banco de teste'; end if; end $$;
+insert into public.captacao_lgpd(empresa_id,texto,politica,ofertas) select e.id,'Exemplo para teste: autorizo a '||e.nome||' a guardar estes dados e a falar comigo por WhatsApp, telefone ou e-mail sobre este pedido.','https://example.com/privacidade','Quero receber novidades e ofertas da '||e.nome||'.'
+  from public.empresas e where e.id in ('soe','soe-sales','viagemads','studio-ufo');
+insert into public.campos(empresa_id,alvo,chave,nome,tipo,opcoes,ordem) values ('viagemads','negocio','tamanho_da_equipe','Tamanho da equipe','lista',array['Só eu','2 a 5 pessoas','Mais de 5'],50),('viagemads','negocio','ja_anuncia','Já faz anúncios?','sim_nao',null,51) on conflict do nothing;
+insert into public.campanhas(empresa_id,codigo,nome,oferta,funil_id,etapa_id,responsavel,perguntas,agradecimento,ativa)
+  select 'viagemads','exemploviagem','Diagnóstico para agências','Diagnóstico gratuito para a sua agência',f.id,public.etapa_de_entrada(f.id,null),(select a.email from public.acessos a where a.empresa_id='viagemads' and a.email='ver.comercial@teste.example' and a.ativo limit 1),
+    '[{"campo":"cidade","obrigatoria":false},{"campo":"email","obrigatoria":false}]'::jsonb||(select jsonb_agg(jsonb_build_object('campo',c.id,'obrigatoria',c.chave='tamanho_da_equipe') order by c.ordem) from public.campos c where c.empresa_id='viagemads' and c.chave in ('tamanho_da_equipe','ja_anuncia')),
+    'Recebemos o seu pedido. Em breve falamos com você.',true from public.funis f where f.empresa_id='viagemads' and f.ativo and f.modelo='venda' order by f.ordem limit 1;
+do $$ declare q text := (select id::text from public.campos where empresa_id='viagemads' and chave='tamanho_da_equipe'); x text; begin
+  select public.versao_lgpd(l) into x from public.captacao_lgpd l where l.empresa_id='viagemads';
+  perform public.enviar_formulario('exemploviagem',jsonb_build_object('nome','Agência Fictícia do Anúncio','telefone','(00) 93000-0001','email','anuncio@exemplo.com','cidade','Cidade Exemplo','respostas',jsonb_build_object(q,'2 a 5 pessoas'),'aceite',true,'versao',x,'ofertas',true,'origem','{"utm_source":"instagram","utm_campaign":"campanha-exemplo"}'::jsonb));
+  perform public.enviar_formulario('exemploviagem',jsonb_build_object('nome','Agência Fictícia do Google','telefone','(00) 93000-0002','email','anuncio@exemplo.com','respostas',jsonb_build_object(q,'Só eu'),'aceite',true,'versao',x,'origem','{"gclid":"exemplo"}'::jsonb)); end $$;

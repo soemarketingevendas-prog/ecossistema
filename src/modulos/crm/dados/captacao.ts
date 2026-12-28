@@ -1,0 +1,77 @@
+import { useQuery } from "@tanstack/react-query";
+
+import type { Captacao, Envio, Formulario } from "@/modulos/crm/regras/captacao";
+
+import { banco } from "./empresa";
+
+/** Campanhas, números e opções do editor. Não traz dado de lead: o gestor de tráfego também lê. */
+export const useCaptacao = (empresa: string) =>
+  useQuery({
+    queryKey: ["crm", empresa, "captacao"],
+    queryFn: async () => {
+      const { data, error } = await banco.rpc("captacao_da", { p_empresa: empresa });
+      if (error) throw error;
+      return data as Captacao;
+    },
+  });
+
+/** Os formulários que a pessoa enviou, do primeiro ao último. */
+export const useEnviosDe = (empresa: string, contato: string) =>
+  useQuery({
+    queryKey: ["crm", empresa, "envios", contato],
+    queryFn: async () => {
+      const { data, error } = await banco
+        .from("captacao_envios")
+        .select(
+          "id,campanha,gerou_card,nome,telefone,respostas,canal,origem,aceite,politica,ofertas,criado_em",
+        )
+        .eq("contato_id", contato)
+        .order("criado_em");
+      if (error) throw error;
+      return data as unknown as Envio[];
+    },
+  });
+
+/** Sem login. null: a campanha não existe ou está desligada. */
+export const useFormulario = (codigo: string) =>
+  useQuery({
+    queryKey: ["formulario", codigo],
+    // Voltar para a aba não pode trocar o texto enquanto a pessoa preenche.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data, error } = await banco.rpc("formulario", { p_codigo: codigo });
+      if (error) throw error;
+      return (data as Formulario | null) ?? null;
+    },
+  });
+
+export interface DadosDoEnvio {
+  nome: string;
+  telefone: string;
+  email: string;
+  cidade: string;
+  respostas: Record<string, string>;
+  aceite: boolean;
+  ofertas: boolean;
+  versao: string;
+  extra: string;
+  origem: Record<string, string>;
+}
+/** O texto da autorização mudou enquanto a pessoa preenchia. */
+export const TEXTO_MUDOU = "RT409";
+/** null: deu certo. */
+export async function enviarFormulario(
+  codigo: string,
+  p: DadosDoEnvio,
+): Promise<{ codigo: string; mensagem: string } | null> {
+  const { error } = await banco.rpc("enviar_formulario", { p_codigo: codigo, p });
+  if (!error) return null;
+  const nossa = error.code === "P0001" || error.code === TEXTO_MUDOU;
+  return {
+    codigo: error.code,
+    mensagem: nossa
+      ? error.message
+      : "Não foi possível enviar. Confira a internet e tente de novo.",
+  };
+}

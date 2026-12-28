@@ -33,6 +33,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `27-pessoas-do-teste.sql`                 | **Só no teste, nunca em banco real:** nomes da equipe no "Ver como", um CRM vendido pela ViagemAds e leads inventados. Precisa do `25` e do `26`                                          |
 | `28-venda-com-responsaveis.sql`           | O que foi vendido, quem cuida de cada parte e quem vê cada cliente. Precisa do `26`. Vale para teste e produção                                                                           |
 | `29-venda-ficticia.sql`                   | **Só no teste, nunca em banco real:** partes da venda e uma venda inventada na ViagemAds. Precisa do `27` e do `28`                                                                       |
+| `30-captacao.sql`                         | Campanhas, formulário público, autorização de contato e junção de repetidos. Precisa do `28`. Vale para teste e produção                                                                  |
+| `31-captacao-ficticia.sql`                | **Só no teste, nunca em banco real:** autorização de exemplo, uma campanha e dois envios inventados. Precisa do `29` e do `30`                                                            |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

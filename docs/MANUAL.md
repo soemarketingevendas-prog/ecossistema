@@ -80,6 +80,23 @@ Painel da SOE Sales em `/marca/soe-sales/crms`. Precisa do `banco/20-clientes-e-
 - **Marca nova** precisa de um padrão: `insert into empresas(marca_id,nome,tipo) values (..., 'padrao')` e um funil.
   Criada pela tela de entrada, já nasce com os dois.
 
+## Captação (0.19.0)
+
+Desenho: [formulário que vira card](superpowers/specs/2026-12-27-formulario-que-vira-card-design.md).
+As regras ficam em `banco/30-captacao.sql`; as telas, em `src/modulos/crm/telas/empresa/captacao.tsx`,
+`origem.tsx` e `src/modulos/crm/telas/formulario.tsx`.
+
+- **Para começar numa empresa:** a direção cadastra o texto de autorização e o link da política de
+  privacidade em Captação. Sem isso, nenhuma campanha liga.
+- **Link:** `/f/<código>`. **No site do cliente:** o código do botão "Pôr no site" usa `public/formulario.js`.
+- Só `formulario()` e `enviar_formulario()` atendem quem não tem login. Uma função nova aberta a `anon`
+  precisa de um motivo escrito no arquivo do banco.
+- Limites: 10 envios em 10 minutos por conexão e 300 por hora por campanha. O endereço de quem envia fica
+  embaralhado e sai depois de um dia.
+- `captacao_envios` é a prova do que a pessoa aceitou: ninguém muda nem apaga pela tela.
+- Funil, etapa ou responsável que saíram depois não perdem o lead: ele entra no primeiro lugar que servir.
+- Gestor de tráfego recebe só contagens, por `captacao_da()`.
+
 ## Entrada por empresa (0.14.0)
 
 Tela `/entrada`, desligada por padrão. O que foi somado está em [DELTA_ROTA.md](../DELTA_ROTA.md).
@@ -214,6 +231,16 @@ Ponha `?perfil=` no fim do endereço: `super`, `admin`, `comercial`, `suporte`, 
 O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
+
+## 0.19.0 (28/12/2026)
+
+- Tela Captação em cada empresa: campanhas com formulário próprio, link, código para o site e números.
+- Quem preenche vira contato e oportunidade no funil, com atividade de 1 hora para quem atende. Se já tem
+  oportunidade aberta, o envio entra no histórico dela.
+- Autorização de contato obrigatória, com o texto e a hora guardados; ofertas são uma escolha separada.
+- Origem obrigatória em todo cadastro. A ficha do contato mostra os formulários enviados.
+- "Pode ser repetido" e "Juntar com outro" para a direção e a gestão comercial.
+- Precisa do `30` no banco; o `31` é só do teste.
 
 ## 0.18.0 (27/12/2026)
 

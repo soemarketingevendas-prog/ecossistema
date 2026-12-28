@@ -53,6 +53,8 @@ export interface Contato {
   origem: string | null;
   observacao: string | null;
   responsavel: string | null;
+  /** Outro contato com o mesmo e-mail: a equipe confere e junta. */
+  repetido_de: string | null;
   contato_etiquetas: { etiqueta_id: string }[];
 }
 /** Uma parte vendida e quem cuida dela. */
@@ -163,7 +165,7 @@ export interface Ligacao {
 }
 
 const CONTATO =
-  "id,nome,telefone,email,cidade,origem,observacao,responsavel,contato_etiquetas(etiqueta_id)";
+  "id,nome,telefone,email,cidade,origem,observacao,responsavel,repetido_de,contato_etiquetas(etiqueta_id)";
 const MENSAGEM = "id,direcao,tipo,texto,arquivo,arquivo_nome,situacao,autor,erro,criado_em";
 
 type Resposta = PromiseLike<{ data: unknown; error: unknown }>;
@@ -219,6 +221,7 @@ const contatoEscondido = (id: string): Contato => ({
   origem: null,
   observacao: null,
   responsavel: null,
+  repetido_de: null,
   contato_etiquetas: [],
 });
 

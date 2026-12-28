@@ -17,6 +17,7 @@ import {
 
 import { EditorDeEtiquetas, Foto, Selos } from "./comum";
 import { NovaOportunidade } from "./nova-oportunidade";
+import { CampoDeOrigem, DeOndeVeio, JuntarContatos } from "./origem";
 import { usePodeMudar } from "./oportunidade";
 import { combina } from "./quadro";
 
@@ -82,6 +83,9 @@ export function Contatos({ empresa }: { empresa: string }) {
                   <span className="block truncate text-xs text-muted-foreground">
                     {c.email ?? "Sem e-mail"}
                   </span>
+                  {c.repetido_de && (
+                    <span className="block text-xs font-medium">Pode ser repetido</span>
+                  )}
                 </span>
                 <span className="col-start-2 lg:col-start-auto">
                   {c.telefone ?? "Sem telefone"}
@@ -121,6 +125,8 @@ function FichaDoContato({
 }) {
   const gravar = useGravar(empresa);
   const podeMudar = usePodeMudar(empresa)(c);
+  const podeJuntar = useAcesso().pode(empresa, "admin", "gestor_comercial");
+  const [juntando, setJuntando] = useState(false);
   const negocios = useNegociosDa(empresa).data?.filter((n) => n.contato_id === c.id) ?? [];
   const [f, setF] = useState({
     nome: c.nome,
@@ -150,12 +156,43 @@ function FichaDoContato({
     );
     if (ok) fechar();
   }
+  if (juntando) return <JuntarContatos empresa={empresa} contato={c} fechar={fechar} />;
   return (
     <Janela
       titulo={c.nome}
       descricao="Dados, etiquetas e oportunidades do contato."
       fechar={fechar}
     >
+      {c.repetido_de && (
+        <div role="status" className="grid gap-2 rounded-lg border px-3 py-2 text-sm">
+          <p>Pode ser repetido: já existe outro contato com este e-mail.</p>
+          {podeJuntar ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setJuntando(true)}>
+                Comparar e juntar
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  void gravar(
+                    () =>
+                      banco
+                        .from("contatos")
+                        .update({ repetido_de: null })
+                        .eq("id", c.id)
+                        .select("id"),
+                    "Aviso retirado.",
+                  )
+                }
+              >
+                São pessoas diferentes
+              </Button>
+            </div>
+          ) : (
+            <p className="text-muted-foreground">Avise a gestão comercial para juntar os dois.</p>
+          )}
+        </div>
+      )}
       <div className="grid gap-1.5">
         <p className="text-sm font-medium">Etiquetas</p>
         <EditorDeEtiquetas empresa={empresa} contato={c} editar={podeMudar} />
@@ -166,11 +203,19 @@ function FichaDoContato({
           {campo("telefone", "WhatsApp")}
           {campo("email", "E-mail")}
           {campo("cidade", "Cidade")}
-          {campo("origem", "Origem")}
+          <CampoDeOrigem
+            disabled={!podeMudar}
+            valor={f.origem}
+            mudar={(origem) => setF({ ...f, origem })}
+          />
         </div>
         {campo("observacao", "Observação")}
         {podeMudar && (
-          <Button type="submit" className="justify-self-end" disabled={!f.nome.trim()}>
+          <Button
+            type="submit"
+            className="justify-self-end"
+            disabled={!f.nome.trim() || !f.origem.trim()}
+          >
             Salvar contato
           </Button>
         )}
@@ -187,6 +232,12 @@ function FichaDoContato({
           </p>
         ))}
       </div>
+      <DeOndeVeio empresa={empresa} contato={c.id} />
+      {podeJuntar && !c.repetido_de && (
+        <Button variant="outline" className="justify-self-start" onClick={() => setJuntando(true)}>
+          Juntar com outro
+        </Button>
+      )}
     </Janela>
   );
 }
