@@ -789,6 +789,16 @@ const campanhas: Linha[] = [
       { email: VENDEDORES[1], pausada: false, recebidos: 5, atende: true },
     ],
     vez: VENDEDORES[1],
+    pagina: {
+      titulo: "Diagnóstico gratuito do seu atendimento",
+      subtitulo: "Em 30 minutos mostramos onde o seu atendimento perde clientes.",
+      beneficios: ["Conversa de 30 minutos, sem custo", "Você sai com os três primeiros passos"],
+      imagem: null,
+      botao: "Quero o diagnóstico",
+      whatsapp: true,
+    },
+    visitas: 148,
+    cliques: 21,
     etiquetas: [],
     perguntas: [
       { campo: "email", obrigatoria: false },
@@ -1521,8 +1531,41 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     if (velha) return Object.assign(velha, dados)["id"];
     const id = crypto.randomUUID();
     const nova = { id, codigo: id.slice(0, 8), empresa_id: p_empresa, ativa: false };
-    campanhas.push({ ...nova, leads: 0, vendas: 0, entradas: [], ...dados });
+    campanhas.push({
+      ...nova,
+      leads: 0,
+      vendas: 0,
+      entradas: [],
+      pagina: null,
+      visitas: 0,
+      cliques: 0,
+      ...dados,
+    });
     return id;
+  },
+  salvar_pagina: ({ p_campanha, p }) => {
+    campanhas.find((c) => c["id"] === p_campanha)!["pagina"] = {
+      ...p,
+      subtitulo: p.subtitulo || null,
+      imagem: p.imagem || null,
+    };
+    return null;
+  },
+  apagar_pagina: (p) => {
+    campanhas.find((c) => c["id"] === p["p_campanha"])!["pagina"] = null;
+    return null;
+  },
+  contar_pagina: (p) => {
+    const c = campanhas.find((x) => x["codigo"] === p["p_codigo"]);
+    if (c) c[p["p_tipo"] === "clique" ? "cliques" : "visitas"]++;
+    return null;
+  },
+  pagina: (p) => {
+    const c = campanhas.find((x) => x["codigo"] === p["p_codigo"] && x["ativa"]);
+    const form = c?.["pagina"] && funcoes["formulario"]!(p);
+    if (!form) return null;
+    const { whatsapp, ...textos } = c["pagina"] as Linha;
+    return { ...form, ...textos, com_whatsapp: !!whatsapp && !!c["whatsapp"] };
   },
   salvar_entrada: (p) => {
     const id = crypto.randomUUID();

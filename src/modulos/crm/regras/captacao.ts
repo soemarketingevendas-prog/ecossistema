@@ -48,6 +48,23 @@ export interface Campanha {
   fila: NaFila[];
   /** De quem é a vez. Nulo: ninguém disponível, o lead entra sem responsável. */
   vez: string | null;
+  /** A landing page. Nulo: a campanha não tem. */
+  pagina: TextosDaPagina | null;
+  visitas: number;
+  cliques: number;
+}
+export interface TextosDaPagina {
+  titulo: string;
+  subtitulo: string | null;
+  beneficios: string[];
+  imagem: string | null;
+  botao: string;
+  whatsapp: boolean;
+}
+/** O que a landing page recebe sem login: o formulário da campanha mais os textos. */
+export interface Pagina extends Formulario, Omit<TextosDaPagina, "whatsapp"> {
+  /** O botão de WhatsApp só aparece se a campanha tiver número. */
+  com_whatsapp: boolean;
 }
 export interface NaFila {
   email: string;
@@ -171,6 +188,10 @@ export function origemDe(aqui: string, veioDe: string): Record<string, string> {
 }
 
 export const linkDe = (site: string, codigo: string) => `${site}/f/${codigo}`;
+export const linkDaPagina = (site: string, codigo: string) => `${site}/p/${codigo}`;
+/** A conversa já abre com a oferta e o código da campanha: é por ele que o vendedor sabe de onde veio. */
+export const whatsappDaPagina = (numero: string, oferta: string, codigo: string) =>
+  `https://wa.me/${numero}?text=${encodeURIComponent(`Olá! Tenho interesse: ${oferta} (código ${codigo})`)}`;
 export const codigoParaColar = (site: string, codigo: string) =>
   `<script src="${site}/formulario.js" data-formulario="${codigo}"></script>`;
 

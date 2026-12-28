@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { DEMONSTRACAO } from "@/lib/demonstracao";
 
-import type { Captacao, Envio, Formulario } from "@/modulos/crm/regras/captacao";
+import type { Captacao, Envio, Formulario, Pagina } from "@/modulos/crm/regras/captacao";
 
 import { banco } from "./empresa";
 
@@ -48,6 +48,27 @@ export const useFormulario = (codigo: string) =>
       return (data as Formulario | null) ?? null;
     },
   });
+
+/** Sem login. null: a campanha está desligada ou não tem página. */
+export const usePagina = (codigo: string) =>
+  useQuery({
+    queryKey: ["pagina", codigo],
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data, error } = await banco.rpc("pagina", { p_codigo: codigo });
+      if (error) throw error;
+      return (data as Pagina | null) ?? null;
+    },
+  });
+/** Conta a visita ou o clique no WhatsApp. Se falhar, a pessoa não fica sabendo: a página não depende disso. */
+export function contarPagina(
+  codigo: string,
+  tipo: "visita" | "clique",
+  origem: Record<string, string>,
+) {
+  void banco.rpc("contar_pagina", { p_codigo: codigo, p_tipo: tipo, p_origem: origem });
+}
 
 export interface DadosDoEnvio {
   nome: string;

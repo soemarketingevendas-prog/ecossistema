@@ -7,6 +7,7 @@ import { telasDa } from "@/modulos/crm/regras/menu";
 import { Captacao } from "@/modulos/crm/telas/empresa/captacao";
 import { JuntarContatos } from "@/modulos/crm/telas/empresa/origem";
 import { CorpoDoFormulario } from "@/modulos/crm/telas/formulario";
+import { CorpoDaPagina } from "@/modulos/crm/telas/pagina";
 
 const m = vi.hoisted(() => ({
   captacao: null as unknown,
@@ -55,6 +56,9 @@ const dados: Dados = {
         { email: "ana@exemplo.com", pausada: false, recebidos: 1, atende: true },
       ],
       vez: "ana@exemplo.com",
+      pagina: null,
+      visitas: 0,
+      cliques: 0,
       etiquetas: [],
       perguntas: [
         { campo: "email", obrigatoria: false },
@@ -238,6 +242,93 @@ describe("tela Captação", () => {
         p: expect.objectContaining({ fila: [] }),
       }),
     );
+  });
+});
+
+describe("landing page da campanha", () => {
+  it("cria a página com os benefícios separados por linha e mostra a prévia", async () => {
+    abrir("trafego");
+    fireEvent.click(botao("Página de Campanha A")!);
+    expect(screen.getByLabelText("Título")).toHaveProperty("value", "Diagnóstico");
+    expect(screen.getByRole("switch", { name: "Mostrar botão de WhatsApp" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Venda mais" } });
+    fireEvent.change(screen.getByLabelText("Benefícios, um por linha (até 6)"), {
+      target: { value: " Rápido \n\nSem custo" },
+    });
+    fireEvent.click(botao("Ver prévia")!);
+    expect(screen.getByRole("heading", { level: 1, name: "Venda mais" })).toBeTruthy();
+    expect(screen.getByText("Sem custo")).toBeTruthy();
+    expect(screen.queryByText(/Prefiro falar no WhatsApp/)).toBeNull();
+    fireEvent.click(botao("Voltar para a página")!);
+    fireEvent.click(botao("Salvar")!);
+    await waitFor(() =>
+      expect(m.rpc).toHaveBeenCalledWith("salvar_pagina", {
+        p_campanha: "c1",
+        p: expect.objectContaining({
+          titulo: "Venda mais",
+          beneficios: ["Rápido", "Sem custo"],
+          botao: "Quero saber mais",
+        }),
+      }),
+    );
+  });
+
+  it("mostra os números e o link, e tira a página do ar", async () => {
+    m.captacao = {
+      ...dados,
+      campanhas: [
+        {
+          ...dados.campanhas[0]!,
+          visitas: 40,
+          cliques: 1,
+          pagina: {
+            titulo: "No ar",
+            subtitulo: null,
+            beneficios: [],
+            imagem: null,
+            botao: "Quero",
+            whatsapp: false,
+          },
+        },
+      ],
+    };
+    abrir("gestor_comercial");
+    fireEvent.click(botao("Página de Campanha A")!);
+    expect(screen.getByText(/clique no WhatsApp/).textContent).toContain(
+      "40 visitas · 1 clique no WhatsApp · 3 leads",
+    );
+    expect(screen.getByText(/\/p\/abc$/)).toBeTruthy();
+    expect(screen.getByText("A página só abre com a campanha ligada.")).toBeTruthy();
+    fireEvent.click(botao("Tirar do ar")!);
+    await waitFor(() => expect(m.rpc).toHaveBeenCalledWith("apagar_pagina", { p_campanha: "c1" }));
+  });
+
+  it("na página, o WhatsApp leva a oferta e o código, e o botão de enviar usa o texto escolhido", () => {
+    const pagina = {
+      ...form,
+      titulo: "Título da página",
+      subtitulo: "Sub",
+      beneficios: ["Um", "Dois"],
+      imagem: null,
+      botao: "Quero agora",
+      com_whatsapp: true,
+    };
+    const clique = vi.fn();
+    const { rerender } = render(<CorpoDaPagina pagina={pagina} codigo="abc" aoClicar={clique} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Título da página");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Diagnóstico");
+    expect(screen.getByRole("button", { name: "Quero agora" })).toBeTruthy();
+    const zap = screen.getByRole("link", { name: /Prefiro falar no WhatsApp/ });
+    expect(decodeURIComponent(zap.getAttribute("href")!)).toBe(
+      "https://wa.me/5500900000000?text=Olá! Tenho interesse: Diagnóstico (código abc)",
+    );
+    fireEvent.click(zap);
+    expect(clique).toHaveBeenCalledTimes(1);
+    rerender(<CorpoDaPagina pagina={{ ...pagina, com_whatsapp: false }} codigo="abc" />);
+    expect(screen.queryByRole("link", { name: /Prefiro falar no WhatsApp/ })).toBeNull();
   });
 });
 

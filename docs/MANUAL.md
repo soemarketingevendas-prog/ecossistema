@@ -232,6 +232,18 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.22.0 (28/12/2026)
+
+- Captação, botão **Página** de cada campanha: uma landing page pronta, com a cor e o logo da empresa, para
+  receber o anúncio. Preencha título, subtítulo, até seis benefícios (um por linha), link da imagem e o texto do
+  botão de enviar. **Ver prévia** mostra como o cliente vê, sem enviar nem contar nada.
+- A página fica em `/p/<código>` e só abre com a campanha ligada. O formulário é o mesmo da campanha: mesma
+  autorização, mesmo rodízio e mesmo aviso ao vendedor.
+- **Botão de WhatsApp** (se a campanha tiver número): abre a conversa com a oferta e o código da campanha já
+  escritos. O lead do WhatsApp ainda não vira card sozinho; o código mostra ao vendedor de onde veio.
+- A janela mostra visitas, cliques no WhatsApp e leads. A contagem não guarda nenhum dado de quem visitou.
+- **Tirar do ar** apaga a página e mantém os números. A imagem entra por link que comece com `https://`.
+
 ## 0.21.0 (28/12/2026)
 
 - Captação, ao criar ou editar a campanha: **Quem atende** virou uma fila. Dá para pôr várias pessoas, mudar a

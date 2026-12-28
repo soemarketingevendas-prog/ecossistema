@@ -25,6 +25,7 @@ import {
 import { CorpoDoFormulario } from "@/modulos/crm/telas/formulario";
 
 import { Entradas } from "./entradas";
+import { PaginaDaCampanhaJanela, useFormDaPrevia } from "./pagina-da-campanha";
 
 async function copiar(texto: string, aviso: string) {
   try {
@@ -43,7 +44,7 @@ export function Captacao({ empresa }: { empresa: string }) {
     | { tipo: "lgpd" | "nova" }
     | { tipo: "editar" | "codigo"; campanha: Campanha }
     // Só o id: a janela das entradas mostra a campanha como o banco acabou de devolver.
-    | { tipo: "entradas"; id: string }
+    | { tipo: "entradas" | "pagina"; id: string }
     | null
   >(null);
   const fechar = () => setJanela(null);
@@ -135,6 +136,13 @@ export function Captacao({ empresa }: { empresa: string }) {
                 </Button>
                 <Button
                   variant="outline"
+                  aria-label={`Página de ${c.nome}`}
+                  onClick={() => setJanela({ tipo: "pagina", id: c.id })}
+                >
+                  {c.pagina ? "Página" : "Criar página"}
+                </Button>
+                <Button
+                  variant="outline"
                   aria-label={`Conexões de ${c.nome}`}
                   onClick={() => setJanela({ tipo: "entradas", id: c.id })}
                 >
@@ -175,6 +183,20 @@ export function Captacao({ empresa }: { empresa: string }) {
               empresa={empresa}
               campanha={c}
               podeMexer={podeMexer}
+              fechar={fechar}
+            />
+          ))}
+      {janela?.tipo === "pagina" &&
+        campanhas
+          .filter((c) => c.id === janela.id)
+          .map((c) => (
+            <PaginaDaCampanhaJanela
+              key={c.id}
+              empresa={empresa}
+              dados={q.data}
+              campanha={c}
+              podeMexer={podeMexer}
+              copiar={copiar}
               fechar={fechar}
             />
           ))}
@@ -307,8 +329,7 @@ function EditorDeCampanha({
   fechar: () => void;
 }) {
   const gravar = useGravar(empresa);
-  const nomeDaEmpresa = useNomeDa(empresa);
-  const cadastro = useAcesso().empresas.find((e) => e.id === empresa);
+  const formDaPrevia = useFormDaPrevia(empresa, d);
   const [previa, setPrevia] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [f, setF] = useState({
@@ -375,21 +396,12 @@ function EditorDeCampanha({
         fechar={() => setPrevia(false)}
       >
         <CorpoDoFormulario
-          form={{
-            empresa: nomeDaEmpresa,
-            marca: d.marca,
-            cliente: cadastro?.tipo === "cliente",
-            cor: cadastro?.cor ?? null,
-            logo: cadastro?.logo ?? null,
-            oferta: f.oferta || "Oferta da campanha",
+          form={formDaPrevia({
+            oferta: f.oferta,
             agradecimento: f.agradecimento,
             whatsapp: f.whatsapp || null,
-            texto: d.lgpd?.texto ?? "Aqui entra o texto de autorização da empresa.",
-            politica: d.lgpd?.politica ?? "#",
-            ofertas: d.lgpd?.ofertas ?? "Aqui entra o convite para receber ofertas.",
-            versao: "",
             perguntas,
-          }}
+          })}
         />
         <Button variant="outline" onClick={() => setPrevia(false)}>
           Voltar para a campanha

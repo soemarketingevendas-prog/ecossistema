@@ -29,6 +29,7 @@ import { Route as AuthenticatedRepassesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedVendasRouteImport } from './routes/_authenticated/vendas'
 import { Route as EntrarEmpresaRouteImport } from './routes/entrar.$empresa'
 import { Route as FCodigoRouteImport } from './routes/f.$codigo'
+import { Route as PCodigoRouteImport } from './routes/p.$codigo'
 import { Route as AuthenticatedInstrutoresIndexRouteImport } from './routes/_authenticated/instrutores/index'
 import { Route as AuthenticatedInstrutoresIdRouteImport } from './routes/_authenticated/instrutores/$id'
 import { Route as AuthenticatedMarcaMarcaIdRouteRouteImport } from './routes/_authenticated/marca/$marcaId/route'
@@ -136,6 +137,11 @@ const FCodigoRoute = FCodigoRouteImport.update({
   path: '/f/$codigo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PCodigoRoute = PCodigoRouteImport.update({
+  id: '/p/$codigo',
+  path: '/p/$codigo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedInstrutoresIndexRoute =
   AuthenticatedInstrutoresIndexRouteImport.update({
     id: '/instrutores/',
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/vendas': typeof AuthenticatedVendasRoute
   '/entrar/$empresa': typeof EntrarEmpresaRoute
   '/f/$codigo': typeof FCodigoRoute
+  '/p/$codigo': typeof PCodigoRoute
   '/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRouteRouteWithChildren
   '/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
   '/instrutores/': typeof AuthenticatedInstrutoresIndexRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/vendas': typeof AuthenticatedVendasRoute
   '/entrar/$empresa': typeof EntrarEmpresaRoute
   '/f/$codigo': typeof FCodigoRoute
+  '/p/$codigo': typeof PCodigoRoute
   '/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
   '/instrutores': typeof AuthenticatedInstrutoresIndexRoute
   '/marca/$marcaId/$tela': typeof AuthenticatedMarcaMarcaIdTelaRoute
@@ -240,6 +248,7 @@ export interface FileRoutesById {
   '/_authenticated/vendas': typeof AuthenticatedVendasRoute
   '/entrar/$empresa': typeof EntrarEmpresaRoute
   '/f/$codigo': typeof FCodigoRoute
+  '/p/$codigo': typeof PCodigoRoute
   '/_authenticated/marca/$marcaId': typeof AuthenticatedMarcaMarcaIdRouteRouteWithChildren
   '/_authenticated/instrutores/$id': typeof AuthenticatedInstrutoresIdRoute
   '/_authenticated/instrutores/': typeof AuthenticatedInstrutoresIndexRoute
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/vendas'
     | '/entrar/$empresa'
     | '/f/$codigo'
+    | '/p/$codigo'
     | '/marca/$marcaId'
     | '/instrutores/$id'
     | '/instrutores/'
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/vendas'
     | '/entrar/$empresa'
     | '/f/$codigo'
+    | '/p/$codigo'
     | '/instrutores/$id'
     | '/instrutores'
     | '/marca/$marcaId/$tela'
@@ -320,6 +331,7 @@ export interface FileRouteTypes {
     | '/_authenticated/vendas'
     | '/entrar/$empresa'
     | '/f/$codigo'
+    | '/p/$codigo'
     | '/_authenticated/marca/$marcaId'
     | '/_authenticated/instrutores/$id'
     | '/_authenticated/instrutores/'
@@ -335,6 +347,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   EntrarEmpresaRoute: typeof EntrarEmpresaRoute
   FCodigoRoute: typeof FCodigoRoute
+  PCodigoRoute: typeof PCodigoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -479,6 +492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FCodigoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$codigo': {
+      id: '/p/$codigo'
+      path: '/p/$codigo'
+      fullPath: '/p/$codigo'
+      preLoaderRoute: typeof PCodigoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/instrutores/': {
       id: '/_authenticated/instrutores/'
       path: '/instrutores'
@@ -583,6 +603,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   EntrarEmpresaRoute: EntrarEmpresaRoute,
   FCodigoRoute: FCodigoRoute,
+  PCodigoRoute: PCodigoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

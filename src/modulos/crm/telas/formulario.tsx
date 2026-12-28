@@ -63,11 +63,17 @@ export function CorpoDoFormulario({
   form,
   enviar,
   atualizar,
+  botao = "Enviar",
+  naPagina = false,
 }: {
   form: Formulario;
   enviar?: (p: Envio) => ReturnType<typeof enviarFormulario>;
   atualizar?: () => void;
+  botao?: string;
+  /** Na landing page o título principal é o da página. */
+  naPagina?: boolean;
 }) {
+  const Titulo = naPagina ? "h2" : "h1";
   const [f, setF] = useState(VAZIO);
   const [respostas, setRespostas] = useState<Record<string, string>>({});
   const [aceite, setAceite] = useState(false);
@@ -123,7 +129,7 @@ export function CorpoDoFormulario({
         </div>
       ) : (
         <form onSubmit={mandar} className="grid gap-4">
-          <h1 className="text-xl font-semibold break-words">{form.oferta}</h1>
+          <Titulo className="text-xl font-semibold break-words">{form.oferta}</Titulo>
           <Linha nome="Nome" obrigatoria>
             <Input
               required
@@ -185,7 +191,7 @@ export function CorpoDoFormulario({
             </p>
           )}
           <Button type="submit" disabled={!enviar || situacao === "enviando"}>
-            {situacao === "enviando" ? "Enviando…" : "Enviar"}
+            {situacao === "enviando" ? "Enviando…" : botao}
           </Button>
         </form>
       )}
