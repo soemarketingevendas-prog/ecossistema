@@ -282,6 +282,19 @@ export const lerClientes = (empresa: string) =>
     (de, ate) => banco.rpc("clientes_da_empresa", { p_empresa: empresa }).range(de, ate) as never,
   );
 
+/** Endereço do gerenciador de anúncios dos clientes que a pessoa enxerga, por id do cliente. */
+export const useGerenciadoresDa = (e: string) =>
+  useQuery({
+    queryKey: ["crm", e, "gerenciadores"],
+    queryFn: async () => {
+      const { data, error } = await banco.rpc("gerenciadores_da", { p_empresa: e });
+      if (error) throw error;
+      return new Map(
+        (data as { contato_id: string; endereco: string }[]).map((g) => [g.contato_id, g.endereco]),
+      );
+    },
+  });
+
 export const useClientesDa = (e: string, ligado = true) =>
   useQuery({
     queryKey: ["crm", e, "clientes"],

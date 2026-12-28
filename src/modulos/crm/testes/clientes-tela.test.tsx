@@ -10,16 +10,19 @@ const dados = vi.hoisted(() => ({
   clientes: [] as unknown[],
   tarefas: [] as unknown[],
   contatos: null as { id: string; nome: string }[] | null,
+  gerenciadores: new Map<string, string>(),
+  rpc: vi.fn(async () => ({ data: null, error: null })),
 }));
 
 vi.mock("@/modulos/crm/dados/empresa", () => {
   const ok = (data: unknown) => ({ data, isPending: false, isError: false, error: null });
   return {
-    banco: {},
+    banco: { rpc: dados.rpc },
     useClientesDa: () => ok(dados.clientes),
+    useGerenciadoresDa: () => ok(dados.gerenciadores),
     useTarefasDe: () => ok(dados.tarefas),
     useEscolhaDeContato: () => dados.contatos,
-    useGravar: () => vi.fn(async () => true),
+    useGravar: () => async (acao?: () => Promise<unknown>) => (await acao?.(), true),
   };
 });
 
@@ -67,6 +70,52 @@ beforeEach(() => {
   dados.clientes = [lara, joao];
   dados.tarefas = [];
   dados.contatos = null;
+  dados.gerenciadores = new Map([["c1", "https://business.facebook.com/lara"]]);
+  dados.rpc.mockClear();
+});
+
+describe("gerenciador de anúncios do cliente", () => {
+  it("quem cuida do cliente ganha o botão que abre o endereço, sem poder trocar", () => {
+    comAcesso(<Clientes empresa="soe" />, "trafego");
+    const link = screen.getByRole("link", { name: /gerenciador de anúncios de Lara Amostra/ });
+    expect(link.getAttribute("href")).toBe("https://business.facebook.com/lara");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Endereço do gerenciador/ })).toBeNull();
+  });
+
+  it("a direção define, troca e tira o endereço", async () => {
+    comAcesso(<Clientes empresa="soe" />, "admin");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Endereço do gerenciador de João Fictício" }),
+    );
+    const campo = screen.getByLabelText("Endereço do gerenciador");
+    expect(campo).toHaveProperty("value", "");
+    expect(screen.getByRole("button", { name: "Salvar" })).toHaveProperty("disabled", true);
+    fireEvent.change(campo, { target: { value: " https://business.facebook.com/joao " } });
+    fireEvent.submit(campo.closest("form")!);
+    await vi.waitFor(() =>
+      expect(dados.rpc).toHaveBeenCalledWith("salvar_gerenciador", {
+        p_contato: "c2",
+        p_endereco: "https://business.facebook.com/joao",
+      }),
+    );
+    await vi.waitFor(() => expect(screen.queryByLabelText("Endereço do gerenciador")).toBeNull());
+    fireEvent.click(
+      screen.getByRole("button", { name: "Endereço do gerenciador de Lara Amostra" }),
+    );
+    const outro = screen.getByLabelText("Endereço do gerenciador");
+    expect(outro).toHaveProperty("value", "https://business.facebook.com/lara");
+    fireEvent.change(outro, { target: { value: "" } });
+    fireEvent.submit(outro.closest("form")!);
+    await vi.waitFor(() =>
+      expect(dados.rpc).toHaveBeenCalledWith("salvar_gerenciador", {
+        p_contato: "c1",
+        p_endereco: "",
+      }),
+    );
+  });
 });
 
 describe("clientes do CS", () => {

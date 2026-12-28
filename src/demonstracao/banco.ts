@@ -774,6 +774,7 @@ const envios: Linha[] = [
   },
 ];
 const investimentos: Linha[] = [];
+const gerenciadores = new Map<string, string>();
 const campanhas: Linha[] = [
   {
     id: "ca1",
@@ -1543,6 +1544,15 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
       ...dados,
     });
     return id;
+  },
+  gerenciadores_da: (p) =>
+    (funcoes["clientes_da_empresa"]!(p) as Linha[])
+      .filter((c: Linha) => gerenciadores.has(c["id"]))
+      .map((c: Linha) => ({ contato_id: c["id"], endereco: gerenciadores.get(c["id"]) })),
+  salvar_gerenciador: (p) => {
+    if (p["p_endereco"]) gerenciadores.set(p["p_contato"], p["p_endereco"]);
+    else gerenciadores.delete(p["p_contato"]);
+    return null;
   },
   // Uma origem só por campanha: basta para mostrar o painel.
   trafego_da: (p) => {

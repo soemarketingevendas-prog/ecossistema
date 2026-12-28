@@ -1,6 +1,6 @@
 # Landing pages e painel de tráfego — desenho
 
-Data: 28/12/2026 · Situação: aprovado pelo Neto em 28/12/2026. Parte 1 construída na 0.22.0 e parte 2 na 0.23.0; parte 3 a construir
+Data: 28/12/2026 · Situação: aprovado pelo Neto em 28/12/2026. Parte 1 construída na 0.22.0, parte 2 na 0.23.0 e parte 3 na 0.24.0
 
 ## Para que serve
 

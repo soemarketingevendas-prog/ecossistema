@@ -232,6 +232,16 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.24.0 (28/12/2026)
+
+- Tela **Clientes**: cada cliente pode ter o endereço do **gerenciador de anúncios (BM)**. Quem enxerga o
+  cliente ganha o botão **Gerenciador de anúncios**, que abre esse endereço em outra aba.
+- O gestor de tráfego já vê em Clientes só os clientes pelos quais responde: é a lista de trabalho dele, agora
+  com o atalho para o gerenciador de cada um.
+- Só a direção define, troca ou tira o endereço (**Definir gerenciador de anúncios** / **Trocar endereço**).
+  O endereço precisa começar com `https://`.
+- O sistema guarda só o endereço. A entrada na plataforma de anúncios é com o login de cada pessoa.
+
 ## 0.23.0 (28/12/2026)
 
 - Página nova **Tráfego**, no menu de cada empresa, para a direção, o gestor comercial e o gestor de tráfego.
