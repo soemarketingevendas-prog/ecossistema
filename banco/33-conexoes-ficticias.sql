@@ -1,0 +1,5 @@
+-- SÓ PARA O BANCO DE TESTE, NUNCA EM BANCO REAL: entradas de exemplo e um lead inventado que chegou pelo Google. Rode depois do 31 e do 32.
+do $$ begin if not exists(select 1 from auth.users where email='super@teste.example') then raise exception 'Este arquivo é só do banco de teste'; end if; end $$;
+insert into public.captacao_entradas(empresa_id,campanha_id,plataforma,nome) select k.empresa_id,k.id,v.p,v.n from public.campanhas k, (values ('google','Google Ads'),('outra','TikTok')) v(p,n) where k.codigo='exemploviagem';
+select public.receber_lead(e.id,e.chave,'{"externo":"exemplo-1","nome":"Agência Fictícia do Formulário Google","telefone":"+55 00 93000-0010","email":"google@exemplo.com","respostas":[{"pergunta":"Tamanho da equipe","resposta":"2 a 5 pessoas"},{"pergunta":"Qual o maior desafio?","resposta":"Exemplo de resposta livre"}],"origem":{"utm_campaign":"Campanha de exemplo","utm_content":"Anúncio de exemplo"}}'::jsonb)
+  from public.captacao_entradas e join public.campanhas k on k.id=e.campanha_id where k.codigo='exemploviagem' and e.plataforma='google';

@@ -14,6 +14,7 @@ import { useMeuAcesso } from "@/modulos/base/dados/meu-acesso";
 import { casaDe, coresDe } from "@/modulos/base/regras/navegacao";
 import { IrPara } from "@/modulos/base/telas/inicio";
 import { VerComo } from "@/modulos/base/telas/ver-como";
+import { AvisoDeLead } from "@/modulos/crm/telas/aviso-de-lead";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -61,6 +62,8 @@ function Layout() {
 
   return (
     <AcessoProvider value={acesso}>
+      {/* Na demonstração não há banco para avisar. */}
+      {!DEMONSTRACAO && <AvisoDeLead />}
       <SidebarProvider>
         <div className="flex min-h-screen w-full bg-background">
           <AppSidebar />

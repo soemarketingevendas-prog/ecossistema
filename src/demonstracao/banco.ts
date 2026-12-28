@@ -794,8 +794,24 @@ const campanhas: Linha[] = [
     ativa: true,
     leads: 12,
     vendas: 2,
+    entradas: [
+      {
+        id: "en1",
+        plataforma: "google",
+        nome: "Google Ads",
+        chave: "chave-de-exemplo",
+        ativa: true,
+        teste_em: "2026-12-27T13:00:00Z",
+        ultimo_em: "2026-12-28T11:00:00Z",
+        recebidos: 5,
+        erro: null,
+        erro_em: null,
+      },
+    ],
   },
 ];
+const entradasDa = (id: unknown) =>
+  campanhas.flatMap((c) => c["entradas"] as Linha[]).find((e) => e["id"] === id)!;
 
 const tabelas: Record<string, Linha[]> = {
   captacao_envios: envios,
@@ -1491,8 +1507,33 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     if (velha) return Object.assign(velha, dados)["id"];
     const id = crypto.randomUUID();
     const nova = { id, codigo: id.slice(0, 8), empresa_id: p_empresa, ativa: false };
-    campanhas.push({ ...nova, leads: 0, vendas: 0, ...dados });
+    campanhas.push({ ...nova, leads: 0, vendas: 0, entradas: [], ...dados });
     return id;
+  },
+  salvar_entrada: (p) => {
+    const id = crypto.randomUUID();
+    (campanhas.find((c) => c["id"] === p["p_campanha"])!["entradas"] as Linha[]).push({
+      id,
+      plataforma: p["p_plataforma"],
+      nome: p["p_nome"] ?? "Google Ads",
+      chave: "chave-de-exemplo",
+      ativa: true,
+      teste_em: null,
+      ultimo_em: null,
+      recebidos: 0,
+      erro: null,
+      erro_em: null,
+    });
+    return id;
+  },
+  ligar_entrada: (p) => {
+    entradasDa(p["p_id"])["ativa"] = p["p_ligar"];
+    return null;
+  },
+  apagar_entrada: (p) => {
+    for (const c of campanhas)
+      c["entradas"] = (c["entradas"] as Linha[]).filter((e) => e["id"] !== p["p_id"]);
+    return null;
   },
   ligar_campanha: (p) => {
     campanhas.find((c) => c["id"] === p["p_id"])!["ativa"] = p["p_ligar"];

@@ -35,6 +35,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `29-venda-ficticia.sql`                   | **Só no teste, nunca em banco real:** partes da venda e uma venda inventada na ViagemAds. Precisa do `27` e do `28`                                                                       |
 | `30-captacao.sql`                         | Campanhas, formulário público, autorização de contato e junção de repetidos. Precisa do `28`. Vale para teste e produção                                                                  |
 | `31-captacao-ficticia.sql`                | **Só no teste, nunca em banco real:** autorização de exemplo, uma campanha e dois envios inventados. Precisa do `29` e do `30`                                                            |
+| `32-conexoes-de-anuncios.sql`             | Entradas de lead por plataforma de anúncio (Google, Meta e outras) e chegada do lead na hora. Precisa do `30`. Vale para teste e produção                                                 |
+| `33-conexoes-ficticias.sql`               | **Só no teste, nunca em banco real:** duas entradas de exemplo e um lead inventado do Google. Precisa do `31` e do `32`                                                                   |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
@@ -53,7 +55,7 @@ e para a `producao`. Sem ela, a montagem usa a demonstração.
 ## Banco de produção
 
 Projeto `rota-producao` (São Paulo), usado só pela branch `producao`. Recebeu os arquivos 01, 02, 03, 05, 06,
-07, 08, 10, 12, 13, 15, 16, 17 e 19 em 26/12/2026. Os fictícios (04, 09, 11, 14, 18, 21, 25 e 27) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
+07, 08, 10, 12, 13, 15, 16, 17 e 19 em 26/12/2026. Os fictícios (04, 09, 11, 14, 18, 21, 25, 27, 29, 31 e 33) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
 primeiro no banco de teste e depois aqui, antes de publicar a tela que precisa dele.
 
 `node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.

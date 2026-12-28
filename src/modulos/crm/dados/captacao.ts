@@ -1,4 +1,7 @@
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
+
+import { DEMONSTRACAO } from "@/lib/demonstracao";
 
 import type { Captacao, Envio, Formulario } from "@/modulos/crm/regras/captacao";
 
@@ -74,4 +77,48 @@ export async function enviarFormulario(
       ? error.message
       : "Não foi possível enviar. Confira a internet e tente de novo.",
   };
+}
+
+/** Onde as plataformas de anúncio entregam os leads. */
+export const SERVICO_DE_LEADS = `${String(import.meta.env["VITE_SUPABASE_URL"] ?? "https://exemplo.supabase.co")}/functions/v1/captacao`;
+
+/** Pede ao serviço dos leads. A explicação de uma recusa vem em português no corpo da resposta. */
+export async function servicoDeLeads<T>(caminho: string, corpo?: Record<string, unknown>) {
+  const { data, error } = await banco.functions.invoke(`captacao/${caminho}`, {
+    method: corpo ? "POST" : "GET",
+    ...(corpo ? { body: corpo } : {}),
+  });
+  let falha: { message: string } | null = null;
+  if (error) {
+    const lido =
+      error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+    falha = { message: lido?.mensagem ?? "O serviço não respondeu. Tente de novo." };
+  }
+  return { data: data as T | null, error: falha };
+}
+
+export interface AppDaMeta {
+  /** null: o aplicativo do grupo na Meta ainda não foi configurado neste ambiente. */
+  app: string | null;
+  versao: string;
+}
+export const useAppDaMeta = (ligado: boolean) =>
+  useQuery({
+    queryKey: ["captacao", "meta-app"],
+    enabled: ligado,
+    staleTime: Infinity,
+    queryFn: async (): Promise<AppDaMeta> => {
+      // Na demonstração não há serviço.
+      if (DEMONSTRACAO) return { app: null, versao: "" };
+      const { data, error } = await servicoDeLeads<AppDaMeta>("meta/app");
+      if (error || !data) throw new Error(error?.message);
+      return data;
+    },
+  });
+
+export interface PaginaDaMeta {
+  id: string;
+  nome: string;
+  token: string;
+  formularios: { id: string; nome: string }[];
 }

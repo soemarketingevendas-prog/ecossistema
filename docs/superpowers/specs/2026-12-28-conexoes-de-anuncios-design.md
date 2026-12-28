@@ -1,6 +1,6 @@
 # Conexões de anúncios: o lead da plataforma chega na hora
 
-Situação: aguardando aprovação do Neto (28/12/2026). Vem antes da distribuição de leads, a pedido dele.
+Situação: aprovado pelo Neto em 28/12/2026 e construído na 0.20.0. Vem antes da distribuição de leads, a pedido dele.
 
 ## Para que serve
 

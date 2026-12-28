@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Conectar Meta</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; padding: 2rem; text-align: center">
+    <p id="texto">Voltando para o sistema…</p>
+    <script>
+      // A Meta devolve o login nesta página. Ela só avisa a janela que pediu e se fecha.
+      var q = new URLSearchParams(location.search);
+      localStorage.setItem(
+        "rota-meta-volta",
+        JSON.stringify({ codigo: q.get("code"), estado: q.get("state"), quando: Date.now() }),
+      );
+      // O código vale uma vez só e não precisa ficar guardado.
+      setTimeout(function () {
+        localStorage.removeItem("rota-meta-volta");
+        window.close();
+        document.getElementById("texto").textContent = q.get("code")
+          ? "Pronto. Pode fechar esta janela."
+          : "A Meta não confirmou o login. Feche esta janela e tente de novo.";
+      }, 500);
+    </script>
+  </body>
+</html>

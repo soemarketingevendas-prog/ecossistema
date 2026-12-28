@@ -8,6 +8,9 @@ import { expect, it } from "vitest";
 import {
   codigoParaColar,
   detalhesDaOrigem,
+  enderecoDaEntrada,
+  leadEParaMim,
+  loginDaMeta,
   mover,
   origemDe,
   perguntasDe,
@@ -77,4 +80,36 @@ it("mostra a origem em palavras e esconde os códigos de clique", () => {
   expect(codigoParaColar("https://a.com", "c1")).toBe(
     '<script src="https://a.com/formulario.js" data-formulario="c1"></script>',
   );
+});
+
+it("monta o endereço que vai para a plataforma: no Google, sem a chave", () => {
+  const e = { id: "e1", chave: "segredo" };
+  expect(enderecoDaEntrada("https://s", { ...e, plataforma: "google" })).toBe(
+    "https://s/google/e1",
+  );
+  expect(enderecoDaEntrada("https://s", { ...e, plataforma: "outra" })).toBe(
+    "https://s/outra/e1?chave=segredo",
+  );
+});
+
+it("avisa o responsável; sem responsável, só a gestão", () => {
+  expect(leadEParaMim("eu@x.co", "eu@x.co", false)).toBe(true);
+  expect(leadEParaMim("outro@x.co", "eu@x.co", true)).toBe(false);
+  expect(leadEParaMim(null, "eu@x.co", true)).toBe(true);
+  expect(leadEParaMim(null, "eu@x.co", false)).toBe(false);
+});
+
+it("pede à Meta só as páginas e os leads, e leva o estado para conferir na volta", () => {
+  const url = new URL(loginDaMeta("999", "v24.0", "https://rota.exemplo/meta-volta.html", "abc"));
+  expect(url.origin + url.pathname).toBe("https://www.facebook.com/v24.0/dialog/oauth");
+  expect(Object.fromEntries(url.searchParams)).toMatchObject({
+    client_id: "999",
+    redirect_uri: "https://rota.exemplo/meta-volta.html",
+    state: "abc",
+  });
+  expect(url.searchParams.get("scope")).toContain("leads_retrieval");
+  expect(detalhesDaOrigem({ conjunto: "Conj", formulario: "F" })).toEqual([
+    { nome: "Conjunto de anúncios", valor: "Conj" },
+    { nome: "Formulário do anúncio", valor: "F" },
+  ]);
 });

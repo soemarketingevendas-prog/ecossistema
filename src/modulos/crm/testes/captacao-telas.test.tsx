@@ -16,6 +16,9 @@ const m = vi.hoisted(() => ({
 vi.mock("@/modulos/crm/dados/captacao", () => ({
   TEXTO_MUDOU: "RT409",
   useCaptacao: () => ({ data: m.captacao, isPending: false, isError: false }),
+  SERVICO_DE_LEADS: "https://s",
+  servicoDeLeads: vi.fn(),
+  useAppDaMeta: () => ({ data: { app: null, versao: "" }, isPending: false }),
 }));
 vi.mock("@/modulos/crm/dados/empresa", () => ({
   banco: { rpc: m.rpc },
@@ -57,6 +60,20 @@ const dados: Dados = {
       ativa: false,
       leads: 3,
       vendas: 1,
+      entradas: [
+        {
+          id: "e1",
+          plataforma: "google",
+          nome: "Google Ads",
+          chave: "chave-g",
+          ativa: true,
+          teste_em: null,
+          ultimo_em: null,
+          recebidos: 0,
+          erro: "Chegou um lead sem WhatsApp válido",
+          erro_em: "2026-12-28T12:00:00Z",
+        },
+      ],
     },
   ],
   lgpd: { texto: "Autorizo o contato.", politica: "https://x.com/p", ofertas: "Quero ofertas." },
@@ -111,6 +128,46 @@ describe("tela Captação", () => {
     expect(botao("Nova campanha")).toBeNull();
     expect(botao("Editar Campanha A")).toBeNull();
     expect(screen.getByRole("switch")).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Conexões de Campanha A" }));
+    const janela = within(screen.getByRole("dialog"));
+    expect(janela.getByRole("switch", { name: "Ligar Google Ads" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(janela.queryByRole("button", { name: "Apagar Google Ads" })).toBeNull();
+    expect(janela.queryByRole("button", { name: "Outra plataforma" })).toBeNull();
+  });
+
+  it("mostra o endereço, a chave e o erro da entrada, e cria e desliga entradas", async () => {
+    abrir("trafego");
+    fireEvent.click(screen.getByRole("button", { name: "Conexões de Campanha A" }));
+    const janela = within(screen.getByRole("dialog"));
+    expect(janela.getByLabelText("Endereço")).toHaveProperty("value", "https://s/google/e1");
+    expect(janela.getByLabelText("Chave")).toHaveProperty("value", "chave-g");
+    expect(janela.getByText(/Aguardando o primeiro teste/)).toBeTruthy();
+    expect(janela.getByRole("status").textContent).toContain("sem WhatsApp válido");
+    fireEvent.click(janela.getByRole("switch", { name: "Ligar Google Ads" }));
+    await waitFor(() =>
+      expect(m.rpc).toHaveBeenCalledWith("ligar_entrada", { p_id: "e1", p_ligar: false }),
+    );
+    fireEvent.click(janela.getByRole("button", { name: "Outra plataforma" }));
+    fireEvent.change(janela.getByLabelText("Nome da plataforma"), { target: { value: "TikTok" } });
+    fireEvent.click(janela.getByRole("button", { name: "Adicionar" }));
+    await waitFor(() =>
+      expect(m.rpc).toHaveBeenCalledWith("salvar_entrada", {
+        p_campanha: "c1",
+        p_plataforma: "outra",
+        p_nome: "TikTok",
+      }),
+    );
+  });
+
+  it("explica que a Meta depende do aplicativo do grupo enquanto ele não existe", () => {
+    abrir("admin");
+    fireEvent.click(screen.getByRole("button", { name: "Conexões de Campanha A" }));
+    fireEvent.click(screen.getByRole("button", { name: "Meta" }));
+    expect(screen.getByText(/A Meta ainda não está liberada/)).toBeTruthy();
+    expect(botao("Conectar Meta")).toBeNull();
   });
 
   it("não liga sem o texto da autorização", () => {

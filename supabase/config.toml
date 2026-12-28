@@ -3,3 +3,7 @@ project_id = "mffhfvaowvwnguibuodq"
 # A Orkesio não tem login: a função confere a assinatura do aviso ou o login da pessoa.
 [functions.whatsapp]
 verify_jwt = false
+
+# As plataformas de anúncio não têm login: a função confere a chave da entrada ou a assinatura da Meta.
+[functions.captacao]
+verify_jwt = false

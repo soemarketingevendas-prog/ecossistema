@@ -24,6 +24,8 @@ import {
 } from "@/modulos/crm/regras/captacao";
 import { CorpoDoFormulario } from "@/modulos/crm/telas/formulario";
 
+import { Entradas } from "./entradas";
+
 async function copiar(texto: string, aviso: string) {
   try {
     await navigator.clipboard.writeText(texto);
@@ -38,7 +40,11 @@ export function Captacao({ empresa }: { empresa: string }) {
   const q = useCaptacao(empresa);
   const gravar = useGravar(empresa);
   const [janela, setJanela] = useState<
-    { tipo: "lgpd" | "nova" } | { tipo: "editar" | "codigo"; campanha: Campanha } | null
+    | { tipo: "lgpd" | "nova" }
+    | { tipo: "editar" | "codigo"; campanha: Campanha }
+    // Só o id: a janela das entradas mostra a campanha como o banco acabou de devolver.
+    | { tipo: "entradas"; id: string }
+    | null
   >(null);
   const fechar = () => setJanela(null);
   const direcao = pode(empresa, "admin");
@@ -52,7 +58,7 @@ export function Captacao({ empresa }: { empresa: string }) {
     <div>
       <Cabecalho
         titulo="Captação"
-        descricao="Cada campanha tem um formulário. Quem preenche vira contato e oportunidade no funil."
+        descricao="Cada campanha recebe leads do formulário do site e dos anúncios. Quem chega vira contato e oportunidade no funil."
       >
         {direcao && (
           <Button variant="outline" onClick={() => setJanela({ tipo: "lgpd" })}>
@@ -125,6 +131,13 @@ export function Captacao({ empresa }: { empresa: string }) {
                 >
                   Pôr no site
                 </Button>
+                <Button
+                  variant="outline"
+                  aria-label={`Conexões de ${c.nome}`}
+                  onClick={() => setJanela({ tipo: "entradas", id: c.id })}
+                >
+                  Conexões{c.entradas.length > 0 ? ` (${c.entradas.length})` : ""}
+                </Button>
                 {podeMexer && (
                   <Button
                     variant="outline"
@@ -151,6 +164,18 @@ export function Captacao({ empresa }: { empresa: string }) {
           fechar={fechar}
         />
       )}
+      {janela?.tipo === "entradas" &&
+        campanhas
+          .filter((c) => c.id === janela.id)
+          .map((c) => (
+            <Entradas
+              key={c.id}
+              empresa={empresa}
+              campanha={c}
+              podeMexer={podeMexer}
+              fechar={fechar}
+            />
+          ))}
       {janela?.tipo === "codigo" && (
         <Janela
           titulo="Pôr no site"

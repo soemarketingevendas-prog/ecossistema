@@ -232,6 +232,25 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.20.0 (28/12/2026)
+
+- Captação, botão **Conexões** de cada campanha: o lead do formulário de anúncio entra no funil na hora em que a
+  plataforma avisa, pelo mesmo caminho do formulário do site.
+- **Google:** a tela dá um endereço e uma chave para colar no formulário de lead do Google Ads. O botão de teste do
+  Google mostra "Teste recebido" na entrada, sem criar contato.
+- **Outra plataforma** (TikTok e as demais): um endereço com chave para a plataforma, ou a ferramenta que liga as
+  duas, enviar os campos do lead.
+- **Meta:** login na conta que administra a página e escolha do formulário. Só funciona depois que o aplicativo do
+  grupo na Meta existir e os três segredos `META_APP_ID`, `META_APP_SECRET` e `META_AVISO_SENHA` estiverem no
+  serviço `captacao` do Supabase. Até lá a tela explica o que falta.
+- Nome, WhatsApp, e-mail e cidade são reconhecidos sozinhos. As outras respostas entram no campo da ficha com o
+  mesmo nome da pergunta, e todas vão para a nota da oportunidade.
+- Lead sem WhatsApp válido, ou que chega com a campanha ou a entrada desligada, não entra: o motivo aparece na
+  entrada e o lead continua na plataforma.
+- Aviso de lead novo na hora, com som, para quem ficou responsável. Sem responsável, avisa a direção e a gestão
+  comercial. O botão "Avisar fora desta aba" liga a notificação do navegador.
+- Precisa do `32` no banco e do serviço `captacao` publicado no Supabase; o `33` é só do teste.
+
 ## 0.19.0 (28/12/2026)
 
 - Tela Captação em cada empresa: campanhas com formulário próprio, link, código para o site e números.

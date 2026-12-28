@@ -43,6 +43,21 @@ export interface Campanha {
   ativa: boolean;
   leads: number;
   vendas: number;
+  entradas: Entrada[];
+}
+/** Uma plataforma de anúncio ligada à campanha: o lead de lá entra no funil na hora. */
+export interface Entrada {
+  id: string;
+  plataforma: "google" | "meta" | "outra";
+  nome: string;
+  /** A senha de quem envia. Na Meta não existe: quem confere é a assinatura dela. */
+  chave: string | null;
+  ativa: boolean;
+  teste_em: string | null;
+  ultimo_em: string | null;
+  recebidos: number;
+  erro: string | null;
+  erro_em: string | null;
 }
 interface Item {
   id: string;
@@ -163,9 +178,42 @@ const NOMES: Record<string, string> = {
   utm_content: "Anúncio",
   utm_term: "Termo",
   pagina: "Página",
+  conjunto: "Conjunto de anúncios",
+  formulario: "Formulário do anúncio",
   referencia: "Site de onde veio",
   aparelho: "Aparelho",
 };
 /** Os códigos de clique ficam só no banco: não dizem nada a quem lê. */
 export const detalhesDaOrigem = (origem: Record<string, string>) =>
   Object.entries(NOMES).flatMap(([k, nome]) => (origem[k] ? [{ nome, valor: origem[k] }] : []));
+
+/** O endereço que a pessoa cola na plataforma. No Google a chave vai em outro campo. */
+export const enderecoDaEntrada = (
+  servico: string,
+  e: Pick<Entrada, "id" | "plataforma" | "chave">,
+) =>
+  e.plataforma === "google"
+    ? `${servico}/google/${e.id}`
+    : `${servico}/outra/${e.id}?chave=${e.chave ?? ""}`;
+
+/** O que a Meta precisa liberar para o ROTA ler os leads da página. */
+const PERMISSOES_DA_META = [
+  "pages_show_list",
+  "pages_read_engagement",
+  "pages_manage_metadata",
+  "pages_manage_ads",
+  "leads_retrieval",
+  "ads_management",
+];
+/** A tela de login da Meta. `estado` volta igual: é como se sabe que a resposta é deste pedido. */
+export const loginDaMeta = (app: string, versao: string, volta: string, estado: string) =>
+  `https://www.facebook.com/${versao}/dialog/oauth?${new URLSearchParams({
+    client_id: app,
+    redirect_uri: volta,
+    state: estado,
+    scope: PERMISSOES_DA_META.join(","),
+  })}`;
+
+/** Quem recebe o aviso de lead novo: o responsável; sem responsável, a gestão comercial. */
+export const leadEParaMim = (responsavel: string | null, eu: string, souDaGestao: boolean) =>
+  responsavel ? responsavel === eu : souDaGestao;
