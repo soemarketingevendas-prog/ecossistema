@@ -232,6 +232,20 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.25.0 (28/12/2026)
+
+- **Lead do WhatsApp vira card.** A landing page abre o WhatsApp com "(código X)" na mensagem. Quando essa
+  mensagem chega no Inbox, a pessoa entra pela campanha como se tivesse enviado o formulário: vira card no
+  funil da campanha, cai no vendedor da vez do rodízio e ganha a tarefa "Atender".
+- O vendedor da vez já fica como atendente da conversa, se ele atende conversas e ninguém a assumiu antes.
+- Quem já é contato com dono continua com o dono. A mesma conversa não gera dois cards da mesma campanha.
+- Sem código, com a campanha desligada ou com código de outra empresa, nada muda: a conversa fica como antes e
+  o botão "Criar oportunidade" continua lá.
+- No painel de **Tráfego** esses leads aparecem na campanha, com a origem "WhatsApp".
+- Na origem do contato fica "Iniciou a conversa pelo WhatsApp" no lugar da autorização. Quem chega assim não
+  entra na lista de ofertas.
+- Ainda não foi testado com número real de WhatsApp: só com mensagens simuladas.
+
 ## 0.24.0 (28/12/2026)
 
 - Tela **Clientes**: cada cliente pode ter o endereço do **gerenciador de anúncios (BM)**. Quem enxerga o
