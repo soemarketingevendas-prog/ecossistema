@@ -232,6 +232,19 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.26.0 (28/12/2026)
+
+- **Respostas rápidas.** A direção e o gestor comercial criam textos prontos da empresa pelo botão
+  "Respostas rápidas", no alto do Inbox. Quem atende digita "/" no campo da mensagem, escolhe um e ainda pode
+  mudar o texto antes de enviar. Enter com a lista aberta escolhe a primeira.
+- **Transferir pela tela.** O botão "Transferir" fica no alto da conversa. Escolhe-se o setor ou a pessoa e
+  escreve-se o motivo. O motivo fica na conversa como nota interna, que o cliente não vê.
+- **Filtros novos no Inbox:** "Sem atendente" e "Encerradas".
+- **Aviso das 24 horas**, só em canal de WhatsApp oficial: passado esse prazo desde a última mensagem do
+  cliente, o campo avisa que só mensagem-modelo é aceita. Hoje nenhum canal é oficial, então o aviso ainda não
+  aparece para ninguém.
+- Na lista de quem pode receber a conversa aparece o e-mail da pessoa, não o nome.
+
 ## 0.25.0 (28/12/2026)
 
 - **Lead do WhatsApp vira card.** A landing page abre o WhatsApp com "(código X)" na mensagem. Quando essa

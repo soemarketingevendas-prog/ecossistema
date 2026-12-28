@@ -29,25 +29,29 @@ import {
   useMensagens,
   subirArquivo,
   useNegociosDa,
+  useRespostasDa,
   whatsapp,
   type Conversa,
   type Mensagem,
 } from "@/modulos/crm/dados/empresa";
 
 import { legenda, nomeDoTipo, recusaDoArquivo, tipoDoArquivo } from "@/modulos/crm/regras/arquivos";
+import {
+  FILTROS,
+  foraDaJanela,
+  noFiltro,
+  sugestoes,
+  type Filtro,
+} from "@/modulos/crm/regras/conversas";
 
 import { Anexo, ArquivoDaMensagem, Gravador } from "./arquivo";
+import { RespostasJanela, TransferirJanela } from "./atender";
 import { useLigar } from "./chamada";
 import { Foto } from "./comum";
 import { NovaOportunidade } from "./nova-oportunidade";
 import { Oportunidade } from "./oportunidade";
 import { combina } from "./quadro";
 
-const FILTROS = [
-  { v: "todas", l: "Todas" },
-  { v: "nao_lidas", l: "Não lidas" },
-  { v: "minhas", l: "Minhas" },
-];
 const EMOJIS = ["😊", "😀", "😉", "😍", "👍", "👏", "🙏", "🎉", "🚀", "✅", "📅", "📞"];
 
 export function Inbox({
@@ -59,20 +63,19 @@ export function Inbox({
   aberta: string | undefined;
   abrir: (id: string | undefined) => void;
 }) {
-  const { email, ve } = useAcesso();
+  const { email, ve, pode } = useAcesso();
   // O CS só lê a conversa: a oportunidade é da equipe de vendas.
   const veVenda = ve(empresa, "admin", "comercial", "suporte", "financeiro");
   const q = useConversasDa(empresa);
   const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState("todas");
+  const [filtro, setFiltro] = useState<Filtro>("todas");
   const [lateral, setLateral] = useState(false);
+  const [respostas, setRespostas] = useState(false);
   if (q.isPending) return <Carregando />;
   if (q.isError) return <Falha erro={q.error} />;
   const conversa = q.data.find((c) => c.id === aberta);
   const lista = q.data.filter(
-    (c) =>
-      combina(busca, c.contato.nome, c.contato.telefone) &&
-      (filtro === "todas" || (filtro === "nao_lidas" ? c.nao_lidas > 0 : c.atendente === email)),
+    (c) => combina(busca, c.contato.nome, c.contato.telefone) && noFiltro(filtro, c, email),
   );
   return (
     <div className="flex h-[calc(100dvh-8.5rem)] min-h-96 overflow-hidden rounded-lg border bg-card md:h-[calc(100dvh-7rem)]">
@@ -81,7 +84,14 @@ export function Inbox({
         className={`w-full shrink-0 flex-col border-r lg:flex lg:w-72 ${conversa ? "hidden" : "flex"}`}
       >
         <div className="grid gap-2 border-b p-3">
-          <h1 className="text-lg font-semibold">Inbox</h1>
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-lg font-semibold">Inbox</h1>
+            {pode(empresa, "admin", "gestor_comercial") && (
+              <Button variant="outline" size="sm" onClick={() => setRespostas(true)}>
+                Respostas rápidas
+              </Button>
+            )}
+          </div>
           <Input
             type="search"
             aria-label="Pesquisar conversa"
@@ -89,7 +99,7 @@ export function Inbox({
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {FILTROS.map((f) => (
               <button
                 key={f.v}
@@ -147,6 +157,7 @@ export function Inbox({
           Escolha uma conversa.
         </div>
       )}
+      {respostas && <RespostasJanela empresa={empresa} fechar={() => setRespostas(false)} />}
     </div>
   );
 }
@@ -241,11 +252,18 @@ function Papo({
   const [anexo, setAnexo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [encerrar, setEncerrar] = useState(false);
+  const [transferir, setTransferir] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
   const seletor = useRef<HTMLInputElement>(null);
   const podeAtender = pode(empresa, "admin", "comercial", "suporte", "financeiro");
   const minha = podeAtender && c.atendente === email && c.situacao !== "encerrada";
+  const prontas = useRespostasDa(empresa, minha);
+  const sugeridas = sugestoes(texto, prontas.data ?? []);
+  const usar = (r: { texto: string }) => {
+    setTexto(r.texto);
+    campo.current?.focus();
+  };
   const total = q.data?.length ?? 0;
   const ultima = q.data?.at(-1)?.id;
 
@@ -262,6 +280,8 @@ function Papo({
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (enviando) return;
+    // Com a lista de respostas aberta, Enter escolhe a primeira em vez de mandar a barra ao cliente.
+    if (sugeridas[0] && !anexo) return usar(sugeridas[0]);
     const tipo = anexo ? tipoDoArquivo(anexo.type) : "texto";
     // Mensagem de voz não leva legenda: o que foi digitado continua no campo.
     const conteudo = tipo === "audio" ? "" : texto.trim();
@@ -334,6 +354,11 @@ function Papo({
             {c.canal.nome} {c.canal.situacao === "ligado" ? "conectado" : "desconectado"}
           </p>
         </div>
+        {podeAtender && c.situacao !== "encerrada" && (
+          <Button variant="ghost" size="sm" onClick={() => setTransferir(true)}>
+            Transferir
+          </Button>
+        )}
         {minha && (
           <Button
             variant="ghost"
@@ -407,6 +432,28 @@ function Papo({
         )}
       </div>
       {minha && anexo && <Anexo arquivo={anexo} tirar={() => setAnexo(null)} />}
+      {minha && foraDaJanela(c.canal.tipo, q.data ?? []) && (
+        <p role="status" className="border-t bg-muted px-3 py-2 text-xs">
+          Passaram 24 horas desde a última mensagem do cliente. Neste canal, o WhatsApp só aceita
+          mensagem-modelo até o cliente escrever de novo.
+        </p>
+      )}
+      {minha && sugeridas.length > 0 && (
+        <ul aria-label="Respostas rápidas" className="max-h-48 overflow-y-auto border-t">
+          {sugeridas.map((r) => (
+            <li key={r.id}>
+              <button
+                type="button"
+                className="flex w-full gap-2 px-3 py-2 text-left text-sm hover:bg-accent"
+                onClick={() => usar(r)}
+              >
+                <span className="shrink-0 font-medium">{r.titulo}</span>
+                <span className="truncate text-muted-foreground">{r.texto}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {minha ? (
         <form onSubmit={enviar} className="flex items-center gap-2 border-t p-3">
           <Popover>
@@ -456,7 +503,7 @@ function Papo({
           <Input
             ref={campo}
             aria-label="Mensagem"
-            placeholder="Digite uma mensagem"
+            placeholder="Digite uma mensagem ou / para uma resposta rápida"
             autoComplete="off"
             maxLength={4000}
             value={texto}
@@ -495,6 +542,9 @@ function Papo({
           )}
         </div>
       )}
+      {transferir && (
+        <TransferirJanela empresa={empresa} conversa={c} fechar={() => setTransferir(false)} />
+      )}
       {encerrar && (
         <Confirmar
           titulo={`Encerrar a conversa com ${c.contato.nome}`}
@@ -527,6 +577,13 @@ function Balao({
   tentarDeNovo: (() => void) | undefined;
 }) {
   const saida = m.direcao === "saida";
+  if (m.direcao === "interna")
+    return (
+      <p className="max-w-[85%] justify-self-center rounded-md border border-dashed bg-white px-3 py-1.5 text-center text-xs">
+        <span className="font-medium">Nota interna</span>
+        {m.autor && ` de ${m.autor}`}: {m.texto}
+      </p>
+    );
   return (
     <div
       className={`max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-sm sm:max-w-[70%] ${saida ? "justify-self-end bg-(--conversa-enviada)" : "justify-self-start bg-white"}`}

@@ -472,7 +472,13 @@ CLIENTES.forEach(([nome, cidade, chave, valor, origem, etiqueta, chegou, proximo
 });
 const contatoDa = (n: number) => contatos.find((c) => c["id"] === `sc${n}`)!;
 const canais: Linha[] = [
-  { id: "k1", nome: "Comercial", numero: "(00) 90000-0001", situacao: "ligado" },
+  {
+    id: "k1",
+    nome: "Comercial",
+    numero: "(00) 90000-0001",
+    situacao: "ligado",
+    tipo: "whatsapp_qr",
+  },
   { id: "k2", nome: "Ligações", numero: null, situacao: "desligado", usa_mensagens: false },
 ].map((c) => ({ usa_mensagens: true, usa_ligacoes: true, ...c, empresa_id: S_ }));
 const minutos = (n: number) => new Date(agora - n * 60_000).toISOString();
@@ -850,6 +856,10 @@ const tabelas: Record<string, Linha[]> = {
   negocio_checklist: negocioChecklist,
   contato_etiquetas: contatoEtiquetas,
   canais,
+  respostas_rapidas: [
+    ["Boas-vindas", "Olá! Obrigado por chamar. Como posso ajudar?"],
+    ["Horário", "Nosso atendimento é de segunda a sexta, das 8h às 18h."],
+  ].map(([titulo, texto], n) => ({ id: `rr${n}`, empresa_id: S_, titulo, texto })),
   conversas,
   mensagens,
   ligacoes,
@@ -1733,6 +1743,27 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     });
     return id;
   },
+  atendentes_da: () => ["diretor@exemplo.com", "vendedora@exemplo.com"],
+  /** Espelha banco/44-atender-mais-rapido.sql: transfere e deixa a nota interna. */
+  transferir_conversa: (p) => {
+    const c = conversas.find((x) => x["id"] === p["p_conversa"])!;
+    const setor = (tabelas["setores"] ?? []).find((s) => s["id"] === p["p_setor"]);
+    Object.assign(c, {
+      atendente: p["p_atendente"],
+      situacao: p["p_atendente"] ? "aberta" : "pendente",
+    });
+    mensagens.push({
+      id: crypto.randomUUID(),
+      conversa_id: c["id"],
+      direcao: "interna",
+      tipo: "texto",
+      texto: `Transferida para ${p["p_atendente"] ?? `o setor ${setor?.["nome"]}`}. Motivo: ${p["p_motivo"]}`,
+      situacao: "interna",
+      autor: EU,
+      criado_em: new Date().toISOString(),
+    });
+    return null;
+  },
   assumir_conversa: (p) => {
     const c = conversas.find((x) => x["id"] === p["p_conversa"])!;
     Object.assign(c, { atendente: EU, situacao: "aberta", nao_lidas: 0 });
@@ -1844,6 +1875,7 @@ function consulta(tabela: string) {
     "reunioes",
     "canais",
     "mensagens",
+    "respostas_rapidas",
     "negocio_historico",
     "negocio_produtos",
     "negocio_checklist",

@@ -47,6 +47,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `41-gerenciador-ficticio.sql`             | **Só no teste, nunca em banco real:** endereço de exemplo nos clientes fictícios da SOE e da ViagemAds. Precisa do `29` e do `40`                                                         |
 | `42-lead-da-conversa.sql`                 | Mensagem recebida com o código de uma campanha ligada vira card pela campanha, com rodízio. Precisa do `34`. Vale para teste e produção                                                   |
 | `43-conversa-ficticia.sql`                | **Só no teste, nunca em banco real:** uma conversa inventada na ViagemAds com a mensagem da landing page de exemplo. Precisa do `35` e do `42`                                            |
+| `44-atender-mais-rapido.sql`              | Respostas rápidas por empresa, a lista de quem pode receber uma conversa e a nota interna da transferência. Precisa do `17`. Vale para teste e produção                                   |
+| `45-respostas-ficticias.sql`              | **Só no teste, nunca em banco real:** três respostas rápidas inventadas em cada empresa que usa conversas e uma conversa inventada na SOE Sales. Precisa do `44`                          |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAcesso, type Perfil } from "@/lib/acesso";
 import { executar } from "@/lib/executar";
 import { lerTudo } from "@/lib/ler-tudo";
+import type { RespostaRapida } from "@/modulos/crm/regras/conversas";
 import type { Etapa as EtapaBase } from "@/modulos/crm/regras/etapas";
 import type { ParteDaVenda, PessoaQueCuida } from "@/modulos/crm/regras/responsaveis";
 
@@ -134,7 +135,7 @@ export interface Conversa {
   nao_lidas: number;
   ultima_mensagem_em: string | null;
   contato: Contato;
-  canal: { nome: string; situacao: Canal["situacao"] };
+  canal: { nome: string; situacao: Canal["situacao"]; tipo?: string };
   /** Só a última, para a lista. */
   mensagens: Mensagem[];
 }
@@ -382,6 +383,27 @@ export function useTarefasDe(empresas: string[]) {
   };
 }
 
+export const useRespostasDa = (e: string, ligado = true) =>
+  useLista<RespostaRapida>(
+    e,
+    "respostas",
+    () => da("respostas_rapidas", "id,titulo,texto", e).order("titulo"),
+    ligado,
+  );
+
+/** Quem pode receber uma conversa. O banco só entrega a lista a quem atende. */
+export const useAtendentesDa = (e: string) =>
+  useQuery({
+    queryKey: ["crm", e, "atendentes"],
+    queryFn: async () => {
+      const { data, error } = await banco.rpc("atendentes_da", { p_empresa: e });
+      if (error) throw error;
+      return (data as unknown[]).map((x) =>
+        typeof x === "string" ? x : (x as { atendentes_da: string }).atendentes_da,
+      );
+    },
+  });
+
 export const useCanaisDa = (e: string) =>
   useLista<Canal>(e, "canais", () =>
     da("canais", "id,nome,numero,situacao,usa_mensagens,usa_ligacoes", e).order("nome"),
@@ -396,7 +418,7 @@ export function useConversasDa(e: string, ligado = true) {
       const r = await da(
         "conversas",
         `id,canal_id,contato_id,atendente,situacao,nao_lidas,ultima_mensagem_em,
-         contato:contatos(${CONTATO}),canal:canais(nome,situacao),mensagens(${MENSAGEM})`,
+         contato:contatos(${CONTATO}),canal:canais(nome,situacao,tipo),mensagens(${MENSAGEM})`,
         e,
       )
         .order("ultima_mensagem_em", { ascending: false })
