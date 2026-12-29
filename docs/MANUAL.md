@@ -246,7 +246,7 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 - **Avisos.** Aos 80% e ao acabar, uma tarefa para a direção da empresa e outra para quem administra os CRMs.
 - **Dentro da empresa.** A tela "Automações" mostra "Consumo do mês" para a direção, sem nenhum preço.
 - **A situação de cada cliente** (Ativo, Em teste, Atrasado, Suspenso) já existia no painel e não mudou.
-- Banco: `58`. Prova local: `banco/ensaio-58.mjs`.
+- Banco: `59`. Prova local: `banco/ensaio-59.mjs`.
 
 ## 0.30.0 (29/12/2026)
 

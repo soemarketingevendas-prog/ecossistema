@@ -1,5 +1,5 @@
-// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 58 (limites de consumo). Não usa rede nem o Supabase.
-// Uso: o mesmo do ensaio-56: `node banco/ensaio-58.mjs <pasta>/node_modules/@electric-sql/pglite/dist`
+// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 59 (limites de consumo). Não usa rede nem o Supabase.
+// Uso: o mesmo do ensaio-56: `node banco/ensaio-59.mjs <pasta>/node_modules/@electric-sql/pglite/dist`
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -33,7 +33,7 @@ await db.exec(`
   create publication supabase_realtime;`);
 
 for (const f of readdirSync("banco")
-  .filter((f) => /^\d\d-.*\.sql$/.test(f) && !/^(49|52)-/.test(f))
+  .filter((f) => /^\d\d-.*\.sql$/.test(f) && !/^(49|52|58)-/.test(f))
   .sort()) {
   try {
     await db.exec(readFileSync(`banco/${f}`, "utf8").replaceAll("\r\n", "\n"));

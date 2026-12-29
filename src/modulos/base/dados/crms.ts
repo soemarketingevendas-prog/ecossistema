@@ -15,7 +15,7 @@ async function chamar<T>(funcao: string, p: object = {}): Promise<T> {
 export const usePainelCrms = () =>
   useQuery({ queryKey: ["crms", "painel"], queryFn: () => chamar<PainelCrms>("painel_crms") });
 
-/** Consumo do mês, limite e exceção de cada empresa (banco/58). Sem preço. */
+/** Consumo do mês, limite e exceção de cada empresa (banco/59). Sem preço. */
 export const useConsumoDosCrms = () =>
   useQuery({
     queryKey: ["crms", "consumo"],

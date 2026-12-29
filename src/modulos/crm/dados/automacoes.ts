@@ -76,7 +76,7 @@ export const useAgenteDa = (empresa: string) =>
     },
   });
 
-/** O consumo do mês e o limite que vale (banco/58). Quem não pode ver recebe erro, e a tela não mostra nada. */
+/** O consumo do mês e o limite que vale (banco/59). Quem não pode ver recebe erro, e a tela não mostra nada. */
 export const useConsumoDa = (empresa: string) =>
   useQuery({
     queryKey: ["crm", empresa, "consumo"],

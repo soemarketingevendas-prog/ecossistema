@@ -1,6 +1,6 @@
 # Planos de revenda e limites de consumo
 
-**Situação:** aprovado pelo Neto em 29/12/2026 e construído na versão 0.31.0 (`banco/58`). A situação do cliente numa palavra já existia no painel e não precisou ser feita.
+**Situação:** aprovado pelo Neto em 29/12/2026 e construído na versão 0.31.0 (`banco/59`). A situação do cliente numa palavra já existia no painel e não precisou ser feita.
 
 ## De onde veio
 
