@@ -250,10 +250,11 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 - **Quando o limite acaba.** As pessoas continuam enviando normalmente. Param as boas-vindas automáticas (o motivo
   fica no histórico da automação) e o agente de IA, que passa a conversa para uma pessoa com o motivo "Limite do
   plano". No mês seguinte tudo volta sozinho.
-- **Avisos.** Aos 80% e ao acabar, uma tarefa para a direção da empresa e outra para quem administra os CRMs.
+- **Avisos.** Aos 80% e ao acabar, uma tarefa para a direção da empresa e outra para quem administra os CRMs. Se não houver nenhum dos dois,
+  o aviso vai para a administração geral.
 - **Dentro da empresa.** A tela "Automações" mostra "Consumo do mês" para a direção, sem nenhum preço.
 - **A situação de cada cliente** (Ativo, Em teste, Atrasado, Suspenso) já existia no painel e não mudou.
-- Banco: `59`. Prova local: `banco/ensaio-59.mjs`.
+- Banco: `59` e `60`. Prova local: `banco/ensaio-59.mjs`.
 
 ## 0.30.0 (29/12/2026)
 

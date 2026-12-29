@@ -1,4 +1,4 @@
-// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 59 (limites de consumo). Não usa rede nem o Supabase.
+// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 59 e o 60 (limites de consumo). Não usa rede nem o Supabase.
 // Uso: o mesmo do ensaio-56: `node banco/ensaio-59.mjs <pasta>/node_modules/@electric-sql/pglite/dist`
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -86,6 +86,8 @@ await pessoa("ven.a@t.example", "comercial", "t-a");
 await pessoa("dir.b@t.example", "admin", "t-b");
 await pessoa("ges@t.example", "admin", gestora);
 await pessoa("servico@t.example");
+await pessoa("crm@t.example");
+await db.exec("insert into public.acessos(email,perfil) values ('crm@t.example','gestor_crm')");
 await db.exec(
   "insert into public.contas_servidor(usuario_id,uso) select id,'whatsapp' from auth.users where email='servico@t.example'",
 );
@@ -282,6 +284,11 @@ await prova(
     await sai(v0);
     assert.equal(await avisos("dir.a@t.example", "80% do limite de mensagens"), 1);
     assert.equal(await avisos("ges@t.example", "80% do limite de mensagens"), 1);
+    assert.equal(
+      await avisos("crm@t.example", "80% do limite de mensagens"),
+      1,
+      "o cargo geral de gestor dos CRMs também recebe",
+    );
     await sai(v0);
     await sai(v0);
     await sai(v0);
@@ -291,6 +298,11 @@ await prova(
     assert.equal(await avisos("ges@t.example", "chegou ao limite de mensagens"), 1);
     assert.equal(await avisos("ven.a@t.example", "limite"), 0);
     assert.equal(await avisos("dir.b@t.example", "limite"), 0);
+    assert.equal(
+      await avisos("super@teste.example", "limite"),
+      0,
+      "com alguém para avisar, a administração geral não recebe",
+    );
   },
 );
 await prova(
@@ -392,6 +404,16 @@ await prova(
       como("dir.a@t.example", () => db.query("select public.servidor_agente('responder','{}')")),
       "Sem permissão",
     );
+  },
+);
+await prova(
+  "avisos (60): sem direção e sem gestor dos CRMs, vai para a administração geral",
+  async () => {
+    await db.exec(
+      "update public.acessos set ativo=false where perfil in ('admin','gestor_crm'); insert into public.cotas(empresa_id,recurso,limite) values ('t-b','tokens_ia',10); select public.somar_consumo('t-b','tokens_ia',10)",
+    );
+    assert.equal(await avisos("super@teste.example", "Cliente B chegou ao limite de uso de IA"), 1);
+    assert.equal(await avisos("dir.b@t.example", "limite"), 0);
   },
 );
 console.log(`\n${n} provas passaram`);
