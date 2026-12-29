@@ -307,9 +307,9 @@ function TempoForm({ empresa, inicial }: { empresa: string; inicial: Tempo }) {
         <div className="min-w-48 flex-1">
           <p className="font-medium">Cliente esperando resposta</p>
           <p className="text-muted-foreground">
-            Quando a espera passa do limite da Supervisão (hoje {limite} minutos), o atendente
-            recebe uma tarefa para responder e o gestor comercial é avisado. O limite se muda na
-            Supervisão, dentro do Inbox.
+            Quando a espera passa do limite da Supervisão (hoje {limite}{" "}
+            {limite === 1 ? "minuto" : "minutos"}), o atendente recebe uma tarefa para responder e o
+            gestor comercial é avisado. O limite se muda na Supervisão, dentro do Inbox.
           </p>
         </div>
       </div>
