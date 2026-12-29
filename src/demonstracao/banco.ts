@@ -866,6 +866,7 @@ const tabelas: Record<string, Linha[]> = {
   conversas,
   conversas_limites: [],
   automacoes_tempo: [],
+  agentes_ia: [],
   automacoes: [
     {
       id: "au0",
@@ -1934,6 +1935,7 @@ function consulta(tabela: string) {
     "conversas_limites",
     "automacoes",
     "automacoes_tempo",
+    "agentes_ia",
     "negocio_historico",
     "negocio_produtos",
     "negocio_checklist",

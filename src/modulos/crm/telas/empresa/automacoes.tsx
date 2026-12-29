@@ -15,6 +15,7 @@ import {
   useTempoDa,
 } from "@/modulos/crm/dados/automacoes";
 import { useCaptacao } from "@/modulos/crm/dados/captacao";
+import { AgenteDeIa } from "@/modulos/crm/telas/empresa/agente-ia";
 import { banco, useGravar, useLimiteDa } from "@/modulos/crm/dados/empresa";
 import {
   alcance,
@@ -117,6 +118,7 @@ export function Automacoes({ empresa }: { empresa: string }) {
         </ul>
       )}
       <QuandoNinguemResponde empresa={empresa} />
+      <AgenteDeIa empresa={empresa} />
       <h2 className="mt-8 mb-2 text-lg font-semibold">Histórico</h2>
       {historico.isPending || tempo.isPending ? (
         <Carregando />

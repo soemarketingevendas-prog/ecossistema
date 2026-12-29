@@ -9,6 +9,7 @@ import {
   type MensagemParaEnviar,
   type SituacaoMensagem,
 } from "./contrato.ts";
+import type { Agente } from "../ia/agente.ts";
 
 // As regras da conexão, sem saber qual é o fornecedor nem como o banco grava.
 // Roda no servidor. Não usa processo contínuo: cada função atende um pedido e termina.
@@ -66,6 +67,8 @@ export interface Dependencias {
   registrar?: (texto: string) => void;
   /** Termina a tarefa depois da resposta. Sem ele, a resposta espera. */
   depois?: (tarefa: Promise<void>) => void;
+  /** O agente de IA do primeiro atendimento. Sem ele, só pessoas respondem. */
+  agente?: Agente;
 }
 
 const TAMANHO_MAXIMO = 2_000_000;
@@ -166,7 +169,7 @@ const responder = (status: number) => new Response(null, { status });
 
 /** Porta de entrada dos avisos do fornecedor. */
 export async function receberAviso(
-  { conector, armazem, registrar = () => {}, depois }: Dependencias,
+  { conector, armazem, registrar = () => {}, depois, agente }: Dependencias,
   canalId: string,
   pedido: Request,
   agora: number = Date.now(),
@@ -200,6 +203,12 @@ export async function receberAviso(
         // O fornecedor desiste do aviso em 30 segundos e não repete.
         if (depois) depois(copia);
         else await copia;
+      }
+      if (nova && evento.direcao === "entrada" && agente) {
+        // A mensagem já está salva. Se a IA falhar agora, a passada de cada minuto tenta de novo.
+        const resposta = agente.atender(id).catch(() => registrar(`Agente falhou: mensagem ${id}`));
+        if (depois) depois(resposta);
+        else await resposta;
       }
     }
     return responder(204);

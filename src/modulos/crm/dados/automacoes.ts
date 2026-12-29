@@ -1,7 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { banco } from "@/modulos/crm/dados/empresa";
-import type { Automacao, Execucao, ExecucaoDoTempo, Tempo } from "@/modulos/crm/regras/automacoes";
+import type {
+  AgenteIa,
+  Automacao,
+  Execucao,
+  ExecucaoDoTempo,
+  Tempo,
+} from "@/modulos/crm/regras/automacoes";
 
 /** As regras da empresa. As chaves começam por ["crm", empresa]: gravar já atualiza a tela. */
 export const useAutomacoesDa = (empresa: string) =>
@@ -52,5 +58,20 @@ export const useHistoricoDoTempo = (empresa: string) =>
       const { data, error } = await banco.rpc("historico_do_tempo", { p_empresa: empresa });
       if (error) throw error;
       return data as ExecucaoDoTempo[];
+    },
+  });
+
+/** O agente de IA da empresa. Nulo enquanto ninguém salvou. */
+export const useAgenteDa = (empresa: string) =>
+  useQuery({
+    queryKey: ["crm", empresa, "agente-ia"],
+    queryFn: async () => {
+      const { data, error } = await banco
+        .from("agentes_ia")
+        .select("nome,saber,perguntas,canais,max_conversa,max_dia,ligado")
+        .eq("empresa_id", empresa)
+        .maybeSingle();
+      if (error) throw error;
+      return data as unknown as AgenteIa | null;
     },
   });

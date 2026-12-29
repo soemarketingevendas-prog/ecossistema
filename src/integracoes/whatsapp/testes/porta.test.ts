@@ -14,6 +14,7 @@ function montar(
     minha?: boolean;
     tipo?: string;
     fila?: string[];
+    pendentes?: string[];
   } = {},
 ) {
   const { logado = true, admin = true, minha = true } = opcoes;
@@ -59,7 +60,19 @@ function montar(
             canalDaMinhaConversa: async () => (minha ? CANAL : null),
           }
         : null,
-    dependencias: async () => ({ conector, armazem }),
+    dependencias: async () => ({
+      conector,
+      armazem,
+      ...(opcoes.pendentes && {
+        agente: {
+          pendentes: async () => opcoes.pendentes ?? [],
+          atender: async (id: string) => {
+            if (id === "ia-quebra") throw new Error("provedor fora");
+            diario.push(`ia ${id}`);
+          },
+        },
+      }),
+    }),
     urlDosAvisos: (id) => `https://banco.test/avisos/${id}`,
     registrar: (texto) => void diario.push(texto),
   };
@@ -180,6 +193,16 @@ test("a fila das automações envia sem login, uma vez cada, e uma falha não pa
   assert.deepEqual(diario, ["enviou", "Envio automático falhou", "enviou"]);
   // O agendador chama de novo no minuto seguinte: nada sai em dobro.
   assert.deepEqual((await pedir(porta, {}, "/whatsapp/fila")).corpo, { enviadas: 0 });
+});
+
+test("a passada da fila chama a IA para o que ficou sem resposta, antes de enviar", async () => {
+  const { porta, diario } = montar({ logado: false, fila: ["a"], pendentes: ["p1", "p2"] });
+  assert.deepEqual((await pedir(porta, {}, "/whatsapp/fila")).corpo, { enviadas: 1 });
+  assert.deepEqual(diario, ["ia p1", "ia p2", "enviou"]);
+  // A IA fora do ar não segura a fila das outras automações.
+  const ruim = montar({ logado: false, fila: ["a"], pendentes: ["ia-quebra", "p2"] });
+  assert.deepEqual((await pedir(ruim.porta, {}, "/whatsapp/fila")).corpo, { enviadas: 1 });
+  assert.deepEqual(ruim.diario, ["Agente falhou na passada", "enviou"]);
 });
 
 test("fila vazia não envia nada, e sem banco responde 503", async () => {

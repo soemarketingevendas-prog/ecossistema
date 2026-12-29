@@ -232,6 +232,29 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.30.0 (29/12/2026)
+
+- **Automações, parte 3: agente de IA.** Na tela "Automações", seção nova "Agente de IA", para a direção e o
+  gestor comercial. Um agente por empresa, que nasce desligado.
+- **O que se configura:** o nome com que ele se apresenta, o texto "o que ele deve saber", até 8 perguntas de
+  qualificação (cada uma pode guardar a resposta em um campo de texto do card), em quais números de WhatsApp
+  ele atende e os limites de mensagens (padrão: 10 por conversa e 200 por dia na empresa).
+- **Como ele atende:** entra quando o cliente escreve e nenhuma pessoa da equipe escreveu naquela conversa.
+  Na primeira mensagem diz o nome e que é um atendimento virtual. Responde só com o texto da empresa, faz uma
+  pergunta por vez e não inventa preço, prazo nem desconto.
+- **Quando ele passa para uma pessoa:** terminou as perguntas, o cliente pediu uma pessoa, ele não sabe a
+  resposta, o cliente mandou áudio, imagem ou arquivo, chegou ao limite de mensagens, o cliente parou de
+  responder por 30 minutos ou a IA falhou. Ele avisa o cliente, anota no card o motivo, um resumo e as
+  respostas, e a conversa vai para o dono do lead com a tarefa "Atender" (sem dono, fica em "Sem atendente").
+- **Se alguém da equipe escrever ou assumir a conversa, ele para** e não volta mais naquela conversa.
+- **No Inbox:** as mensagens dele levam a marca "IA" e a conversa mostra "Com a IA" enquanto ele atende.
+- **Com as outras regras:** a boas-vindas continua igual. Enquanto ele atende, o lead não é tirado do vendedor;
+  o tempo de "lead sem primeiro contato" passa a contar da hora em que ele passou a conversa.
+- **Privacidade:** para gerar a resposta, só o texto da conversa e o texto da empresa vão ao provedor de IA.
+  Nome, telefone, e-mail e dados do card não vão.
+- **Ainda não responde de verdade:** falta a chave do provedor de IA e os segredos do WhatsApp no Supabase.
+  Sem a chave, o serviço usa um agente simulado, com textos fixos.
+
 ## 0.29.0 (29/12/2026)
 
 - **Automações, parte 2: quando ninguém responde.** Na tela "Automações", seção nova com o horário de

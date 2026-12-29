@@ -1,13 +1,21 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { alcance, linhaDoTempo, previa, resultadoDa } from "@/modulos/crm/regras/automacoes";
+import {
+  AGENTE_PADRAO,
+  alcance,
+  faltaNoAgente,
+  linhaDoTempo,
+  previa,
+  resultadoDa,
+} from "@/modulos/crm/regras/automacoes";
 import { Automacoes } from "@/modulos/crm/telas/empresa/automacoes";
 
 const dados = vi.hoisted(() => ({
   regras: [] as unknown[],
   historico: [] as unknown[],
   tempo: null as unknown,
+  agente: null as unknown,
   historicoDoTempo: [] as unknown[],
   campanhas: [] as unknown[],
   gravou: [] as unknown[],
@@ -19,6 +27,7 @@ vi.mock("@/modulos/crm/dados/automacoes", () => {
     useAutomacoesDa: () => ok(dados.regras),
     useHistoricoDasAutomacoes: () => ok(dados.historico),
     useTempoDa: () => ok(dados.tempo),
+    useAgenteDa: () => ok(dados.agente),
     useHistoricoDoTempo: () => ok(dados.historicoDoTempo),
   };
 });
@@ -42,6 +51,13 @@ vi.mock("@/modulos/crm/dados/empresa", () => ({
     }),
   },
   useLimiteDa: () => ({ data: [{ espera_min: 20 }] }),
+  useCamposDa: () => ({ data: [] }),
+  useCanaisDa: () => ({
+    data: [
+      { id: "c1", nome: "Comercial", usa_mensagens: true },
+      { id: "c2", nome: "Só ligações", usa_mensagens: false },
+    ],
+  }),
   useGravar: () => async (acao?: () => Promise<unknown>) => (await acao?.(), true),
 }));
 
@@ -61,6 +77,7 @@ beforeEach(() => {
   dados.regras = [GERAL, { ...GERAL, id: "a2", nome: "Só Google", campanhas: ["k1"], ativa: true }];
   dados.historico = [];
   dados.tempo = null;
+  dados.agente = null;
   dados.historicoDoTempo = [];
   dados.campanhas = [
     { id: "k1", nome: "Google" },
@@ -115,6 +132,78 @@ describe("histórico de quando ninguém responde", () => {
       linhaDoTempo({ ...base, regra: "sem_resposta", motivo: "Sem gestor comercial para avisar" })
         .resultado,
     ).toBe("Conversa sem atendente. Sem gestor comercial para avisar");
+  });
+});
+
+describe("agente de IA", () => {
+  const bom = { ...AGENTE_PADRAO, nome: "Assistente", saber: "Atendemos de segunda a sexta." };
+  it("diz o que falta para salvar", () => {
+    expect(faltaNoAgente(AGENTE_PADRAO)).toBe("Dê um nome ao agente.");
+    expect(faltaNoAgente(bom)).toBeNull();
+    expect(faltaNoAgente({ ...bom, saber: "", ligado: false })).toBeNull();
+    expect(faltaNoAgente({ ...bom, saber: "curto", ligado: true })).toMatch(/Para ligar/);
+    expect(faltaNoAgente({ ...bom, perguntas: [{ pergunta: " a " }] })).toMatch(/perguntas/);
+    expect(faltaNoAgente({ ...bom, canais: [] })).toMatch(/ao menos um número/);
+    expect(faltaNoAgente({ ...bom, max_conversa: 0 })).toMatch(/1 a 30/);
+    expect(faltaNoAgente({ ...bom, max_dia: 5001 })).toMatch(/1 a 5000/);
+  });
+  it("sem nada salvo começa desligado e salva o que foi preenchido", async () => {
+    render(<Automacoes empresa="soe" />);
+    const secao = within(screen.getByRole("region", { name: "Agente de IA" }));
+    const salvar = secao.getByRole("button", { name: "Salvar agente" }) as HTMLButtonElement;
+    expect(salvar.disabled).toBe(true);
+    expect(secao.getByText("Dê um nome ao agente.")).toBeTruthy();
+    fireEvent.change(secao.getByLabelText("Nome do agente"), { target: { value: " Assistente " } });
+    fireEvent.change(secao.getByLabelText("O que ele deve saber"), {
+      target: { value: "Atendemos de segunda a sexta." },
+    });
+    fireEvent.click(secao.getByRole("button", { name: "Adicionar pergunta" }));
+    expect(salvar.disabled).toBe(true);
+    fireEvent.change(secao.getByLabelText("Pergunta 1"), { target: { value: " Qual cidade? " } });
+    fireEvent.click(secao.getByRole("button", { name: "Adicionar pergunta" }));
+    fireEvent.click(secao.getByRole("button", { name: "Tirar a pergunta 2" }));
+    fireEvent.click(secao.getByRole("checkbox", { name: "Em todos os números de WhatsApp" }));
+    expect(secao.queryByRole("checkbox", { name: "Só ligações" })).toBeNull();
+    expect(salvar.disabled).toBe(true);
+    fireEvent.click(secao.getByRole("checkbox", { name: "Comercial" }));
+    fireEvent.click(secao.getByRole("switch", { name: "Ligar o agente de IA" }));
+    fireEvent.click(salvar);
+    await vi.waitFor(() =>
+      expect(dados.gravou).toEqual([
+        [
+          "upsert",
+          {
+            empresa_id: "soe",
+            nome: "Assistente",
+            saber: "Atendemos de segunda a sexta.",
+            perguntas: [{ pergunta: "Qual cidade?" }],
+            canais: ["c1"],
+            max_conversa: 10,
+            max_dia: 200,
+            ligado: true,
+          },
+        ],
+      ]),
+    );
+  });
+  it("mostra o agente salvo e até oito perguntas", () => {
+    dados.agente = {
+      ...bom,
+      ligado: true,
+      perguntas: Array.from({ length: 8 }, (_, i) => ({
+        pergunta: `Pergunta de número ${i + 1}?`,
+      })),
+    };
+    render(<Automacoes empresa="soe" />);
+    const secao = within(screen.getByRole("region", { name: "Agente de IA" }));
+    expect((secao.getByLabelText("Pergunta 8") as HTMLInputElement).value).toBe(
+      "Pergunta de número 8?",
+    );
+    expect(secao.queryByRole("button", { name: "Adicionar pergunta" })).toBeNull();
+    expect(
+      secao.getByRole("switch", { name: "Ligar o agente de IA" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(secao.getByText(/não são enviados/)).toBeTruthy();
   });
 });
 
