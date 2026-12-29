@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { banco } from "@/modulos/crm/dados/empresa";
-import type { Automacao, Execucao } from "@/modulos/crm/regras/automacoes";
+import type { Automacao, Execucao, ExecucaoDoTempo, Tempo } from "@/modulos/crm/regras/automacoes";
 
 /** As regras da empresa. As chaves começam por ["crm", empresa]: gravar já atualiza a tela. */
 export const useAutomacoesDa = (empresa: string) =>
@@ -26,5 +26,31 @@ export const useHistoricoDasAutomacoes = (empresa: string) =>
       const { data, error } = await banco.rpc("historico_das_automacoes", { p_empresa: empresa });
       if (error) throw error;
       return data as Execucao[];
+    },
+  });
+
+/** O horário e as regras de tempo da empresa. Nulo enquanto ninguém salvou. */
+export const useTempoDa = (empresa: string) =>
+  useQuery({
+    queryKey: ["crm", empresa, "automacoes-tempo"],
+    queryFn: async () => {
+      const { data, error } = await banco
+        .from("automacoes_tempo")
+        .select("dias,abre,fecha,sem_contato,sem_contato_min,sem_resposta")
+        .eq("empresa_id", empresa)
+        .maybeSingle();
+      if (error) throw error;
+      return data as unknown as Tempo | null;
+    },
+  });
+
+/** As 100 últimas vezes que uma regra de tempo agiu. */
+export const useHistoricoDoTempo = (empresa: string) =>
+  useQuery({
+    queryKey: ["crm", empresa, "automacoes-tempo-historico"],
+    queryFn: async () => {
+      const { data, error } = await banco.rpc("historico_do_tempo", { p_empresa: empresa });
+      if (error) throw error;
+      return data as ExecucaoDoTempo[];
     },
   });

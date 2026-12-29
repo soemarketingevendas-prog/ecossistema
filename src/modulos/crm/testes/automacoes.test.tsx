@@ -1,12 +1,14 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { alcance, previa, resultadoDa } from "@/modulos/crm/regras/automacoes";
+import { alcance, linhaDoTempo, previa, resultadoDa } from "@/modulos/crm/regras/automacoes";
 import { Automacoes } from "@/modulos/crm/telas/empresa/automacoes";
 
 const dados = vi.hoisted(() => ({
   regras: [] as unknown[],
   historico: [] as unknown[],
+  tempo: null as unknown,
+  historicoDoTempo: [] as unknown[],
   campanhas: [] as unknown[],
   gravou: [] as unknown[],
 }));
@@ -16,6 +18,8 @@ vi.mock("@/modulos/crm/dados/automacoes", () => {
   return {
     useAutomacoesDa: () => ok(dados.regras),
     useHistoricoDasAutomacoes: () => ok(dados.historico),
+    useTempoDa: () => ok(dados.tempo),
+    useHistoricoDoTempo: () => ok(dados.historicoDoTempo),
   };
 });
 vi.mock("@/modulos/crm/dados/captacao", () => ({
@@ -25,6 +29,7 @@ vi.mock("@/modulos/crm/dados/empresa", () => ({
   banco: {
     from: () => ({
       insert: async (l: unknown) => (dados.gravou.push(["insert", l]), { error: null }),
+      upsert: async (l: unknown) => (dados.gravou.push(["upsert", l]), { error: null }),
       update: (l: unknown) => ({
         eq: async (_: string, id: string) => (
           dados.gravou.push(["update", id, l]),
@@ -36,6 +41,7 @@ vi.mock("@/modulos/crm/dados/empresa", () => ({
       }),
     }),
   },
+  useLimiteDa: () => ({ data: [{ espera_min: 20 }] }),
   useGravar: () => async (acao?: () => Promise<unknown>) => (await acao?.(), true),
 }));
 
@@ -54,6 +60,8 @@ const GERAL = { id: "a1", nome: "Geral", texto: "Olá, {nome}!", campanhas: null
 beforeEach(() => {
   dados.regras = [GERAL, { ...GERAL, id: "a2", nome: "Só Google", campanhas: ["k1"], ativa: true }];
   dados.historico = [];
+  dados.tempo = null;
+  dados.historicoDoTempo = [];
   dados.campanhas = [
     { id: "k1", nome: "Google" },
     { id: "k2", nome: "Meta" },
@@ -86,7 +94,125 @@ describe("regras das automações", () => {
   });
 });
 
+describe("histórico de quando ninguém responde", () => {
+  const base = { id: "t", criado_em: "", contato: "Ana", de: null, para: null, motivo: null };
+  it("lead que passou e lead que ficou", () => {
+    expect(linhaDoTempo({ ...base, regra: "sem_contato", de: "a@x.co", para: "b@x.co" })).toEqual({
+      regra: "Lead sem primeiro contato",
+      resultado: "Passou de a@x.co para b@x.co",
+    });
+    expect(
+      linhaDoTempo({ ...base, regra: "sem_contato", de: "a@x.co", motivo: "Não há outro" })
+        .resultado,
+    ).toBe("Não passou: Não há outro");
+  });
+  it("cliente esperando", () => {
+    expect(linhaDoTempo({ ...base, regra: "sem_resposta", para: "a@x.co" })).toEqual({
+      regra: "Cliente esperando resposta",
+      resultado: "Tarefa para a@x.co. Gestor comercial avisado",
+    });
+    expect(
+      linhaDoTempo({ ...base, regra: "sem_resposta", motivo: "Sem gestor comercial para avisar" })
+        .resultado,
+    ).toBe("Conversa sem atendente. Sem gestor comercial para avisar");
+  });
+});
+
 describe("tela Automações", () => {
+  it("sem nada salvo, mostra o horário padrão com as regras de tempo desligadas e salva", async () => {
+    render(<Automacoes empresa="soe" />);
+    const secao = within(screen.getByRole("region", { name: "Quando ninguém responde" }));
+    expect((secao.getByLabelText("Abre às") as HTMLInputElement).value).toBe("08:00");
+    expect(secao.getByRole("checkbox", { name: "Seg" }).getAttribute("aria-checked")).toBe("true");
+    expect(secao.getByRole("checkbox", { name: "Dom" }).getAttribute("aria-checked")).toBe("false");
+    expect(secao.getByText(/hoje 20 minutos/)).toBeTruthy();
+    fireEvent.click(
+      secao.getByRole("switch", { name: "Passar adiante o lead sem primeiro contato" }),
+    );
+    fireEvent.change(secao.getByLabelText("Minutos sem primeiro contato"), {
+      target: { value: "30" },
+    });
+    fireEvent.click(secao.getByRole("checkbox", { name: "Sáb" }));
+    fireEvent.click(secao.getByRole("button", { name: "Salvar regras de tempo" }));
+    await vi.waitFor(() =>
+      expect(dados.gravou).toEqual([
+        [
+          "upsert",
+          {
+            empresa_id: "soe",
+            dias: [1, 2, 3, 4, 5, 6],
+            abre: "08:00",
+            fecha: "18:00",
+            sem_contato: true,
+            sem_contato_min: 30,
+            sem_resposta: false,
+          },
+        ],
+      ]),
+    );
+  });
+  it("mostra o que está salvo e não deixa salvar horário impossível", () => {
+    dados.tempo = {
+      dias: [0, 6],
+      abre: "09:30:00",
+      fecha: "13:00:00",
+      sem_contato: true,
+      sem_contato_min: 45,
+      sem_resposta: true,
+    };
+    render(<Automacoes empresa="soe" />);
+    const secao = within(screen.getByRole("region", { name: "Quando ninguém responde" }));
+    expect((secao.getByLabelText("Abre às") as HTMLInputElement).value).toBe("09:30");
+    expect((secao.getByLabelText("Minutos sem primeiro contato") as HTMLInputElement).value).toBe(
+      "45",
+    );
+    expect(
+      secao
+        .getByRole("switch", { name: "Avisar quando o cliente espera resposta" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    const salvar = secao.getByRole("button", {
+      name: "Salvar regras de tempo",
+    }) as HTMLButtonElement;
+    expect(salvar.disabled).toBe(false);
+    fireEvent.change(secao.getByLabelText("Fecha às"), { target: { value: "09:00" } });
+    expect(salvar.disabled).toBe(true);
+    expect(secao.getByText("A hora de fechar precisa ser depois da hora de abrir.")).toBeTruthy();
+    fireEvent.change(secao.getByLabelText("Fecha às"), { target: { value: "13:00" } });
+    fireEvent.click(secao.getByRole("checkbox", { name: "Dom" }));
+    fireEvent.click(secao.getByRole("checkbox", { name: "Sáb" }));
+    expect(salvar.disabled).toBe(true);
+  });
+  it("junta os dois históricos, do mais novo para o mais antigo", () => {
+    dados.historico = [
+      {
+        id: "x1",
+        automacao_id: "a1",
+        criado_em: "2026-12-29T15:00:00Z",
+        contato: "Ana Lead",
+        resultado: "na_fila",
+        motivo: null,
+      },
+    ];
+    dados.historicoDoTempo = [
+      {
+        id: "t1",
+        regra: "sem_contato",
+        criado_em: "2026-12-29T15:30:00+00:00",
+        contato: "Ana Lead",
+        de: "a@x.co",
+        para: "b@x.co",
+        motivo: null,
+      },
+    ];
+    render(<Automacoes empresa="soe" />);
+    const linhas = screen.getAllByRole("row");
+    expect(linhas).toHaveLength(3);
+    expect(linhas[1]!.textContent).toContain(
+      "Lead sem primeiro contatoPassou de a@x.co para b@x.co",
+    );
+    expect(linhas[2]!.textContent).toContain("GeralNa fila");
+  });
   it("lista as regras com o alcance e liga pela chave", async () => {
     render(<Automacoes empresa="soe" />);
     const itens = within(screen.getByRole("list", { name: "Regras" })).getAllByRole("listitem");
