@@ -59,20 +59,21 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `53-tempo-ficticio.sql`                   | **Só no teste, nunca em banco real:** liga as duas regras de tempo, com atendimento todos os dias das 6h às 23h, em cada empresa que usa conversas. Precisa do `51`                                                                                         |
 | `54-agente-de-ia.sql`                     | Automações, parte 3: o agente de IA de cada empresa, a marca de IA nas mensagens e nas conversas, a passagem para uma pessoa e a porta do serviço. Refaz a fila e a regra de tempo. Precisa do `51`                                                         |
 | `55-agente-ficticio.sql`                  | **Só no teste, nunca em banco real:** liga um agente de IA na Auto Escola Exemplo. Precisa do `54`                                                                                                                                                          |
-| `56-cotas-origem-e-descadastro.sql`       | Cota de consumo por mês, origem de cada oportunidade e descadastro de canais. Rodou só no teste, em 29/12/2026. Precisa do `48`. Vale para teste e produção. Prova local: `banco/ensaio-56.mjs`                                                          |
-| `57-ia-respeita-descadastro.sql`         | O agente de IA não responde quem pediu para sair e passa a conversa para uma pessoa. Rodou só no teste, em 29/12/2026. Precisa do `54` e do `56`. Vale para teste e produção. Prova local: `banco/ensaio-56.mjs` |
+| `56-cotas-origem-e-descadastro.sql`       | Cota de consumo por mês, origem de cada oportunidade e descadastro de canais. Rodou só no teste, em 29/12/2026. Precisa do `48`. Vale para teste e produção. Prova local: `banco/ensaio-56.mjs`                                                             |
+| `57-ia-respeita-descadastro.sql`          | O agente de IA não responde quem pediu para sair e passa a conversa para uma pessoa. Rodou só no teste, em 29/12/2026. Precisa do `54` e do `56`. Vale para teste e produção. Prova local: `banco/ensaio-56.mjs`                                            |
+| `58-equipe-no-teste.sql`                  | **Só no teste, nunca em banco real:** apaga os logins inventados e cria a equipe com nome e hierarquia. Rodou em 29/12/2026. Precisa do `57`. Troque `HASH_DA_SENHA` e `EMAIL_DA_ADMINISTRACAO` antes de rodar. Prova local: `banco/ensaio-56.mjs`          |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
 ## Testar no computador
 
 Crie `.env.local` na raiz (o Git ignora) com `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e
-`VITE_TESTE_SENHA`. Rode `npm run dev` e abra `/auth`: aparece um botão por perfil. Esses botões não
+`VITE_TESTE_SENHA`. Rode `npm run dev` e abra `/auth`: aparece um botão por perfil (depois do `58`, só os de instrutor e aluno entram; os outros usam e-mail e senha). Esses botões não
 existem no site publicado.
 
 ## Site de teste
 
-A branch `teste` publica na Vercel usando este banco: entra com e-mail (`<perfil>@teste.example`) e a
+A branch `teste` publica na Vercel usando este banco: entra com e-mail (`<nome>@teste.example`, a lista está no `58`) e a
 senha de teste. Quem decide é a variável `VITE_DEMONSTRACAO=0`, cadastrada na Vercel para essa branch
 e para a `producao`. Sem ela, a montagem usa a demonstração.
 
@@ -82,7 +83,10 @@ Projeto `rota-producao` (São Paulo), usado só pela branch `producao`. Recebeu 
 07, 08, 10, 12, 13, 15, 16, 17 e 19 em 26/12/2026. Os fictícios (04, 09, 11, 14, 18, 21, 25, 27, 29, 31 e 33) e o `conferir.mjs` nunca rodam nele. Arquivo novo entra
 primeiro no banco de teste e depois aqui, antes de publicar a tela que precisa dele.
 
-`node banco/conferir.mjs` entra como cada perfil e prova as regras no banco de verdade.
+`node banco/conferir-equipe.mjs` entra como cada pessoa do `58` e confere empresas, vendas, financeiro e quem libera acesso.
+
+`node banco/conferir.mjs` prova todas as regras com um login por perfil. Ele usa os logins que o `58` apaga: rode em um banco
+de teste novo, com os arquivos até o `57`.
 
 O login Comercial também entra na SOE Sales, para testar o CRM como vendedor. Num banco novo, rode depois do `04`:
 

@@ -1,5 +1,5 @@
 // Entra como cada perfil no banco de TESTE e prova as regras. Deixa a aula e o prazo como encontrou; ficam os pedidos e duas reuniões de teste.
-// Uso: node banco/conferir.mjs (lê .env.local)
+// Uso: node banco/conferir.mjs (lê .env.local). Usa os logins que o 58 apaga: rode em um banco de teste com os arquivos até o 57.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";

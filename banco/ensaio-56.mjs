@@ -1,4 +1,4 @@
-// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 56 e o 57. Não usa rede nem o Supabase.
+// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 56, o 57 e o 58. Não usa rede nem o Supabase.
 // Uso: numa pasta fora do projeto, `npm i @electric-sql/pglite`; depois, na raiz, `node banco/ensaio-56.mjs <pasta>/node_modules/@electric-sql/pglite/dist`
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -33,7 +33,7 @@ await db.exec(`
   create publication supabase_realtime;`);
 
 const arquivos = readdirSync("banco")
-  .filter((f) => /^\d\d-.*\.sql$/.test(f) && !/^(49|52)-/.test(f)) // os agendadores só rodam no Supabase
+  .filter((f) => /^\d\d-.*\.sql$/.test(f) && !/^(49|52|58)-/.test(f)) // os agendadores só rodam no Supabase; o 58 apaga os logins e roda no fim
   .sort();
 const foto = `select 'f '||p.oid::regprocedure||md5(p.prosrc)||coalesce(p.proacl::text,'') x from pg_proc p where p.pronamespace='public'::regnamespace
   union all select 'p '||tablename||policyname||cmd||coalesce(qual,'')||coalesce(with_check,'') from pg_policies where schemaname='public'
@@ -429,6 +429,104 @@ await prova("isolamento: a direção do vizinho não lê nada da empresa A", asy
     (await como("dir.a@t.example", () =>
       um("select count(*)::int from public.contatos where empresa_id='t-a'"),
     )) > 0,
+  );
+});
+await prova("equipe no teste (58): cada pessoa no seu lugar e nenhum login antigo", async () => {
+  const guarda = () =>
+    linhas(`select (select count(*)::int from public.contatos) c, (select count(*)::int from public.negocios) n,
+      (select count(*)::int from public.tarefas) t, (select count(*)::int from public.mensagens) m,
+      (select string_agg(id||situacao||etapa_id,',' order by id) from public.negocios) e`);
+  const antes58 = await guarda();
+  await db.exec(readFileSync("banco/58-equipe-no-teste.sql", "utf8").replaceAll("\r\n", "\n"));
+  assert.deepEqual(await guarda(), antes58, "nada some e nenhuma venda muda de etapa");
+
+  const grupo = "elevare elevauto soe soe-sales studio-ufo via-direta viagemads";
+  const equipe = {
+    matias: ["super", null],
+    neto: ["gestor_crm", null],
+    jennifer: ["gestor_comercial", "soe studio-ufo viagemads"],
+    karoline: ["cs", grupo],
+    luan: ["financeiro", grupo],
+    luiz: ["comercial", "soe-sales viagemads"],
+    elisandra: ["comercial", "studio-ufo"],
+    caua: ["trafego", "soe studio-ufo"],
+    adalberto: ["trafego", "viagemads"],
+    vitor: ["trafego", "viagemads"],
+    rui: ["personalizado", "soe studio-ufo viagemads"],
+    eduardo: ["personalizado", "soe"],
+  };
+  const logins = await linhas(
+    "select split_part(email,'@',1) x from auth.users where email like '%@teste.example' order by 1",
+  );
+  assert.deepEqual(
+    logins.map((l) => l.x),
+    [...Object.keys(equipe), "aluno", "instrutor"].sort(),
+  );
+  for (const [nome, [perfil, empresas]] of Object.entries(equipe)) {
+    const vejo = await como(`${nome}@teste.example`, () =>
+      linhas("select perfil::text, empresa_id, tipo from public.minhas_empresas()"),
+    );
+    assert.ok(vejo.length && vejo.every((v) => v.perfil === perfil), nome);
+    if (empresas)
+      assert.equal(
+        vejo
+          .map((v) => v.empresa_id)
+          .sort()
+          .join(" "),
+        empresas,
+        nome,
+      );
+  }
+  const onde = (nome, t) =>
+    como(`${nome}@teste.example`, async () =>
+      (await linhas(`select distinct empresa_id e from public.${t} order by 1`)).map((r) => r.e),
+    );
+  assert.deepEqual(await onde("elisandra", "negocios"), ["studio-ufo"]);
+  assert.deepEqual(await onde("luiz", "negocios"), ["soe-sales", "viagemads"]);
+  assert.deepEqual(await onde("jennifer", "negocios"), ["soe", "studio-ufo", "viagemads"]);
+  for (const nome of ["karoline", "caua", "adalberto", "vitor", "rui", "eduardo"])
+    assert.deepEqual(await onde(nome, "negocios"), [], nome);
+  for (const nome of ["jennifer", "luiz", "elisandra", "karoline", "caua", "rui"])
+    assert.deepEqual(await onde(nome, "repasses"), [], `${nome} no financeiro`);
+  assert.ok((await onde("luan", "repasses")).length);
+  for (const nome of ["jennifer", "luiz", "luan", "karoline", "rui"])
+    await recusa(
+      como(`${nome}@teste.example`, () =>
+        db.query(
+          "insert into public.acessos(email,perfil,empresa_id) values ('x@t.example','comercial','soe')",
+        ),
+      ),
+      "row-level security",
+    );
+  // Ninguém de fora da equipe continua como dono do que está aberto.
+  for (const [t, c] of [
+    ["contatos", "responsavel"],
+    ["negocios", "responsavel"],
+    ["tarefas", "responsavel"],
+    ["reunioes", "responsavel"],
+    ["conversas", "atendente"],
+    ["campanhas", "responsavel"],
+    ["campanha_fila", "email"],
+    ["partes_da_venda", "sugerido"],
+    ["pacotes", "vendido_por"],
+    ["setor_membros", "email"],
+    ["acessos", "email"],
+  ])
+    assert.equal(
+      await um(
+        `select count(*)::int from public.${t} where ${c} like '%@teste.example' and ${c} not in (select email from auth.users)`,
+      ),
+      0,
+      t,
+    );
+  const niveis = await como("matias@teste.example", () =>
+    linhas("select nome from public.ver_como_opcoes()"),
+  );
+  assert.equal(niveis.filter((x) => x.nome).length, 12);
+  assert.equal(
+    (await como("neto@teste.example", () => linhas("select * from public.ver_como_opcoes()")))
+      .length,
+    0,
   );
 });
 console.log(`\n${n} provas passaram`);
