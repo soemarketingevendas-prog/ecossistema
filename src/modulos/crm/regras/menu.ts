@@ -39,6 +39,13 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
   },
   { tela: "agenda", rotulo: "Agenda", modulo: "crm", perfis: [...VENDAS, ...DE_SETOR] },
   { tela: "tarefas", rotulo: "Atividades", modulo: "crm", perfis: [...EQUIPE, ...DE_SETOR] },
+  // Mesmos cargos de banco/48-automacoes.sql.
+  {
+    tela: "automacoes",
+    rotulo: "Automações",
+    modulo: "conversas",
+    perfis: ["admin", "gestor_comercial"],
+  },
   { tela: "conexoes", rotulo: "Conexões", modulo: "conversas", perfis: ["admin", "gestor_crm"] },
 ];
 

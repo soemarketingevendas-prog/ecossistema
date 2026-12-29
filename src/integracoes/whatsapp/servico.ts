@@ -46,6 +46,8 @@ export interface Armazem {
   reservarEnvio(
     mensagemId: string,
   ): Promise<{ canalId: string; mensagem: MensagemParaEnviar } | null>;
+  /** As mensagens que as automações deixaram na fila, da mais antiga para a mais nova. */
+  filaAutomatica(): Promise<string[]>;
   concluirEnvio(
     mensagemId: string,
     resultado: {

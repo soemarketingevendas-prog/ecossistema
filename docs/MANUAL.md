@@ -232,6 +232,23 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.28.0 (29/12/2026)
+
+- **Tela nova "Automações"**, em cada empresa que usa conversas, para a direção e o gestor comercial.
+- **Boas-vindas quando o lead chega.** A regra envia uma mensagem pelo WhatsApp da empresa para o lead que
+  acabou de chegar por uma campanha (formulário, landing page ou conexão de anúncios), em nome do vendedor
+  que recebeu o lead. A mensagem aparece na conversa do Inbox e sai em até um minuto.
+- A empresa escreve o texto, pode usar `{nome}` para o primeiro nome do lead, escolhe se a regra vale para
+  todas as campanhas ou só para algumas, e liga ou desliga. A regra nasce desligada. Havendo uma regra da
+  campanha e uma de todas, vale a da campanha.
+- **Não envia** quando a empresa não tem WhatsApp ligado, quando o contato já tem conversa aberta, quando o
+  lead começou a conversa pelo WhatsApp ou quando ele já recebeu boas-vindas nas últimas 24 horas. Em canal
+  de WhatsApp oficial também não envia, porque a Meta só aceita mensagem-modelo nesse caso.
+- **Histórico:** a tela mostra as 100 últimas vezes que uma regra rodou, para qual lead, e se a mensagem está
+  na fila, foi enviada, falhou ou não foi enviada, com o motivo.
+- Mensagem que não sai em um dia é abandonada. O nome do vendedor ainda não pode ser usado no texto, porque o
+  sistema só guarda o e-mail das pessoas.
+
 ## 0.27.0 (29/12/2026)
 
 - **Espera do cliente.** No Inbox, cada conversa mostra há quanto tempo o cliente espera resposta. A conta

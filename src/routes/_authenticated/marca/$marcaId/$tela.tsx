@@ -11,6 +11,7 @@ import { BotaoEditarEmpresa } from "@/modulos/base/telas/editar-empresa";
 import { Registros } from "@/modulos/base/telas/registros";
 import { telasDa } from "@/modulos/crm/regras/menu";
 import { Agenda } from "@/modulos/crm/telas/empresa/agenda";
+import { Automacoes } from "@/modulos/crm/telas/empresa/automacoes";
 import { Captacao } from "@/modulos/crm/telas/empresa/captacao";
 import { Clientes } from "@/modulos/crm/telas/empresa/clientes";
 import { Conexoes } from "@/modulos/crm/telas/empresa/conexoes";
@@ -36,6 +37,7 @@ const TELAS: Record<string, (p: { empresa: string }) => React.ReactNode> = {
   contatos: Contatos,
   captacao: Captacao,
   trafego: Trafego,
+  automacoes: Automacoes,
   clientes: Clientes,
   agenda: Agenda,
   tarefas: Tarefas,

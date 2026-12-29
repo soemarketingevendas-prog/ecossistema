@@ -87,6 +87,7 @@ function memoria(inicial: Partial<Armazem> = {}) {
   let chaves: ChavesCanal | null = CHAVES;
   const armazem: Armazem = {
     lerChaves: async () => chaves,
+    filaAutomatica: async () => [],
     guardarChaves: async (_, c) => {
       chaves = c;
       diario.push(`chaves:${c.segredoAviso ? "com" : "sem"} segredo`);

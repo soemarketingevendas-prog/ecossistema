@@ -34,6 +34,7 @@ export interface Porta {
 
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const AVISO = new RegExp(`/avisos/(${UUID})$`, "i");
+const FILA = /\/fila$/;
 const SO_UUID = new RegExp(`^${UUID}$`, "i");
 const LIGACOES = ["ligar", "atender", "recusar", "desligar"];
 // O login vai no cabeçalho, não em cookie: liberar a origem não dá acesso a ninguém.
@@ -55,6 +56,25 @@ export async function atender(porta: Porta, pedido: Request): Promise<Response> 
     } catch {
       porta.registrar(`Aviso sem banco: canal ${canalDoAviso}`);
       // 503 é um dos códigos que o fornecedor tenta de novo.
+      return new Response(null, { status: 503 });
+    }
+  }
+  // O agendador do banco chama aqui a cada minuto, sem login. Não recebe nada de quem chama: só envia
+  // o que o banco já deixou na fila, e cada mensagem sai uma vez só.
+  if (pedido.method === "POST" && FILA.test(new URL(pedido.url).pathname)) {
+    try {
+      const deps = await porta.dependencias();
+      let enviadas = 0;
+      for (const id of await deps.armazem.filaAutomatica()) {
+        try {
+          if ((await enviarMensagem(deps, id)) !== "ja_reservada") enviadas++;
+        } catch {
+          porta.registrar("Envio automático falhou");
+        }
+      }
+      return responder({ enviadas });
+    } catch {
+      porta.registrar("Fila sem banco");
       return new Response(null, { status: 503 });
     }
   }

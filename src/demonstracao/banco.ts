@@ -865,6 +865,16 @@ const tabelas: Record<string, Linha[]> = {
   ].map(([titulo, texto], n) => ({ id: `rr${n}`, empresa_id: S_, titulo, texto })),
   conversas,
   conversas_limites: [],
+  automacoes: [
+    {
+      id: "au0",
+      empresa_id: S_,
+      nome: "Boas-vindas",
+      texto: "Olá, {nome}! Recebemos o seu pedido e já vamos falar com você por aqui.",
+      campanhas: null,
+      ativa: true,
+    },
+  ],
   mensagens,
   ligacoes,
   tarefas,
@@ -1748,6 +1758,21 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     return id;
   },
   atendentes_da: () => ["diretor@exemplo.com", "vendedora@exemplo.com"],
+  /** Espelha banco/48-automacoes.sql, com duas linhas inventadas. */
+  historico_das_automacoes: () =>
+    (tabelas["automacoes"] ?? []).some((a) => a["id"] === "au0")
+      ? [
+          ["Marina Alves", 12, "entregue", null],
+          ["Paulo Reis", 95, "nao_enviou", "O contato já tem conversa aberta"],
+        ].map(([contato, ha, resultado, motivo], n) => ({
+          id: `ax${n}`,
+          automacao_id: "au0",
+          criado_em: minutos(ha as number),
+          contato,
+          resultado,
+          motivo,
+        }))
+      : [],
   /** Espelha banco/46-supervisao-das-conversas.sql. Na demonstração, toda encerrada conta como de hoje. */
   quadro_das_conversas: () => {
     const limite = ((tabelas["conversas_limites"] ?? [])[0]?.["espera_min"] ?? 15) * 60_000;
@@ -1905,6 +1930,7 @@ function consulta(tabela: string) {
     "mensagens",
     "respostas_rapidas",
     "conversas_limites",
+    "automacoes",
     "negocio_historico",
     "negocio_produtos",
     "negocio_checklist",

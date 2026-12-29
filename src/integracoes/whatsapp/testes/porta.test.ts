@@ -8,11 +8,17 @@ const CANAL = "11111111-1111-4111-8111-111111111111";
 const MENSAGEM = "22222222-2222-4222-8222-222222222222";
 
 function montar(
-  opcoes: { logado?: boolean; admin?: boolean; minha?: boolean; tipo?: string } = {},
+  opcoes: {
+    logado?: boolean;
+    admin?: boolean;
+    minha?: boolean;
+    tipo?: string;
+    fila?: string[];
+  } = {},
 ) {
   const { logado = true, admin = true, minha = true } = opcoes;
   const diario: string[] = [];
-  let reservada = false;
+  const reservadas = new Set<string>();
   const conector = {
     ligarAvisos: async (_: unknown, url: string) => {
       diario.push(url);
@@ -32,9 +38,11 @@ function montar(
     concluirEnvio: async () => {},
     linkParaVer: async (caminho: string, baixar?: string) => `${caminho}|${baixar ?? "abre"}`,
     liberarSubida: async () => "subida-tk",
+    filaAutomatica: async () => opcoes.fila ?? [],
     reservarEnvio: async (id: string) => {
-      if (reservada) return null;
-      reservada = true;
+      if (reservadas.has(id)) return null;
+      reservadas.add(id);
+      if (id === "quebra") throw new Error("banco fora");
       return { canalId: CANAL, mensagem: { id, destino: "55629", tipo: "texto", texto: "Oi" } };
     },
   } as unknown as Armazem;
@@ -162,4 +170,28 @@ test("o navegador consegue perguntar antes de enviar (CORS)", async () => {
   );
   assert.equal(r.status, 204);
   assert.match(r.headers.get("access-control-allow-headers") ?? "", /authorization/);
+});
+
+test("a fila das automações envia sem login, uma vez cada, e uma falha não para as outras", async () => {
+  const { porta, diario } = montar({ logado: false, fila: ["a", "quebra", "b"] });
+  const r = await pedir(porta, {}, "/whatsapp/fila");
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.corpo, { enviadas: 2 });
+  assert.deepEqual(diario, ["enviou", "Envio automático falhou", "enviou"]);
+  // O agendador chama de novo no minuto seguinte: nada sai em dobro.
+  assert.deepEqual((await pedir(porta, {}, "/whatsapp/fila")).corpo, { enviadas: 0 });
+});
+
+test("fila vazia não envia nada, e sem banco responde 503", async () => {
+  const { porta, diario } = montar({ logado: false });
+  assert.deepEqual((await pedir(porta, {}, "/whatsapp/fila")).corpo, { enviadas: 0 });
+  assert.deepEqual(diario, []);
+  const semBanco: Porta = {
+    ...porta,
+    dependencias: async () => {
+      throw new Error("Falta o segredo");
+    },
+  };
+  assert.equal((await pedir(semBanco, {}, "/whatsapp/fila")).status, 503);
+  assert.deepEqual(diario, ["Fila sem banco"]);
 });

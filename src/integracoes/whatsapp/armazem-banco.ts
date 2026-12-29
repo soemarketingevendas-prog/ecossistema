@@ -147,6 +147,10 @@ export function criarArmazemBanco(
       });
       return total ?? 0;
     },
+    // Fora da porta `servidor_whatsapp`, que sempre pede um canal: a fila é de todos os canais.
+    async filaAutomatica() {
+      return (await ok<string[]>(banco.rpc("automacoes_fila", {}))) ?? [];
+    },
     async reservarEnvio(mensagemId) {
       const linhas = await chamar<
         {

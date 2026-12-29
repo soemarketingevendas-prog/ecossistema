@@ -70,5 +70,6 @@ equipe e Atividades aparecem para `cs`, `social_media`, `trafego`, `treinador` e
 | Agenda                   | `/marca/<empresa>/agenda`     | admin, comercial, suporte, cs, social_media, trafego, treinador             | crm       |
 | Atividades               | `/marca/<empresa>/tarefas`    | admin, comercial, suporte, financeiro, cs, social_media, trafego, treinador | crm       |
 | Relatórios               | `/marca/<empresa>/relatorios` | admin, gestor_comercial                                                     | crm       |
+| Automações               | `/marca/<empresa>/automacoes` | admin, gestor_comercial                                                     | conversas |
 | Conexões                 | `/marca/<empresa>/conexoes`   | admin                                                                       | conversas |
 | Clientes e CRMs          | `/marca/soe-sales/crms`       | direção da SOE Sales, implantador e financeiro da SOE Sales                 |           |
