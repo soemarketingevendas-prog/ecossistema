@@ -1019,9 +1019,20 @@ const planos: Linha[] = (
   setup: 497,
   max_usuarios: null,
   max_canais: null,
+  max_mensagens: null,
+  max_tokens_ia: null,
   modulos: ["crm", "conversas"],
   ativo: true,
 }));
+/** O limite só de uma empresa, por recurso. O consumo da demonstração é sempre zero. */
+const cotasDemo: Record<string, Record<string, number>> = {};
+const consumoDemo = (empresa: string, recurso: string) => {
+  const plano = planos.find(
+    (p) => p["id"] === crms.find((c) => c["id"] === empresa)?.["licenca"]?.["plano_id"],
+  );
+  const cota = cotasDemo[empresa]?.[recurso] ?? null;
+  return { usado: 0, limite: cota ?? plano?.[`max_${recurso}`] ?? null, cota };
+};
 const semValores = (l: Linha | null) => {
   if (!l) return null;
   const { mensalidade, adicionais, setup, ...resto } = l;
@@ -1454,6 +1465,27 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     if (velho) Object.assign(velho, p);
     else planos.push({ ...p, id: crypto.randomUUID() });
   },
+  consumo_dos_crms: () =>
+    Object.fromEntries(
+      crms.map((c) => [
+        c["id"],
+        {
+          mensagens: consumoDemo(c["id"], "mensagens"),
+          tokens_ia: consumoDemo(c["id"], "tokens_ia"),
+        },
+      ]),
+    ),
+  salvar_cota: ({ p_empresa, p_recurso, p_limite }) => {
+    const da = (cotasDemo[p_empresa] ??= {});
+    if (p_limite == null) delete da[p_recurso];
+    else da[p_recurso] = p_limite;
+  },
+  cotas_da: ({ p_empresa }) =>
+    ["mensagens", "disparos", "tokens_ia"].map((recurso) => ({
+      recurso,
+      limite: consumoDemo(p_empresa, recurso).limite,
+      usado: 0,
+    })),
   cobrancas_dos_crms: ({ p_mes, p_empresa }) => {
     const mes = String(p_mes).slice(0, 7);
     const aberta = (c: Linha) => !c["paga_em"] && !c["cancelada_em"];

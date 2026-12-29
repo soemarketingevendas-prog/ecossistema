@@ -75,3 +75,15 @@ export const useAgenteDa = (empresa: string) =>
       return data as unknown as AgenteIa | null;
     },
   });
+
+/** O consumo do mês e o limite que vale (banco/58). Quem não pode ver recebe erro, e a tela não mostra nada. */
+export const useConsumoDa = (empresa: string) =>
+  useQuery({
+    queryKey: ["crm", empresa, "consumo"],
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await banco.rpc("cotas_da", { p_empresa: empresa });
+      if (error) throw error;
+      return data as { recurso: string; limite: number | null; usado: number }[];
+    },
+  });

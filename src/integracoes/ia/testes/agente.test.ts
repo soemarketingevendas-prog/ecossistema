@@ -192,3 +192,26 @@ test("o agente simulado pergunta uma por vez e passa no fim", async () => {
   assert.equal(r?.passar, "terminou");
   assert.deepEqual(r?.respostas, { "2": "Recife" });
 });
+
+test("o uso que o provedor informa vai junto, na resposta boa e na que não serve", async () => {
+  const boa = montar(C, async () => ({
+    mensagem: "Oi",
+    respostas: [],
+    passar: "nao",
+    resumo: "",
+    tokens: 321.4,
+  }));
+  await boa.agente.atender("m1");
+  assert.equal(boa.chamadas[1]?.[1]["p_tokens"], 321);
+  const ruim = montar(C, async () => ({ mensagem: "", tokens: 50 }));
+  await ruim.agente.atender("m1");
+  assert.deepEqual(ruim.chamadas[1]?.[1], {
+    p_conversa: "v1",
+    p_ate: "m1",
+    p_passar: "falhou",
+    p_tokens: 50,
+  });
+  const sem = montar(C, provedorSimulado);
+  await sem.agente.atender("m1");
+  assert.equal("p_tokens" in (sem.chamadas[1]?.[1] ?? {}), false);
+});

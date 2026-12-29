@@ -232,6 +232,22 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.31.0 (29/12/2026)
+
+- **Limites de consumo do plano.** Cada plano ganhou dois limites por mês: mensagens e uso de IA. Vazio é sem
+  limite. Ficam em "Clientes e CRMs", aba "Planos". Os três planos atuais nasceram sem limite.
+- **Limite só de uma empresa.** Na ficha de cada empresa, seção "Consumo do mês": o que ela já usou, o limite que
+  vale e um campo para um limite diferente do plano. Só quem administra os CRMs muda.
+- **O que conta.** Cada mensagem que sai pelo sistema no WhatsApp (de pessoa, de automação ou da IA) e o uso que o
+  provedor de IA informa a cada resposta do agente. Mensagem enviada pelo aplicativo do celular não conta.
+- **Quando o limite acaba.** As pessoas continuam enviando normalmente. Param as boas-vindas automáticas (o motivo
+  fica no histórico da automação) e o agente de IA, que passa a conversa para uma pessoa com o motivo "Limite do
+  plano". No mês seguinte tudo volta sozinho.
+- **Avisos.** Aos 80% e ao acabar, uma tarefa para a direção da empresa e outra para quem administra os CRMs.
+- **Dentro da empresa.** A tela "Automações" mostra "Consumo do mês" para a direção, sem nenhum preço.
+- **A situação de cada cliente** (Ativo, Em teste, Atrasado, Suspenso) já existia no painel e não mudou.
+- Banco: `58`. Prova local: `banco/ensaio-58.mjs`.
+
 ## 0.30.0 (29/12/2026)
 
 - **Automações, parte 3: agente de IA.** Na tela "Automações", seção nova "Agente de IA", para a direção e o

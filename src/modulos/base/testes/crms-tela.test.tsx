@@ -184,6 +184,25 @@ describe("Clientes e CRMs", () => {
     rpc.mockRestore();
   });
 
+  it("limite só de um cliente vale no lugar do limite do plano, e vazio volta ao plano", async () => {
+    abrir("super");
+    await aba("Planos");
+    fireEvent.click(await screen.findByRole("button", { name: "Editar Business" }));
+    por(await screen.findByLabelText("Mensagens por mês"), "5000");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar plano" }));
+    expect(await screen.findByText(/5\.000 mensagens/)).toBeTruthy();
+    await aba("CRMs");
+    fireEvent.click(await screen.findByRole("button", { name: /Auto Escola Exemplo/ }));
+    const campo = "Limite de mensagens enviadas só desta empresa";
+    expect(await screen.findByText("0 de 5.000")).toBeTruthy();
+    por(screen.getByLabelText(campo), "300");
+    fireEvent.click(screen.getAllByRole("button", { name: "Salvar limite" })[0]!);
+    expect(await screen.findByText("0 de 300")).toBeTruthy();
+    por(screen.getByLabelText(campo), "");
+    fireEvent.click(screen.getAllByRole("button", { name: "Salvar limite" })[0]!);
+    expect(await screen.findByText("0 de 5.000")).toBeTruthy();
+  });
+
   it("padrão de uma empresa não muda o de outra", async () => {
     abrir("super");
     await aba("Padrão por empresa");

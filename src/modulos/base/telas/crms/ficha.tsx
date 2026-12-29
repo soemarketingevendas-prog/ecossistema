@@ -9,13 +9,24 @@ import { Input } from "@/components/ui/input";
 import { useAcesso, type Perfil } from "@/lib/acesso";
 import { dataSP } from "@/lib/formato";
 import { ROTULO_PERFIL, rotulo } from "@/lib/rotulos";
-import { useAcessosDoCrm, useCobrancas, useGravarCrm } from "@/modulos/base/dados/crms";
+import {
+  useAcessosDoCrm,
+  useCobrancas,
+  useConsumoDosCrms,
+  useGravarCrm,
+} from "@/modulos/base/dados/crms";
 import {
   CARGOS_DE_CLIENTE,
+  RECURSOS,
+  consumoEmTexto,
+  emTexto,
   gereCrms,
+  inteiroCerto,
+  inteiroOuNada,
   mexeValores,
   valorCerto,
   veValores,
+  type Consumo,
   type Crm,
   type PainelCrms,
 } from "@/modulos/base/regras/crms";
@@ -90,6 +101,7 @@ export function Ficha({
             </p>
           </Secao>
         )}
+        {gere && <ConsumoDoMes crm={crm} />}
         {cliente && veValores(acesso) && (
           <CobrancasDoCliente crm={crm} editar={mexeValores(acesso)} />
         )}
@@ -188,6 +200,80 @@ function Contrato({ crm, painel }: { crm: Crm; painel: PainelCrms }) {
         disabled={enviando || !licencaPronta(form, valores)}
       >
         Salvar contrato
+      </Button>
+    </form>
+  );
+}
+
+function ConsumoDoMes({ crm }: { crm: Crm }) {
+  const q = useConsumoDosCrms();
+  return (
+    <Secao titulo="Consumo do mês">
+      <p className="text-sm text-muted-foreground">
+        O limite vem do plano. Preencha ao lado só se esta empresa tiver um limite diferente. Quando
+        o limite acaba, as pessoas continuam respondendo; param as boas-vindas automáticas e o
+        agente de IA, até o mês seguinte.
+      </p>
+      {q.isPending ? (
+        <Carregando />
+      ) : q.isError ? (
+        <Falha erro={q.error} />
+      ) : (
+        RECURSOS.map((r) => {
+          const c = q.data[crm.id]?.[r.id];
+          // A chave refaz o campo quando o banco devolve outro limite.
+          return c && <LimiteProprio key={`${r.id}-${c.cota}`} crm={crm} recurso={r} consumo={c} />;
+        })
+      )}
+    </Secao>
+  );
+}
+
+function LimiteProprio({
+  crm,
+  recurso,
+  consumo,
+}: {
+  crm: Crm;
+  recurso: (typeof RECURSOS)[number];
+  consumo: Consumo;
+}) {
+  const gravar = useGravarCrm();
+  const [texto, setTexto] = useState(emTexto(consumo.cota));
+  const rotulo = `Limite de ${recurso.nome.toLowerCase()} só desta empresa`;
+  return (
+    <form
+      className="flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void gravar(
+          "salvar_cota",
+          { p_empresa: crm.id, p_recurso: recurso.id, p_limite: inteiroOuNada(texto) },
+          "Limite salvo.",
+        );
+      }}
+    >
+      <p className="min-w-48 flex-1 text-sm">
+        {recurso.nome}
+        <span className="block text-muted-foreground">
+          {consumoEmTexto(consumo.usado, consumo.limite)}
+        </span>
+      </p>
+      <Campo rotulo="Limite só desta empresa" className="w-44">
+        <Input
+          aria-label={rotulo}
+          inputMode="numeric"
+          placeholder="O do plano"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+        />
+      </Campo>
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={!inteiroCerto(texto, 0, 12) || texto.trim() === emTexto(consumo.cota)}
+      >
+        Salvar limite
       </Button>
     </form>
   );

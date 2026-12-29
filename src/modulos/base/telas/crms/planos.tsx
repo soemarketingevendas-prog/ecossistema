@@ -46,6 +46,10 @@ export function Planos({ painel, editar }: { painel: PainelCrms; editar: boolean
                 Usuários: {p.max_usuarios ?? "sem limite"}. Canais: {p.max_canais ?? "sem limite"}
               </p>
               <p className="text-muted-foreground">
+                Por mês: {p.max_mensagens?.toLocaleString("pt-BR") ?? "sem limite de"} mensagens,{" "}
+                {p.max_tokens_ia?.toLocaleString("pt-BR") ?? "sem limite de"} tokens de IA
+              </p>
+              <p className="text-muted-foreground">
                 Módulos:{" "}
                 {painel.modulos
                   .filter((m) => p.modulos.includes(m.id))
@@ -94,6 +98,8 @@ function Editor({
     setup: emTexto(plano?.setup),
     max_usuarios: emTexto(plano?.max_usuarios),
     max_canais: emTexto(plano?.max_canais),
+    max_mensagens: emTexto(plano?.max_mensagens),
+    max_tokens_ia: emTexto(plano?.max_tokens_ia),
   });
   const [ligados, setLigados] = useState(plano?.modulos ?? ["crm"]);
   const [ativo, setAtivo] = useState(plano?.ativo ?? true);
@@ -103,7 +109,9 @@ function Editor({
     valorCerto(f.mensalidade) &&
     valorCerto(f.setup) &&
     inteiroCerto(f.max_usuarios, 1) &&
-    inteiroCerto(f.max_canais);
+    inteiroCerto(f.max_canais) &&
+    inteiroCerto(f.max_mensagens, 1, 12) &&
+    inteiroCerto(f.max_tokens_ia, 1, 12);
   const campo = (id: keyof typeof f, rotulo: string, extra = {}) => (
     <Campo rotulo={rotulo}>
       <Input
@@ -128,6 +136,8 @@ function Editor({
           setup: lerReais(f.setup),
           max_usuarios: inteiroOuNada(f.max_usuarios),
           max_canais: inteiroOuNada(f.max_canais),
+          max_mensagens: inteiroOuNada(f.max_mensagens),
+          max_tokens_ia: inteiroOuNada(f.max_tokens_ia),
           modulos: ligados,
           ativo,
         },
@@ -151,6 +161,8 @@ function Editor({
           {campo("setup", "Implantação (R$)", { inputMode: "decimal" })}
           {campo("max_usuarios", "Limite de usuários", semLimite)}
           {campo("max_canais", "Limite de canais", semLimite)}
+          {campo("max_mensagens", "Mensagens por mês", semLimite)}
+          {campo("max_tokens_ia", "Uso de IA por mês (tokens)", semLimite)}
         </div>
         <ListaDeModulos
           modulos={modulos}

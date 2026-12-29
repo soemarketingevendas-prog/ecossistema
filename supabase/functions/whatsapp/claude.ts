@@ -16,7 +16,9 @@ export function provedorClaude(apiKey: string): Provedor {
     });
     if (resposta.stop_reason !== "end_turn")
       throw new Error(`Sem resposta: ${resposta.stop_reason}`);
-    for (const bloco of resposta.content) if (bloco.type === "text") return JSON.parse(bloco.text);
+    const tokens = resposta.usage.input_tokens + resposta.usage.output_tokens;
+    for (const bloco of resposta.content)
+      if (bloco.type === "text") return { ...JSON.parse(bloco.text), tokens };
     throw new Error("Resposta sem texto");
   };
 }

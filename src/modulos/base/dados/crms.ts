@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Perfil } from "@/lib/acesso";
 import { executar } from "@/lib/executar";
-import type { Cobranca, PainelCrms } from "@/modulos/base/regras/crms";
+import type { Cobranca, ConsumoDosCrms, PainelCrms } from "@/modulos/base/regras/crms";
 import { banco } from "@/modulos/crm/dados/empresa";
 
 // As tabelas não abrem direto: tudo passa pelas funções do 20-clientes-e-licencas.sql.
@@ -14,6 +14,13 @@ async function chamar<T>(funcao: string, p: object = {}): Promise<T> {
 
 export const usePainelCrms = () =>
   useQuery({ queryKey: ["crms", "painel"], queryFn: () => chamar<PainelCrms>("painel_crms") });
+
+/** Consumo do mês, limite e exceção de cada empresa (banco/58). Sem preço. */
+export const useConsumoDosCrms = () =>
+  useQuery({
+    queryKey: ["crms", "consumo"],
+    queryFn: () => chamar<ConsumoDosCrms>("consumo_dos_crms"),
+  });
 
 /** Sem empresa: as abertas até o mês e as do mês (aaaa-mm). Com empresa: todas as dela. */
 export const useCobrancas = (mes: string, empresa: string | null, ligado: boolean) =>

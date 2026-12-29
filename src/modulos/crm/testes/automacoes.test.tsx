@@ -16,6 +16,7 @@ const dados = vi.hoisted(() => ({
   historico: [] as unknown[],
   tempo: null as unknown,
   agente: null as unknown,
+  consumo: undefined as unknown,
   historicoDoTempo: [] as unknown[],
   campanhas: [] as unknown[],
   gravou: [] as unknown[],
@@ -28,6 +29,7 @@ vi.mock("@/modulos/crm/dados/automacoes", () => {
     useHistoricoDasAutomacoes: () => ok(dados.historico),
     useTempoDa: () => ok(dados.tempo),
     useAgenteDa: () => ok(dados.agente),
+    useConsumoDa: () => ok(dados.consumo),
     useHistoricoDoTempo: () => ok(dados.historicoDoTempo),
   };
 });
@@ -366,6 +368,21 @@ describe("tela Automações", () => {
     expect(linha).toContain("Ana Lead");
     expect(linha).toContain("Só Google");
     expect(linha).toContain("Não enviou: A empresa não tem WhatsApp ligado");
+  });
+  it("mostra o consumo do mês a quem o banco deixa ver, e avisa quando o limite acaba", () => {
+    render(<Automacoes empresa="soe" />);
+    expect(screen.queryByRole("region", { name: "Consumo do mês" })).toBeNull();
+    dados.consumo = [
+      { recurso: "mensagens", limite: 5000, usado: 1200 },
+      { recurso: "disparos", limite: null, usado: 0 },
+      { recurso: "tokens_ia", limite: 1000, usado: 1000 },
+    ];
+    render(<Automacoes empresa="soe" />);
+    const secao = within(screen.getByRole("region", { name: "Consumo do mês" }));
+    expect(secao.getByText("1.200 de 5.000")).toBeTruthy();
+    expect(secao.getByText("1.000 de 1.000")).toBeTruthy();
+    expect(secao.getAllByText("O limite deste mês acabou.")).toHaveLength(1);
+    dados.consumo = undefined;
   });
   it("sem regra e sem histórico, diz isso", () => {
     dados.regras = [];

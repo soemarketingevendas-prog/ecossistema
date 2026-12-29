@@ -37,6 +37,9 @@ export interface Plano {
   nome: string;
   max_usuarios: number | null;
   max_canais: number | null;
+  /** Por mês. Vazio é sem limite. */
+  max_mensagens?: number | null;
+  max_tokens_ia?: number | null;
   modulos: string[];
   ativo: boolean;
   mensalidade?: number;
@@ -147,9 +150,26 @@ export const emTexto = (v: number | null | undefined) =>
   v == null ? "" : String(v).replace(".", ",");
 /** Vazio é "sem limite". */
 export const inteiroOuNada = (t: string) => (t.trim() === "" ? null : Number(t));
-export const inteiroCerto = (t: string, minimo = 0) =>
-  t.trim() === "" || (/^\d{1,6}$/.test(t.trim()) && Number(t) >= minimo);
+export const inteiroCerto = (t: string, minimo = 0, digitos = 6) =>
+  t.trim() === "" || (new RegExp(`^\\d{1,${digitos}}$`).test(t.trim()) && Number(t) >= minimo);
 /** "3 de 5", "3 de 5 + 2" ou "3, sem limite" */
 export function uso(usados: number, limite: number | null | undefined, extra = 0): string {
   return limite == null ? `${usados}, sem limite` : `${usados} de ${limite + extra}`;
 }
+
+export type Recurso = "mensagens" | "tokens_ia";
+export const RECURSOS: { id: Recurso; nome: string }[] = [
+  { id: "mensagens", nome: "Mensagens enviadas" },
+  { id: "tokens_ia", nome: "Uso de IA (tokens)" },
+];
+/** `cota` é o limite só desta empresa; `limite` é o que vale: a cota ou, sem ela, o do plano. */
+export interface Consumo {
+  usado: number;
+  limite: number | null;
+  cota: number | null;
+}
+export type ConsumoDosCrms = Record<string, Record<Recurso, Consumo>>;
+const milhar = (n: number) => n.toLocaleString("pt-BR");
+/** "1.200 de 5.000" ou "1.200, sem limite" */
+export const consumoEmTexto = (usado: number, limite: number | null) =>
+  limite == null ? `${milhar(usado)}, sem limite` : `${milhar(usado)} de ${milhar(limite)}`;

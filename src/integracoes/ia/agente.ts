@@ -29,7 +29,7 @@ export interface Pedido {
   esquema: Record<string, unknown>;
 }
 
-/** Fala com o modelo e devolve o JSON dele, ainda sem conferir. */
+/** Fala com o modelo e devolve o JSON dele, ainda sem conferir. Pode trazer `tokens`: o uso daquela resposta. */
 export type Provedor = (pedido: Pedido, contexto: Contexto) => Promise<unknown>;
 
 const ESQUEMA = {
@@ -179,8 +179,13 @@ export function criarAgente({ banco, provedor, enviar, registrar }: Dependencias
       if (!c) return;
       if ("enviar" in c) return sair(c);
       let r: Resposta | null = null;
+      // O uso que o provedor informa conta no limite do plano, mesmo que a resposta não sirva.
+      let uso = {};
       try {
-        r = lerResposta(await provedor(montarPedido(c), c), c);
+        const bruto = await provedor(montarPedido(c), c);
+        const tokens = (bruto as { tokens?: unknown } | null)?.tokens;
+        if (typeof tokens === "number" && tokens > 0) uso = { p_tokens: Math.round(tokens) };
+        r = lerResposta(bruto, c);
       } catch {
         registrar("O provedor de IA falhou");
       }
@@ -196,8 +201,9 @@ export function criarAgente({ banco, provedor, enviar, registrar }: Dependencias
                 p_respostas: r.respostas,
                 p_passar: r.passar,
                 p_resumo: r.resumo,
+                ...uso,
               }
-            : { p_conversa: c.conversa, p_ate: c.ate, p_passar: "falhou" },
+            : { p_conversa: c.conversa, p_ate: c.ate, p_passar: "falhou", ...uso },
         ),
       );
     },
