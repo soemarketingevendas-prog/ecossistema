@@ -232,6 +232,19 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.27.0 (29/12/2026)
+
+- **Espera do cliente.** No Inbox, cada conversa mostra há quanto tempo o cliente espera resposta. A conta
+  começa na primeira mensagem dele sem resposta e termina quando alguém da equipe responde ou a conversa é
+  encerrada. Nota interna não conta como resposta.
+- **Limite de espera por empresa.** A direção e o gestor comercial definem o limite, em minutos, no botão
+  "Supervisão", no alto do Inbox. Sem definir, vale 15 minutos. Passado o limite, a conversa fica destacada
+  em vermelho, com o aviso "acima do limite".
+- **Quadro da supervisão**, só para a direção e o gestor comercial: esperando resposta, acima do limite, em
+  atendimento e encerradas hoje, no total e por atendente. Só números; nenhum nome de cliente nem texto de
+  mensagem. O atendente aparece pelo e-mail.
+- O quadro mostra o momento em que foi aberto; para atualizar, feche e abra de novo.
+
 ## 0.26.0 (28/12/2026)
 
 - **Respostas rápidas.** A direção e o gestor comercial criam textos prontos da empresa pelo botão

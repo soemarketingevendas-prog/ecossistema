@@ -49,3 +49,41 @@ export function noFiltro(
   if (filtro === "encerradas") return c.situacao === "encerrada";
   return true;
 }
+
+/** Limite de espera de quem ainda não definiu o seu. Espelha banco/46-supervisao-das-conversas.sql. */
+export const LIMITE_PADRAO = 15;
+
+/** Minutos que o cliente espera resposta. Nulo quando ninguém espera ou a conversa está encerrada. */
+export function espera(
+  c: { situacao: string; esperando_desde?: string | null },
+  agora = Date.now(),
+): number | null {
+  if (c.situacao === "encerrada" || !c.esperando_desde) return null;
+  return Math.max(0, Math.floor((agora - Date.parse(c.esperando_desde)) / 60_000));
+}
+
+export function fmtEspera(min: number): string {
+  if (min < 1) return "menos de 1 min";
+  if (min < 60) return `${min} min`;
+  if (min < 1440) return `${Math.floor(min / 60)} h ${min % 60} min`;
+  return `${Math.floor(min / 1440)} d`;
+}
+
+export interface LinhaDoQuadro {
+  atendente: string | null;
+  esperando: number;
+  acima: number;
+  em_atendimento: number;
+  encerradas_hoje: number;
+}
+export const NUMEROS_DO_QUADRO = [
+  { v: "esperando", l: "Esperando resposta" },
+  { v: "acima", l: "Acima do limite" },
+  { v: "em_atendimento", l: "Em atendimento" },
+  { v: "encerradas_hoje", l: "Encerradas hoje" },
+] as const;
+
+export const totalDoQuadro = (
+  linhas: LinhaDoQuadro[],
+  qual: (typeof NUMEROS_DO_QUADRO)[number]["v"],
+) => linhas.reduce((t, l) => t + l[qual], 0);

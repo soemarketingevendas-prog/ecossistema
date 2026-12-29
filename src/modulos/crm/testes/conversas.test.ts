@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { foraDaJanela, noFiltro, sugestoes } from "@/modulos/crm/regras/conversas";
+import {
+  espera,
+  fmtEspera,
+  foraDaJanela,
+  noFiltro,
+  sugestoes,
+  totalDoQuadro,
+} from "@/modulos/crm/regras/conversas";
 
 const respostas = [
   { id: "1", titulo: "Boas-vindas", texto: "Olá! Como posso ajudar?" },
@@ -61,5 +68,35 @@ describe("filtros do Inbox", () => {
     expect(noFiltro("minhas", c("outra@x", "aberta"), "eu@x")).toBe(false);
     expect(noFiltro("nao_lidas", c(null, "aberta", 2), "eu@x")).toBe(true);
     expect(noFiltro("todas", c(null, "encerrada"), "eu@x")).toBe(true);
+  });
+});
+
+describe("espera do cliente", () => {
+  it("conta os minutos desde a primeira mensagem sem resposta", () => {
+    expect(espera({ situacao: "aberta", esperando_desde: ha(0.5) }, AGORA)).toBe(30);
+    expect(espera({ situacao: "pendente", esperando_desde: ha(0) }, AGORA)).toBe(0);
+  });
+  it("ninguém espera em conversa respondida ou encerrada", () => {
+    expect(espera({ situacao: "aberta", esperando_desde: null }, AGORA)).toBeNull();
+    expect(espera({ situacao: "aberta" }, AGORA)).toBeNull();
+    expect(espera({ situacao: "encerrada", esperando_desde: ha(1) }, AGORA)).toBeNull();
+  });
+  it("relógio adiantado não dá espera negativa", () => {
+    expect(espera({ situacao: "aberta", esperando_desde: ha(-1) }, AGORA)).toBe(0);
+  });
+  it("escreve o tempo em minutos, horas e dias", () => {
+    expect(fmtEspera(0)).toBe("menos de 1 min");
+    expect(fmtEspera(12)).toBe("12 min");
+    expect(fmtEspera(125)).toBe("2 h 5 min");
+    expect(fmtEspera(3000)).toBe("2 d");
+  });
+  it("soma o quadro", () => {
+    const linhas = [
+      { atendente: null, esperando: 2, acima: 1, em_atendimento: 0, encerradas_hoje: 0 },
+      { atendente: "a@x.com", esperando: 1, acima: 0, em_atendimento: 3, encerradas_hoje: 4 },
+    ];
+    expect(totalDoQuadro(linhas, "esperando")).toBe(3);
+    expect(totalDoQuadro(linhas, "encerradas_hoje")).toBe(4);
+    expect(totalDoQuadro([], "acima")).toBe(0);
   });
 });

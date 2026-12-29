@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAcesso, type Perfil } from "@/lib/acesso";
 import { executar } from "@/lib/executar";
 import { lerTudo } from "@/lib/ler-tudo";
-import type { RespostaRapida } from "@/modulos/crm/regras/conversas";
+import type { LinhaDoQuadro, RespostaRapida } from "@/modulos/crm/regras/conversas";
 import type { Etapa as EtapaBase } from "@/modulos/crm/regras/etapas";
 import type { ParteDaVenda, PessoaQueCuida } from "@/modulos/crm/regras/responsaveis";
 
@@ -134,6 +134,8 @@ export interface Conversa {
   situacao: "aberta" | "pendente" | "encerrada";
   nao_lidas: number;
   ultima_mensagem_em: string | null;
+  /** Desde quando o cliente espera resposta. */
+  esperando_desde?: string | null;
   contato: Contato;
   canal: { nome: string; situacao: Canal["situacao"]; tipo?: string };
   /** Só a última, para a lista. */
@@ -391,6 +393,23 @@ export const useRespostasDa = (e: string, ligado = true) =>
     ligado,
   );
 
+/** O limite de espera da empresa, em minutos. Sem linha, a tela usa o padrão. */
+export const useLimiteDa = (e: string) =>
+  useLista<{ espera_min: number }>(e, "limite-de-espera", () =>
+    da("conversas_limites", "espera_min", e),
+  );
+
+/** O quadro da supervisão. O banco só entrega à direção e ao gestor comercial. */
+export const useQuadroDa = (e: string) =>
+  useQuery({
+    queryKey: ["crm", e, "quadro-das-conversas"],
+    queryFn: async () => {
+      const { data, error } = await banco.rpc("quadro_das_conversas", { p_empresa: e });
+      if (error) throw error;
+      return data as LinhaDoQuadro[];
+    },
+  });
+
 /** Quem pode receber uma conversa. O banco só entrega a lista a quem atende. */
 export const useAtendentesDa = (e: string) =>
   useQuery({
@@ -417,7 +436,7 @@ export function useConversasDa(e: string, ligado = true) {
     async () => {
       const r = await da(
         "conversas",
-        `id,canal_id,contato_id,atendente,situacao,nao_lidas,ultima_mensagem_em,
+        `id,canal_id,contato_id,atendente,situacao,nao_lidas,ultima_mensagem_em,esperando_desde,
          contato:contatos(${CONTATO}),canal:canais(nome,situacao,tipo),mensagens(${MENSAGEM})`,
         e,
       )

@@ -26,6 +26,7 @@ import {
   useConversasDa,
   useFunisDa,
   useGravar,
+  useLimiteDa,
   useMensagens,
   subirArquivo,
   useNegociosDa,
@@ -37,8 +38,11 @@ import {
 
 import { legenda, nomeDoTipo, recusaDoArquivo, tipoDoArquivo } from "@/modulos/crm/regras/arquivos";
 import {
+  espera,
   FILTROS,
+  fmtEspera,
   foraDaJanela,
+  LIMITE_PADRAO,
   noFiltro,
   sugestoes,
   type Filtro,
@@ -51,6 +55,7 @@ import { Foto } from "./comum";
 import { NovaOportunidade } from "./nova-oportunidade";
 import { Oportunidade } from "./oportunidade";
 import { combina } from "./quadro";
+import { SupervisaoJanela } from "./supervisao";
 
 const EMOJIS = ["😊", "😀", "😉", "😍", "👍", "👏", "🙏", "🎉", "🚀", "✅", "📅", "📞"];
 
@@ -71,6 +76,14 @@ export function Inbox({
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [lateral, setLateral] = useState(false);
   const [respostas, setRespostas] = useState(false);
+  const [supervisao, setSupervisao] = useState(false);
+  const limite = useLimiteDa(empresa).data?.[0]?.espera_min ?? LIMITE_PADRAO;
+  // A espera anda sozinha: a lista se refaz a cada meio minuto.
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
   if (q.isPending) return <Carregando />;
   if (q.isError) return <Falha erro={q.error} />;
   const conversa = q.data.find((c) => c.id === aberta);
@@ -84,14 +97,17 @@ export function Inbox({
         className={`w-full shrink-0 flex-col border-r lg:flex lg:w-72 ${conversa ? "hidden" : "flex"}`}
       >
         <div className="grid gap-2 border-b p-3">
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="text-lg font-semibold">Inbox</h1>
-            {pode(empresa, "admin", "gestor_comercial") && (
+          <h1 className="text-lg font-semibold">Inbox</h1>
+          {pode(empresa, "admin", "gestor_comercial") && (
+            <div className="flex flex-wrap gap-1.5">
               <Button variant="outline" size="sm" onClick={() => setRespostas(true)}>
                 Respostas rápidas
               </Button>
-            )}
-          </div>
+              <Button variant="outline" size="sm" onClick={() => setSupervisao(true)}>
+                Supervisão
+              </Button>
+            </div>
+          )}
           <Input
             type="search"
             aria-label="Pesquisar conversa"
@@ -115,7 +131,14 @@ export function Inbox({
         </div>
         <ul className="min-h-0 flex-1 divide-y overflow-y-auto">
           {lista.map((c) => (
-            <Item key={c.id} conversa={c} aberta={c.id === aberta} abrir={() => abrir(c.id)} />
+            <Item
+              key={c.id}
+              conversa={c}
+              aberta={c.id === aberta}
+              abrir={() => abrir(c.id)}
+              limite={limite}
+              agora={agora}
+            />
           ))}
           {lista.length === 0 && (
             <li className="p-4 text-sm text-muted-foreground">Nenhuma conversa aqui.</li>
@@ -158,6 +181,7 @@ export function Inbox({
         </div>
       )}
       {respostas && <RespostasJanela empresa={empresa} fechar={() => setRespostas(false)} />}
+      {supervisao && <SupervisaoJanela empresa={empresa} fechar={() => setSupervisao(false)} />}
     </div>
   );
 }
@@ -172,19 +196,25 @@ function Item({
   conversa: c,
   aberta,
   abrir,
+  limite,
+  agora,
 }: {
   conversa: Conversa;
   aberta: boolean;
   abrir: () => void;
+  limite: number;
+  agora: number;
 }) {
   const ultima = c.mensagens[0];
+  const min = espera(c, agora);
+  const acima = min !== null && min >= limite;
   return (
     <li>
       <button
         type="button"
         aria-current={aberta || undefined}
         onClick={abrir}
-        className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-accent ${aberta ? "bg-accent" : ""}`}
+        className={`flex w-full items-center gap-3 border-l-4 px-3 py-2.5 text-left text-sm hover:bg-accent ${acima ? "border-destructive" : "border-transparent"} ${aberta ? "bg-accent" : ""}`}
       >
         <Foto nome={c.contato.nome} />
         <span className="min-w-0 flex-1">
@@ -208,6 +238,14 @@ function Item({
               </span>
             )}
           </span>
+          {min !== null && (
+            <span
+              className={`block text-xs ${acima ? "font-semibold text-destructive" : "text-muted-foreground"}`}
+            >
+              Espera de {fmtEspera(min)}
+              {acima && ", acima do limite"}
+            </span>
+          )}
         </span>
       </button>
     </li>

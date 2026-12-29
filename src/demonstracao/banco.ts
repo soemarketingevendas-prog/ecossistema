@@ -537,6 +537,8 @@ const conversas: Linha[] = (
     situacao: atendente ? "aberta" : "pendente",
     nao_lidas: naoLidas,
     ultima_mensagem_em: minutos(ha),
+    // Espelha banco/46-supervisao-das-conversas.sql: espera quem escreveu por último.
+    esperando_desde: falas.at(-1)![0] === "s" ? null : minutos(ha),
     criado_em: minutos(ha + falas.length * 3),
   };
 });
@@ -653,6 +655,7 @@ function chegaMensagem(conversa: string, texto: string) {
     criado_em,
   });
   c["nao_lidas"] += 1;
+  c["esperando_desde"] ??= criado_em;
   c["ultima_mensagem_em"] = criado_em;
 }
 const RESPOSTAS = ["Entendi, obrigado!", "Pode ser. Que horas?", "Perfeito, fico no aguardo."];
@@ -861,6 +864,7 @@ const tabelas: Record<string, Linha[]> = {
     ["Horário", "Nosso atendimento é de segunda a sexta, das 8h às 18h."],
   ].map(([titulo, texto], n) => ({ id: `rr${n}`, empresa_id: S_, titulo, texto })),
   conversas,
+  conversas_limites: [],
   mensagens,
   ligacoes,
   tarefas,
@@ -1744,6 +1748,30 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     return id;
   },
   atendentes_da: () => ["diretor@exemplo.com", "vendedora@exemplo.com"],
+  /** Espelha banco/46-supervisao-das-conversas.sql. Na demonstração, toda encerrada conta como de hoje. */
+  quadro_das_conversas: () => {
+    const limite = ((tabelas["conversas_limites"] ?? [])[0]?.["espera_min"] ?? 15) * 60_000;
+    const por = new Map<string | null, Linha>();
+    for (const c of conversas) {
+      if (!por.has(c["atendente"]))
+        por.set(c["atendente"], {
+          atendente: c["atendente"],
+          esperando: 0,
+          acima: 0,
+          em_atendimento: 0,
+          encerradas_hoje: 0,
+        });
+      const l = por.get(c["atendente"])!;
+      const viva = c["situacao"] !== "encerrada";
+      if (viva && c["esperando_desde"]) {
+        l["esperando"]++;
+        if (Date.now() - Date.parse(c["esperando_desde"]) > limite) l["acima"]++;
+      }
+      if (c["situacao"] === "aberta" && c["atendente"]) l["em_atendimento"]++;
+      if (!viva) l["encerradas_hoje"]++;
+    }
+    return [...por.values()];
+  },
   /** Espelha banco/44-atender-mais-rapido.sql: transfere e deixa a nota interna. */
   transferir_conversa: (p) => {
     const c = conversas.find((x) => x["id"] === p["p_conversa"])!;
@@ -1771,7 +1799,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
   },
   encerrar_conversa: (p) => {
     const c = conversas.find((x) => x["id"] === p["p_conversa"])!;
-    Object.assign(c, { situacao: "encerrada", nao_lidas: 0 });
+    Object.assign(c, { situacao: "encerrada", nao_lidas: 0, esperando_desde: null });
     return null;
   },
   chave_telefone: (p) => String(p["t"] ?? "").replace(/\D/g, ""),
@@ -1876,6 +1904,7 @@ function consulta(tabela: string) {
     "canais",
     "mensagens",
     "respostas_rapidas",
+    "conversas_limites",
     "negocio_historico",
     "negocio_produtos",
     "negocio_checklist",
@@ -1981,6 +2010,7 @@ function consulta(tabela: string) {
       const conversa = conversas.find((c) => c["id"] === nova["conversa_id"]);
       if (tabela === "mensagens" && conversa && nova["direcao"] === "saida") {
         conversa["ultima_mensagem_em"] = nova["criado_em"];
+        conversa["esperando_desde"] = null;
         depois(500, () => (nova["situacao"] = "enviada"));
         depois(1100, () => (nova["situacao"] = "entregue"));
         depois(2000, () => (nova["situacao"] = "lida"));

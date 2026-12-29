@@ -8,6 +8,8 @@ const dados = vi.hoisted(() => ({
   conversas: [] as unknown[],
   mensagens: [] as unknown[],
   respostas: [] as unknown[],
+  limite: [] as unknown[],
+  quadro: [] as unknown[],
   rpc: vi.fn(async () => ({ data: null, error: null })),
   gravou: [] as unknown[],
 }));
@@ -22,6 +24,7 @@ vi.mock("@/modulos/crm/dados/empresa", () => {
   const ok = (data: unknown) => ({ data, isPending: false, isError: false, error: null });
   const tabela = () => ({
     insert: async (l: unknown) => (dados.gravou.push(["insert", l]), { error: null }),
+    upsert: async (l: unknown) => (dados.gravou.push(["upsert", l]), { error: null }),
     update: (l: unknown) => ({
       eq: async (_: string, id: string) => (dados.gravou.push(["update", id, l]), { error: null }),
     }),
@@ -34,6 +37,8 @@ vi.mock("@/modulos/crm/dados/empresa", () => {
     useConversasDa: () => ok(dados.conversas),
     useMensagens: () => ok(dados.mensagens),
     useRespostasDa: () => ok(dados.respostas),
+    useLimiteDa: () => ok(dados.limite),
+    useQuadroDa: () => ok(dados.quadro),
     useAtendentesDa: () => ok(["eu@exemplo.com", "bia@exemplo.com"]),
     useSetoresDa: () => ok([{ id: "s1", nome: "Pós-venda" }]),
     useNegociosDa: () => ok([]),
@@ -96,6 +101,8 @@ beforeEach(() => {
     { id: "r1", titulo: "Boas-vindas", texto: "Olá! Como posso ajudar?" },
     { id: "r2", titulo: "Horário", texto: "Das 8h às 18h." },
   ];
+  dados.limite = [];
+  dados.quadro = [];
   dados.gravou = [];
   dados.rpc.mockClear();
 });
@@ -230,5 +237,62 @@ describe("janela de 24 horas", () => {
     ];
     tela("b");
     expect(screen.getByRole("status").textContent).toContain("mensagem-modelo");
+  });
+});
+
+describe("supervisão", () => {
+  const haMin = (n: number) => new Date(Date.now() - n * 60_000 - 5_000).toISOString();
+  it("mostra a espera e destaca quem passou do limite", () => {
+    dados.conversas = [
+      conversa("a", "Ana Livre", { esperando_desde: haMin(5) }),
+      conversa("b", "Beto Meu", { esperando_desde: haMin(20) }),
+      conversa("c", "Caio Encerrado", { situacao: "encerrada", esperando_desde: haMin(90) }),
+      conversa("d", "Dora Respondida"),
+    ];
+    tela();
+    const [ana, beto, caio, dora] = nomes();
+    expect(ana).toContain("Espera de 5 min");
+    expect(ana).not.toContain("acima do limite");
+    expect(beto).toContain("Espera de 20 min, acima do limite");
+    expect(caio).not.toContain("Espera");
+    expect(dora).not.toContain("Espera");
+  });
+  it("usa o limite que a empresa definiu", () => {
+    dados.limite = [{ espera_min: 5 }];
+    dados.conversas = [conversa("a", "Ana Livre", { esperando_desde: haMin(5) })];
+    tela();
+    expect(nomes()[0]).toContain("acima do limite");
+  });
+  it("vendedor não vê o botão da supervisão", () => {
+    tela();
+    expect(screen.queryByRole("button", { name: "Supervisão" })).toBeNull();
+  });
+  it("o gestor vê os números por atendente e muda o limite", async () => {
+    dados.quadro = [
+      { atendente: null, esperando: 2, acima: 1, em_atendimento: 0, encerradas_hoje: 0 },
+      {
+        atendente: "bia@exemplo.com",
+        esperando: 1,
+        acima: 0,
+        em_atendimento: 3,
+        encerradas_hoje: 4,
+      },
+    ];
+    tela(undefined, "gestor_comercial");
+    fireEvent.click(screen.getByRole("button", { name: "Supervisão" }));
+    const janela = within(screen.getByRole("dialog"));
+    expect(
+      janela.getByText("Esperando resposta", { selector: "dt" }).nextSibling?.textContent,
+    ).toBe("3");
+    const linhas = janela.getAllByRole("row").map((r) => r.textContent);
+    expect(linhas[1]).toBe("Sem atendente2100");
+    expect(linhas[2]).toBe("bia@exemplo.com1034");
+    const campo = janela.getByLabelText("Limite de espera, em minutos");
+    expect((campo as HTMLInputElement).value).toBe("15");
+    fireEvent.change(campo, { target: { value: "30" } });
+    fireEvent.click(janela.getByRole("button", { name: "Salvar" }));
+    await vi.waitFor(() =>
+      expect(dados.gravou).toEqual([["upsert", { empresa_id: "soe", espera_min: 30 }]]),
+    );
   });
 });
