@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppSidebar, GRUPO, empresaDoCaminho } from "@/components/app-sidebar";
+import { BarraSuperior } from "@/components/barra-superior";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AcessoProvider, montarAcesso, type LinhaAcesso, type Perfil } from "@/lib/acesso";
 import { routeTree } from "@/routeTree.gen";
@@ -103,6 +104,7 @@ async function abrirMenu(caminho: string, linhas: LinhaAcesso[], veRota = true) 
         <AcessoProvider value={montarAcesso("a@exemplo.com", linhas, veRota)}>
           <SidebarProvider>
             <AppSidebar />
+            <BarraSuperior />
           </SidebarProvider>
         </AcessoProvider>
       </QueryClientProvider>,
@@ -246,7 +248,7 @@ describe("Menu lateral", () => {
     expect(itens).not.toContain("Registros");
   });
 
-  const seletor = () => document.querySelector<HTMLSelectElement>('[data-sidebar="header"] select');
+  const seletor = () => document.querySelector<HTMLSelectElement>("header select");
   const voltar = () =>
     [...document.querySelectorAll<HTMLAnchorElement>('[data-sidebar="header"] a')].find((a) =>
       a.textContent?.includes("ROTA"),
@@ -295,7 +297,7 @@ describe("Menu lateral", () => {
     expect(voltar()).toBeUndefined();
   });
 
-  it("seletor não tem ROTA e só mostra cliente dentro da empresa dona", async () => {
+  it("seletor na barra tem ROTA para quem tem início e só mostra cliente dentro da empresa dona", async () => {
     const marca = (id: string) => ({ marca: { id } });
     const linhas = [
       linha("soe", "SOE", "super", ["crm"], "propria", marca("soe")),
@@ -305,11 +307,12 @@ describe("Menu lateral", () => {
     const opcoes = () => [...(seletor()?.options ?? [])].map((o) => o.textContent);
 
     await abrirMenu("/marca/soe/pipeline", linhas);
-    expect(opcoes()).toEqual(["SOE", "SOE Sales"]);
+    expect(opcoes()).toEqual(["ROTA (todas as empresas)", "SOE", "SOE Sales"]);
     await abrirMenu("/marca/soe-sales/pipeline", linhas);
-    expect(opcoes()).toEqual(["SOE", "SOE Sales", "CFC Modelo"]);
+    expect(opcoes()).toEqual(["ROTA (todas as empresas)", "SOE", "SOE Sales", "CFC Modelo"]);
     await abrirMenu("/inicio", linhas);
-    expect(opcoes()).toEqual(["SOE", "SOE Sales"]);
+    expect(opcoes()).toEqual(["ROTA (todas as empresas)", "SOE", "SOE Sales"]);
+    expect(seletor()?.value).toBe(GRUPO);
 
     await act(async () => {
       fireEvent.change(seletor()!, { target: { value: "soe-sales" } });
@@ -318,6 +321,51 @@ describe("Menu lateral", () => {
       to: "/marca/$marcaId",
       params: { marcaId: "soe-sales" },
     });
+  });
+
+  it("quem tem mais de uma empresa salta pela barra e não vê seletor no menu lateral", async () => {
+    const linhas = [
+      linha("via-direta", "Via Direta", "admin", ["crm", "aulas"]),
+      linha("soe", "SOE", "admin", ["crm", "conversas"]),
+    ];
+    await abrirMenu("/marca/soe/pipeline", linhas);
+
+    expect(document.querySelector('[data-sidebar="header"] select')).toBeNull();
+    expect(seletor()?.getAttribute("aria-label")).toBe("Trocar de empresa");
+
+    await act(async () => {
+      fireEvent.change(seletor()!, { target: { value: "via-direta" } });
+    });
+    expect(rota.navegar).toHaveBeenCalledWith({ to: "/painel" });
+
+    await act(async () => {
+      fireEvent.change(seletor()!, { target: { value: GRUPO } });
+    });
+    expect(rota.navegar).toHaveBeenCalledWith({ to: "/inicio" });
+  });
+
+  it("quem tem uma empresa só não vê a caixa de empresa na barra", async () => {
+    await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", "admin", ["crm"])]);
+    expect(document.querySelector("header")?.textContent).toContain("SOE");
+    expect(seletor()).toBeNull();
+  });
+
+  it("quem vê a ROTA tem a opção ROTA na barra e quem não vê não tem", async () => {
+    const linhas = [
+      linha("soe", "SOE", "comercial", ["crm"]),
+      linha("viagemads", "ViagemAds", "comercial", ["crm"]),
+    ];
+    const opcoes = () => [...(seletor()?.options ?? [])].map((o) => [o.value, o.textContent]);
+
+    await abrirMenu("/marca/soe/pipeline", linhas, true);
+    expect(opcoes()[0]).toEqual([GRUPO, "ROTA (todas as empresas)"]);
+
+    await abrirMenu("/marca/soe/pipeline", linhas, false);
+    expect(opcoes()).toEqual([
+      ["soe", "SOE"],
+      ["viagemads", "ViagemAds"],
+    ]);
+    expect(document.body.textContent).not.toContain("ROTA");
   });
 
   it("/acessos e /registros são páginas do grupo", async () => {

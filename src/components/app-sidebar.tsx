@@ -1,7 +1,6 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 
-import { Escolha } from "@/components/base";
 import { Logo } from "@/components/logo";
 import {
   Sidebar,
@@ -23,7 +22,6 @@ import { usaInicio } from "@/modulos/base/regras/inicio";
 import {
   GRUPO,
   empresaDoCaminho,
-  opcoesDeTroca,
   veAcessosDa,
   veAcessosDoGrupo,
   veRegistrosDa,
@@ -113,7 +111,6 @@ export function AppSidebar() {
   const acesso = useAcesso();
   const { email, empresas, ve, cargos, perfis, temModulo } = acesso;
   const { setOpenMobile } = useSidebar();
-  const navigate = useNavigate();
   const sair = useSair();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const atual = empresaDoCaminho(path);
@@ -132,26 +129,9 @@ export function AppSidebar() {
         ? meus.some((p) => (i.perfis as Perfil[]).includes(p))
         : ve(VIA, ...i.perfis)),
   );
-  const troca = opcoesDeTroca(atual, empresas);
-  // Clientes só aparecem dentro da empresa dona deles, num grupo à parte.
-  const dona = troca.grupo.find((e) => e.id === empresaAtual?.marca)?.nome;
-  const opcoesTroca = [
-    ...troca.grupo.map((e) => ({ v: e.id, l: e.nome })),
-    ...troca.clientes.map((e) => ({
-      v: e.id,
-      l: e.nome,
-      ...(troca.grupo.length > 0 ? { grupo: dona ? `Clientes da ${dona}` : "Clientes" } : {}),
-    })),
-  ];
   const noGrupo = atual === GRUPO;
   const cargosRodape =
     atual === GRUPO ? [...new Set(empresas.flatMap((e) => cargos(e.id)))] : cargos(atual);
-
-  function trocar(id: string) {
-    setOpenMobile(false);
-    if (id === VIA) void navigate({ to: "/painel" });
-    else void navigate({ to: "/marca/$marcaId", params: { marcaId: id } });
-  }
 
   return (
     <Sidebar collapsible="offcanvas">
@@ -170,16 +150,6 @@ export function AppSidebar() {
         </span>
         {empresaAtual?.tipo === "cliente" && (
           <p className="-mt-3 text-xs text-sidebar-foreground/70">CRM SOE Sales</p>
-        )}
-        {opcoesTroca.length > (noGrupo ? 0 : 1) && (
-          <Escolha
-            rotulo={noGrupo ? "Ir para empresa" : "Trocar de empresa"}
-            placeholder={noGrupo ? "Ir para empresa" : "Escolha"}
-            value={noGrupo ? "" : atual}
-            onChange={trocar}
-            opcoes={opcoesTroca}
-            className="border-sidebar-border bg-sidebar-accent text-sidebar-accent-foreground"
-          />
         )}
       </SidebarHeader>
       <SidebarContent>
