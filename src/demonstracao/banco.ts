@@ -865,6 +865,7 @@ const tabelas: Record<string, Linha[]> = {
   ].map(([titulo, texto], n) => ({ id: `rr${n}`, empresa_id: S_, titulo, texto })),
   conversas,
   conversas_limites: [],
+  automacoes_tempo: [],
   automacoes: [
     {
       id: "au0",
@@ -1758,6 +1759,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     return id;
   },
   atendentes_da: () => ["diretor@exemplo.com", "vendedora@exemplo.com"],
+  historico_do_tempo: () => [],
   /** Espelha banco/48-automacoes.sql, com duas linhas inventadas. */
   historico_das_automacoes: () =>
     (tabelas["automacoes"] ?? []).some((a) => a["id"] === "au0")
@@ -1931,6 +1933,7 @@ function consulta(tabela: string) {
     "respostas_rapidas",
     "conversas_limites",
     "automacoes",
+    "automacoes_tempo",
     "negocio_historico",
     "negocio_produtos",
     "negocio_checklist",

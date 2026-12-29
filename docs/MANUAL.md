@@ -232,6 +232,22 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.29.0 (29/12/2026)
+
+- **Automações, parte 2: quando ninguém responde.** Na tela "Automações", seção nova com o horário de
+  atendimento da empresa e duas regras, cada uma com a sua chave de ligar. O sistema confere a cada minuto e só
+  conta o tempo dentro do horário de atendimento: lead que chega de madrugada não é tirado de ninguém.
+- **Lead novo sem primeiro contato:** se o vendedor não escrever, ligar, anotar no card, mover o card nem
+  concluir a tarefa no tempo definido (padrão 15 minutos), o card passa para o próximo vendedor da fila da
+  campanha, junto com o contato, a conversa aberta e a tarefa de atender. No máximo uma vez por lead. Se não há
+  outro vendedor na fila, o lead fica onde está e isso aparece no histórico.
+- **Cliente esperando resposta:** quando a espera passa do limite da Supervisão, o atendente recebe a tarefa
+  "Responder" e cada gestor comercial recebe um aviso. Uma vez por espera.
+- **Avisos:** chegam como tarefa na tela Atividades, e a passagem do lead fica anotada no card. O sistema ainda
+  não tem sininho nem aviso por e-mail.
+- Ligar uma regra não mexe no que já estava parado antes: ela só olha leads e esperas que começarem depois.
+- O histórico da tela mostra as três regras juntas, da mais nova para a mais antiga.
+
 ## 0.28.0 (29/12/2026)
 
 - **Tela nova "Automações"**, em cada empresa que usa conversas, para a direção e o gestor comercial.

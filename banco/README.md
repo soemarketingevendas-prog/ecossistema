@@ -54,6 +54,9 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `48-automacoes.sql`                       | Automações, parte 1: regras de boas-vindas por empresa, a fila de mensagens automáticas e o histórico. Precisa do `46`                                                                                                                                      |
 | `49-agendador-das-automacoes.sql`         | O agendador que chama o serviço do WhatsApp a cada minuto quando há mensagem automática na fila. Só roda no Supabase. Antes, guardar no cofre o endereço do projeto com o nome `url_do_projeto` e publicar o serviço `whatsapp` atualizado. Precisa do `48` |
 | `50-automacao-ficticia.sql`               | **Só no teste, nunca em banco real:** uma regra de boas-vindas inventada e ligada em cada empresa que usa conversas. Precisa do `48`                                                                                                                        |
+| `51-quando-ninguem-responde.sql`          | Automações, parte 2: horário de atendimento, as regras de lead sem primeiro contato e de cliente esperando resposta, e o histórico delas. Precisa do `48`                                                                                                   |
+| `52-agendador-do-tempo.sql`               | O agendador que roda as regras de tempo a cada minuto. Só roda no Supabase. Precisa do `51` e do `49`                                                                                                                                                       |
+| `53-tempo-ficticio.sql`                   | **Só no teste, nunca em banco real:** liga as duas regras de tempo, com atendimento todos os dias das 6h às 23h, em cada empresa que usa conversas. Precisa do `51`                                                                                         |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

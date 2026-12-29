@@ -1,6 +1,6 @@
 # Automações e IA — desenho
 
-Data: 29/12/2026 · Situação: aprovado pelo Neto em 29/12/2026. Parte 1 construída na 0.28.0; partes 2 e 3 a construir
+Data: 29/12/2026 · Situação: aprovado pelo Neto em 29/12/2026. Parte 1 construída na 0.28.0 e parte 2 na 0.29.0; parte 3 a construir
 
 ## Para que serve
 
