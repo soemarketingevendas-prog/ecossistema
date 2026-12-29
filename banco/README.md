@@ -60,6 +60,7 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `54-agente-de-ia.sql`                     | Automações, parte 3: o agente de IA de cada empresa, a marca de IA nas mensagens e nas conversas, a passagem para uma pessoa e a porta do serviço. Refaz a fila e a regra de tempo. Precisa do `51`                                                         |
 | `55-agente-ficticio.sql`                  | **Só no teste, nunca em banco real:** liga um agente de IA na Auto Escola Exemplo. Precisa do `54`                                                                                                                                                          |
 | `56-cotas-origem-e-descadastro.sql`       | Cota de consumo por mês, origem de cada oportunidade e descadastro de canais. Rodou só no teste, em 29/12/2026. Precisa do `48`. Vale para teste e produção. Prova local: `banco/ensaio-56.mjs`                                                          |
+| `57-ia-respeita-descadastro.sql`         | O agente de IA não responde quem pediu para sair e passa a conversa para uma pessoa. Rodou só no teste, em 29/12/2026. Precisa do `54` e do `56`. Vale para teste e produção. Prova local: `banco/ensaio-56.mjs` |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

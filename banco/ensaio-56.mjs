@@ -1,4 +1,4 @@
-// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 56. Não usa rede nem o Supabase.
+// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 56 e o 57. Não usa rede nem o Supabase.
 // Uso: numa pasta fora do projeto, `npm i @electric-sql/pglite`; depois, na raiz, `node banco/ensaio-56.mjs <pasta>/node_modules/@electric-sql/pglite/dist`
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -41,6 +41,7 @@ const foto = `select 'f '||p.oid::regprocedure||md5(p.prosrc)||coalesce(p.proacl
   union all select 'g '||tgrelid::regclass||pg_get_triggerdef(oid) from pg_trigger where not tgisinternal`;
 const tirar = async () => (await db.query(foto)).rows.map((r) => r.x);
 let antes = [];
+let depois;
 for (const f of arquivos) {
   if (f.startsWith("56-")) antes = await tirar();
   try {
@@ -48,8 +49,8 @@ for (const f of arquivos) {
   } catch (e) {
     throw new Error(`${f}: ${e.message}`);
   }
+  if (f.startsWith("56-")) depois = new Set(await tirar());
 }
-const depois = new Set(await tirar());
 assert.deepEqual(
   antes.filter((x) => !depois.has(x)),
   [],
@@ -330,6 +331,56 @@ await prova("aviso repetido: a mesma mensagem e o mesmo lead entram uma vez só"
   await envia("Fred", "(62) 98888-0006");
   assert.equal(await um("select count(*)::int from public.captacao_envios where nome='Fred'"), 1);
 });
+await prova(
+  "agente de IA: responde quem não pediu para sair e se cala com quem pediu",
+  async () => {
+    await db.exec(
+      "insert into public.agentes_ia(empresa_id,nome,saber,ligado) values ('t-a','Lia','Vendemos o produto A de segunda a sexta.',true)",
+    );
+    const ultima = (v) =>
+      um(
+        "select id from public.mensagens where conversa_id=$1 and direcao='entrada' order by criado_em desc, id desc limit 1",
+        [v],
+      );
+    const contexto = async (v) => um("select public.agente_contexto($1)", [await ultima(v)]);
+    const responde = async (v) =>
+      um("select public.agente_responder($1,$2,'Custa 10.')", [v, await ultima(v)]);
+    const estado = async (v) =>
+      (await linhas("select ia,ia_motivo from public.conversas where id=$1", [v]))[0];
+    const daIa = (v) =>
+      um("select count(*)::int from public.mensagens where conversa_id=$1 and ia", [v]);
+    const passou = { ia: "passou", ia_motivo: "O cliente pediu para não receber mensagens" };
+
+    // Conversa normal, e depois SAIR no meio dela.
+    const v1 = await conversa(await contato("t-a", "Gil", "(62) 98888-0007", "ven.a@t.example"));
+    await chega(v1, "Quanto custa?");
+    assert.ok((await contexto(v1))?.historico);
+    assert.ok((await responde(v1))?.enviar);
+    await chega(v1, "SAIR");
+    assert.equal(await contexto(v1), null);
+    assert.deepEqual(await estado(v1), passou);
+    assert.equal(await daIa(v1), 1, "nada novo ao cliente");
+
+    // SAIR logo na primeira mensagem.
+    const v2 = await conversa(await contato("t-a", "Hugo", "(62) 98888-0008"));
+    await chega(v2, "sair");
+    assert.equal(await contexto(v2), null);
+    assert.deepEqual(await estado(v2), passou);
+    assert.equal(await daIa(v2), 0);
+
+    // A equipe registra o pedido enquanto o provedor ainda responde.
+    const c3 = await contato("t-a", "Iara", "(62) 98888-0009", "ven.a@t.example");
+    const v3 = await conversa(c3);
+    await chega(v3, "Oi");
+    assert.ok(await contexto(v3));
+    await como("ven.a@t.example", () =>
+      db.query("select public.descadastrar($1,'whatsapp','Pediu por telefone')", [c3]),
+    );
+    assert.equal(await responde(v3), null);
+    assert.deepEqual(await estado(v3), passou);
+    assert.equal(await daIa(v3), 0);
+  },
+);
 await prova("limite do plano (20): usuário e canal além do contratado são recusados", async () => {
   await db.exec(`insert into public.planos(nome,max_usuarios,max_canais) values ('Ensaio',2,1);
     insert into public.licencas(empresa_id,plano_id,mensalidade,setup,primeiro_vencimento) select 't-a',id,0,0,current_date from public.planos where nome='Ensaio'`);
