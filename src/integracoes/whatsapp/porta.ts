@@ -65,6 +65,14 @@ export async function atender(porta: Porta, pedido: Request): Promise<Response> 
     try {
       const deps = await porta.dependencias();
       let enviadas = 0;
+      // Primeiro a IA responde o que ficou para trás; o que ela não conseguir enviar sai logo abaixo.
+      if (deps.agente) {
+        try {
+          for (const id of await deps.agente.pendentes()) await deps.agente.atender(id);
+        } catch {
+          porta.registrar("Agente falhou na passada");
+        }
+      }
       for (const id of await deps.armazem.filaAutomatica()) {
         try {
           if ((await enviarMensagem(deps, id)) !== "ja_reservada") enviadas++;

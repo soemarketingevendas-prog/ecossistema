@@ -136,6 +136,8 @@ export interface Conversa {
   ultima_mensagem_em: string | null;
   /** Desde quando o cliente espera resposta. */
   esperando_desde?: string | null;
+  /** O agente de IA nesta conversa: atendendo, ou já passou para uma pessoa. */
+  ia?: "atendendo" | "passou" | null;
   contato: Contato;
   canal: { nome: string; situacao: Canal["situacao"]; tipo?: string };
   /** Só a última, para a lista. */
@@ -152,6 +154,8 @@ export interface Mensagem {
   autor: string | null;
   /** Por que não saiu, quando há o que explicar. */
   erro?: string | null;
+  /** Escrita pelo agente de IA. */
+  ia?: boolean;
   criado_em: string;
 }
 export interface Ligacao {
@@ -169,7 +173,7 @@ export interface Ligacao {
 
 const CONTATO =
   "id,nome,telefone,email,cidade,origem,observacao,responsavel,repetido_de,contato_etiquetas(etiqueta_id)";
-const MENSAGEM = "id,direcao,tipo,texto,arquivo,arquivo_nome,situacao,autor,erro,criado_em";
+const MENSAGEM = "id,direcao,tipo,texto,arquivo,arquivo_nome,situacao,autor,erro,ia,criado_em";
 
 type Resposta = PromiseLike<{ data: unknown; error: unknown }>;
 
@@ -436,7 +440,7 @@ export function useConversasDa(e: string, ligado = true) {
     async () => {
       const r = await da(
         "conversas",
-        `id,canal_id,contato_id,atendente,situacao,nao_lidas,ultima_mensagem_em,esperando_desde,
+        `id,canal_id,contato_id,atendente,situacao,nao_lidas,ultima_mensagem_em,esperando_desde,ia,
          contato:contatos(${CONTATO}),canal:canais(nome,situacao,tipo),mensagens(${MENSAGEM})`,
         e,
       )

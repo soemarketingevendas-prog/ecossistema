@@ -57,6 +57,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `51-quando-ninguem-responde.sql`          | Automações, parte 2: horário de atendimento, as regras de lead sem primeiro contato e de cliente esperando resposta, e o histórico delas. Precisa do `48`                                                                                                   |
 | `52-agendador-do-tempo.sql`               | O agendador que roda as regras de tempo a cada minuto. Só roda no Supabase. Precisa do `51` e do `49`                                                                                                                                                       |
 | `53-tempo-ficticio.sql`                   | **Só no teste, nunca em banco real:** liga as duas regras de tempo, com atendimento todos os dias das 6h às 23h, em cada empresa que usa conversas. Precisa do `51`                                                                                         |
+| `54-agente-de-ia.sql`                     | Automações, parte 3: o agente de IA de cada empresa, a marca de IA nas mensagens e nas conversas, a passagem para uma pessoa e a porta do serviço. Refaz a fila e a regra de tempo. Precisa do `51`                                                         |
+| `55-agente-ficticio.sql`                  | **Só no teste, nunca em banco real:** liga um agente de IA na Auto Escola Exemplo. Precisa do `54`                                                                                                                                                          |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

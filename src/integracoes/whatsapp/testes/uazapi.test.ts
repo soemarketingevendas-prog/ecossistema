@@ -241,6 +241,36 @@ test("tradução: estados da conexão", () => {
   assert.equal(traduzirConexao({ status: "hibernated" }).situacao, "erro");
 });
 
+test("mensagem nova do cliente chama a IA; repetida, enviada por nós ou com a IA fora do ar, não derruba", async () => {
+  const { conector } = servidor({});
+  const chamadas: string[] = [];
+  const registros: string[] = [];
+  const agente = {
+    pendentes: async () => [],
+    atender: async (id: string) => {
+      chamadas.push(id);
+      if (chamadas.length === 2) throw new Error("provedor fora");
+    },
+  };
+  const deps = (armazem: Armazem) => ({
+    conector,
+    armazem,
+    agente,
+    registrar: (t: string) => registros.push(t),
+  });
+  const corpo = JSON.stringify(recebida());
+  await receberAviso(deps(memoria().armazem), "c1", pedido(corpo), AGORA);
+  assert.deepEqual(chamadas, ["m1"]);
+  assert.equal(
+    (await receberAviso(deps(memoria().armazem), "c1", pedido(corpo), AGORA)).status,
+    204,
+  );
+  assert.deepEqual(registros, ["Agente falhou: mensagem m1"]);
+  const repetida = memoria({ receberMensagem: async () => ({ id: "m1", nova: false }) });
+  await receberAviso(deps(repetida.armazem), "c1", pedido(corpo), AGORA);
+  assert.equal(chamadas.length, 2);
+});
+
 test("foto: grava a mensagem mesmo se o arquivo falhar", async () => {
   const { conector } = servidor({
     "POST /messages/media": () => [200, { url: "https://arq.test/1", mime_type: "image/jpeg" }],

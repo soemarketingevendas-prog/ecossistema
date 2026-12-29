@@ -87,3 +87,41 @@ export function linhaDoTempo(h: ExecucaoDoTempo) {
     ].join(". "),
   };
 }
+
+/** O agente de IA da empresa. Espelha banco/54. */
+export interface AgenteIa {
+  nome: string;
+  saber: string;
+  /** campo: o id de um campo de texto do card, que recebe a resposta. Sem ele, a resposta vai só na nota. */
+  perguntas: { pergunta: string; campo?: string | null }[];
+  /** Vazio = todos os números de WhatsApp da empresa. */
+  canais: string[] | null;
+  max_conversa: number;
+  max_dia: number;
+  ligado: boolean;
+}
+export const MAX_PERGUNTAS = 8;
+export const AGENTE_PADRAO: AgenteIa = {
+  nome: "",
+  saber: "",
+  perguntas: [],
+  canais: null,
+  max_conversa: 10,
+  max_dia: 200,
+  ligado: false,
+};
+
+/** O que falta para salvar, em palavras. Nulo quando pode salvar. As mesmas regras do banco. */
+export function faltaNoAgente(a: AgenteIa): string | null {
+  const nome = a.nome.trim().length;
+  if (nome < 2 || nome > 60) return "Dê um nome ao agente.";
+  if (a.perguntas.some((p) => p.pergunta.trim().length < 3))
+    return "Escreva todas as perguntas ou tire as vazias.";
+  if (a.canais?.length === 0) return "Marque ao menos um número de WhatsApp.";
+  if (!(a.max_conversa >= 1 && a.max_conversa <= 30))
+    return "O limite por conversa vai de 1 a 30 mensagens.";
+  if (!(a.max_dia >= 1 && a.max_dia <= 5000)) return "O limite por dia vai de 1 a 5000 mensagens.";
+  if (a.ligado && a.saber.trim().length < 20)
+    return "Para ligar, escreva o que ele deve saber (ao menos uma frase).";
+  return null;
+}

@@ -1,6 +1,6 @@
 # Agente de IA no primeiro atendimento — desenho
 
-Data: 29/12/2026 · Situação: para aprovação do Neto
+Data: 29/12/2026 · Situação: aprovado pelo Neto em 29/12/2026 e construído na 0.30.0. O agente roda dentro do serviço do WhatsApp (pasta `src/integracoes/ia/`), não em um serviço separado
 
 Parte 3 do desenho [Automações e IA](2026-12-29-automacoes-e-ia-design.md). Versão 0.30.0.
 

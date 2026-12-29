@@ -246,6 +246,9 @@ function Item({
               {acima && ", acima do limite"}
             </span>
           )}
+          {c.ia === "atendendo" && (
+            <span className="block text-xs text-muted-foreground">Com a IA</span>
+          )}
         </span>
       </button>
     </li>
@@ -564,6 +567,7 @@ function Papo({
               : c.atendente
                 ? `Quem atende é ${c.atendente}.`
                 : "Ninguém atende esta conversa ainda."}
+            {c.ia === "atendendo" && " A IA está atendendo: se alguém assumir, ela para."}
             {!podeAtender && " Você só lê."}
           </span>
           {podeAtender && !c.atendente && c.situacao !== "encerrada" && (
@@ -629,6 +633,11 @@ function Balao({
       {m.tipo !== "texto" && <ArquivoDaMensagem mensagem={m} />}
       {legenda(m) && <p className="break-words whitespace-pre-wrap">{legenda(m)}</p>}
       <p className="flex items-center justify-end gap-1 text-[0.6875rem] text-(--conversa-hora) tabular-nums">
+        {m.ia && (
+          <span className="rounded border px-1 font-medium" title="Escrita pelo agente de IA">
+            IA
+          </span>
+        )}
         {fmtHora(new Date(m.criado_em))}
         {saida && <Recibo situacao={m.situacao} />}
       </p>
