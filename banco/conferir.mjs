@@ -655,7 +655,7 @@ ok(
   "registros: direção e implantador leem; erro guardado sem e-mail, telefone, CPF nem valor digitado",
 );
 
-// Cota de consumo, descadastro e origem (54). Sai como entrou: a cota e o descadastro de prova são tirados no fim.
+// Cota de consumo, descadastro e origem (56). Sai como entrou: a cota e o descadastro de prova são tirados no fim.
 const lista54 = ["cotas", "consumos"];
 await cada([fora, p.gestor_crm, p.admin], async (c) => {
   for (const t of lista54) await recusa(c.from(t).select("*"), "permission denied");

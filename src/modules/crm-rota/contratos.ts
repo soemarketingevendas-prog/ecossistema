@@ -9,13 +9,13 @@ export type Message = Tables<"mensagens">;
 export type ChannelConnection = Tables<"canais">;
 
 export type Recurso = "mensagens" | "disparos" | "tokens_ia";
-/** Uma linha de public.cotas_da(), do banco/54. Limite vazio é sem limite. */
+/** Uma linha de public.cotas_da(), do banco/56. Limite vazio é sem limite. */
 export interface QuotaUsage {
   recurso: Recurso;
   limite: number | null;
   usado: number;
 }
-/** Uma linha de public.negocio_origens, do banco/54. */
+/** Uma linha de public.negocio_origens, do banco/56. */
 export interface DealOrigin {
   negocio_id: string;
   empresa_id: string;
@@ -32,7 +32,7 @@ export interface DealOrigin {
   ultima_campanha: string | null;
   ultimo_envio_em: string | null;
 }
-/** Uma linha de public.descadastros, do banco/54. */
+/** Uma linha de public.descadastros, do banco/56. */
 export interface OptOut {
   id: string;
   empresa_id: string;
