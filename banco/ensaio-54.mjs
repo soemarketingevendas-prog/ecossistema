@@ -1,5 +1,5 @@
-// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 51. Não usa rede nem o Supabase.
-// Uso: numa pasta fora do projeto, `npm i @electric-sql/pglite`; depois, na raiz, `node banco/ensaio-51.mjs <pasta>/node_modules/@electric-sql/pglite/dist`
+// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 54. Não usa rede nem o Supabase.
+// Uso: numa pasta fora do projeto, `npm i @electric-sql/pglite`; depois, na raiz, `node banco/ensaio-54.mjs <pasta>/node_modules/@electric-sql/pglite/dist`
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -33,7 +33,7 @@ await db.exec(`
   create publication supabase_realtime;`);
 
 const arquivos = readdirSync("banco")
-  .filter((f) => /^\d\d-.*\.sql$/.test(f) && !f.startsWith("49-")) // o 49 só roda no Supabase
+  .filter((f) => /^\d\d-.*\.sql$/.test(f) && !/^(49|52)-/.test(f)) // os agendadores só rodam no Supabase
   .sort();
 const foto = `select 'f '||p.oid::regprocedure||md5(p.prosrc)||coalesce(p.proacl::text,'') x from pg_proc p where p.pronamespace='public'::regnamespace
   union all select 'p '||tablename||policyname||cmd||coalesce(qual,'')||coalesce(with_check,'') from pg_policies where schemaname='public'
@@ -42,7 +42,7 @@ const foto = `select 'f '||p.oid::regprocedure||md5(p.prosrc)||coalesce(p.proacl
 const tirar = async () => (await db.query(foto)).rows.map((r) => r.x);
 let antes = [];
 for (const f of arquivos) {
-  if (f.startsWith("51-")) antes = await tirar();
+  if (f.startsWith("54-")) antes = await tirar();
   try {
     await db.exec(readFileSync(`banco/${f}`, "utf8").replaceAll("\r\n", "\n"));
   } catch (e) {
@@ -53,10 +53,10 @@ const depois = new Set(await tirar());
 assert.deepEqual(
   antes.filter((x) => !depois.has(x)),
   [],
-  "o 51 mudou algo que já existia",
+  "o 54 mudou algo que já existia",
 );
 console.log(
-  `ok  ${arquivos.length} arquivos; o 51 não mudou nem tirou nada (${antes.length} itens conferidos)`,
+  `ok  ${arquivos.length} arquivos; o 54 não mudou nem tirou nada (${antes.length} itens conferidos)`,
 );
 
 const linhas = async (q, v) => (await db.query(q, v)).rows;

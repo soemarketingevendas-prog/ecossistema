@@ -655,6 +655,68 @@ ok(
   "registros: direção e implantador leem; erro guardado sem e-mail, telefone, CPF nem valor digitado",
 );
 
+// Cota de consumo, descadastro e origem (54). Sai como entrou: a cota e o descadastro de prova são tirados no fim.
+const lista54 = ["cotas", "consumos"];
+await cada([fora, p.gestor_crm, p.admin], async (c) => {
+  for (const t of lista54) await recusa(c.from(t).select("*"), "permission denied");
+  await recusa(
+    c.rpc("consumir_cota", { p_empresa: V, p_recurso: "disparos", p_quantidade: 1 }),
+    "permission denied",
+  );
+});
+for (const t of ["descadastros", "negocio_origens"])
+  await recusa(fora.from(t).select("*"), "permission denied");
+const antes54 = (await certo(p.admin.rpc("cotas_da", { p_empresa: V })))[1].limite;
+const cota = (c, p_limite, p_empresa = V) =>
+  c.rpc("salvar_cota", { p_empresa, p_recurso: "disparos", p_limite });
+const doVizinho = (
+  await certo(p.comercial.from("contatos").select("id").eq("empresa_id", "soe-sales").limit(1))
+)[0].id;
+const daCasa = (
+  await certo(
+    p.comercial
+      .from("contatos")
+      .select("id")
+      .eq("empresa_id", V)
+      .not("telefone", "is", null)
+      .limit(1),
+  )
+)[0].id;
+const sair = (c, p_contato) =>
+  c.rpc("descadastrar", { p_contato, p_canal: "sms", p_motivo: "Prova do conferir" });
+const pedidos54 = (c) =>
+  certo(c.from("descadastros").select("id").eq("contato_id", daCasa).eq("canal", "sms"));
+try {
+  await certo(cota(p.gestor_crm, 7));
+  assert.equal((await certo(p.admin.rpc("cotas_da", { p_empresa: V })))[1].limite, 7);
+  for (const c of ["admin", "gestor_comercial", "comercial"])
+    await recusa(cota(p[c], 9), "Sem permissão");
+  await recusa(p.admin.rpc("cotas_da", { p_empresa: "soe-sales" }), "Sem permissão");
+  await recusa(p.comercial.rpc("cotas_da", { p_empresa: V }), "Sem permissão");
+  await recusa(sair(p.gestor_comercial, doVizinho), "Sem permissão");
+  await certo(sair(p.gestor_comercial, daCasa));
+  const [{ id }] = await pedidos54(p.gestor_comercial);
+  assert.equal((await pedidos54(p.aluno)).length, 0);
+  await recusa(p.gestor_comercial.from("descadastros").delete().eq("id", id), "permission denied");
+  await recusa(p.comercial.rpc("desfazer_descadastro", { p_id: id }), "Sem permissão");
+} finally {
+  await certo(cota(p.gestor_crm, antes54));
+  for (const { id } of await pedidos54(p.gestor_comercial))
+    await certo(p.gestor_comercial.rpc("desfazer_descadastro", { p_id: id }));
+}
+assert.equal((await pedidos54(p.gestor_comercial)).length, 0);
+// A origem mostra exatamente as oportunidades que a pessoa já vê no funil.
+const ids = async (c, t, campo) =>
+  (await certo(c.from(t).select(campo))).map((x) => x[campo]).sort();
+for (const c of ["admin", "comercial", "gestor_comercial", "gestor_crm", "aluno"])
+  assert.deepEqual(
+    await ids(p[c], "negocio_origens", "negocio_id"),
+    await ids(p[c], "negocios", "id"),
+    c,
+  );
+assert.ok((await conta(p.admin, "negocio_origens")) > 0);
+ok("cota, descadastro e origem: só quem pode muda, e uma empresa não vê a outra");
+
 console.log(
   temAulas && perto
     ? "Tudo certo."

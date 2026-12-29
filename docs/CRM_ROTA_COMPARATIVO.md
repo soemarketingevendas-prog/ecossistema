@@ -11,7 +11,7 @@ PDFs não foram relidos: valem as decisões já registradas nos documentos do pr
 
 - A ROTA já tem a maior parte da base pedida: hierarquia, isolamento por empresa, funil, conversas, captação com UTM, planos e licenças.
 - Dos três itens de banco pedidos, **origem com UTM já existia** e **limite de usuários e canais também**. Faltavam cota de consumo
-  mensal e descadastro. O `banco/51` traz os dois e uma consulta que mostra a origem por oportunidade.
+  mensal e descadastro. O `banco/54` traz os dois e uma consulta que mostra a origem por oportunidade.
 - O VB Solution serve de referência de função. Ele não encaixa direto: usa outro servidor, outro login e outra forma de separar empresas.
 - A cópia nova é o mesmo sistema já guardado no ramo `base-crm`: 2.430 arquivos em comum, com 190 diferentes, 227 só na nova e 215 só na antiga.
 
@@ -59,9 +59,9 @@ Caminhos dentro da cópia. Ela tem 110 modelos, 442 arquivos de mudança de banc
 
 | Lacuna                                   | Situação depois desta entrega                                                                        |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Cota mensal de mensagens, disparos e IA  | Banco pronto no `51`. Falta quem consome: disparo e IA ainda não existem                             |
-| Descadastro (opt-out)                    | Banco pronto no `51`: responder "SAIR" registra e barra as mensagens automáticas. Falta a tela       |
-| Origem por oportunidade                  | Consulta pronta no `51`. O VB não tem UTM em nenhum arquivo do servidor, só um campo livre de origem |
+| Cota mensal de mensagens, disparos e IA  | Banco pronto no `54`. Falta quem consome: disparo e IA ainda não existem                             |
+| Descadastro (opt-out)                    | Banco pronto no `54`: responder "SAIR" registra e barra as mensagens automáticas. Falta a tela       |
+| Origem por oportunidade                  | Consulta pronta no `54`. O VB não tem UTM em nenhum arquivo do servidor, só um campo livre de origem |
 | Envio de conversões à Meta (CAPI)        | Nenhum dos dois tem. Depende do aplicativo do grupo na Meta                                          |
 | Cobrança automática e divisão de valores | Depende da conta do Asaas                                                                            |
 | Domínio próprio por cliente              | Falta na ROTA                                                                                        |
@@ -104,25 +104,26 @@ Avisos de Google, Meta, site e WhatsApp já têm adaptador em `src/integracoes/`
 
 ## Plano do banco
 
-`banco/51-cotas-origem-e-descadastro.sql` **não foi rodado em nenhum banco do Supabase**. O número 51 pode mudar se outra entrega usar antes.
+`banco/54-cotas-origem-e-descadastro.sql` rodou no banco de **teste** em 29/12/2026, com o sim do Neto. **Não rodou em produção.**
 
-1. Conferir se o banco de teste já tem o `48`.
-2. Com o sim do Neto, rodar o `51` no banco de teste.
+1. Feito: o banco de teste tinha o `48`.
+2. Feito: `54` rodado e conferido no banco de teste.
 3. Gerar de novo `src/integrations/supabase/types.ts` e fazer as telas de cota e descadastro.
 4. Produção só depois, com outro sim. Ela está no `19`: precisa receber antes os não fictícios do `20` ao `48`.
 
-Para desfazer, basta apagar o que o `51` criou; nada antigo depende dele.
+Para desfazer, basta apagar o que o `54` criou; nada antigo depende dele.
 
 ## Checklist antes de subir
 
-Marcado = provado no ensaio local (`banco/ensaio-51.mjs`), num banco descartável com todos os arquivos menos o `49`, que só roda no Supabase.
+Marcado = provado no ensaio local (`banco/ensaio-54.mjs`), num banco descartável com todos os arquivos menos o `49`, que só roda no Supabase.
 
 **Isolamento**
 
 - [x] A direção da empresa B não lê contatos, oportunidades, conversas, mensagens, canais, tarefas, envios, funis, automações, descadastros nem origens da A.
 - [x] B não vê a cota da A, não registra nem desfaz descadastro da A.
 - [x] Sem login, ninguém lê cota nem origem.
-- [ ] Repetir com logins reais no banco de teste (`banco/conferir.mjs`).
+- [x] Cota, descadastro e origem com cinco logins do banco de teste.
+- [ ] O `banco/conferir.mjs` inteiro: falta a senha do login `super` neste computador.
 - [ ] Arquivos das conversas: B não abre arquivo da A.
 
 **Avisos repetidos**
