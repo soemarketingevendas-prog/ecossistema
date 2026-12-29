@@ -40,8 +40,8 @@ Só o endereço diz de que empresa é a tela (`empresaDoCaminho`, em `src/modulo
 - Menu do grupo: Início, Acessos e cargos, Registros.
 - Dentro da empresa: Acessos e Registros em `/marca/<empresa>/acessos` e `/registros`, só com os dados dela.
   A tela de Acessos da empresa só libera para ela e não oferece cargos de grupo; cargos são criados só no grupo.
-- O seletor lista as empresas do grupo. Clientes só aparecem dentro da empresa dona (mesma marca).
-  A volta ao grupo é o link "← ROTA".
+- O seletor fica na barra superior e lista as empresas do grupo. Clientes só aparecem dentro da empresa dona (mesma marca).
+  A volta ao grupo é o link "← ROTA" ou a opção "ROTA (todas as empresas)", só para quem enxerga a ROTA.
 - Quem pode ver Indicadores (antes Relatórios) cai neles ao entrar na empresa.
 
 ## Funil do CRM (0.12.0)
@@ -232,7 +232,7 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
-## 0.32.0 (29/12/2026)
+## 0.33.0 (29/12/2026)
 
 - **Implantação do CRM em 16 etapas.** Cada cliente da SOE Sales tem uma ficha com as 16 etapas, em quatro grupos:
   Cadastro Base, Operação, Atendimento e Integrações e Personalização. A ficha nasce junto com o CRM do cliente.
@@ -251,6 +251,13 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 - **Para o cliente.** A direção da empresa cliente vê "Sua implantação": o que já foi feito e o que falta, sem
   observações internas nem nomes da equipe.
 - **Página inicial.** "As 16 etapas", "Clientes em entrada" e "Treinamentos em andamento" passaram a mostrar número.
+
+## 0.32.0 (29/12/2026)
+
+- **Barra superior em todas as telas:** a caixa Empresa saiu do menu lateral e fica no canto direito. Só aparece para
+  quem trabalha em mais de uma empresa; quem enxerga a ROTA também volta para ela por ali.
+- **Ver como (só no site de teste):** fica ao lado da caixa Empresa, no lugar da faixa no meio da página.
+- Quem salta para onde sai de "Acessos e cargos": liberar a pessoa em mais uma empresa já põe a empresa na caixa dela.
 
 ## 0.31.0 (29/12/2026)
 
@@ -467,7 +474,7 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 ## Site de teste: "Ver como"
 
-O login do Diretor do grupo tem uma faixa no topo com todos os níveis. Ao trocar, o **banco** passa a responder
+O login do Diretor do grupo tem uma caixa no canto superior direito com todas as pessoas. Ao trocar, o **banco** passa a responder
 como a pessoa inventada daquele nível: o que se vê e o que se consegue gravar é o real, não uma imitação da tela.
 
 - Os nomes da equipe e os dois clientes de exemplo vêm do `banco/27`.

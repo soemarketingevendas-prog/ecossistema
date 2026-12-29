@@ -8,14 +8,14 @@ const opcao = (n: Nivel, grupo: string) => {
   return { v: n.email, l: n.nome ? `${n.nome}: ${cargo}` : cargo, grupo };
 };
 
-/** Faixa do site de teste para navegar pela hierarquia. Não aparece para os outros logins. */
+/** Caixa do site de teste para navegar pela hierarquia. Não aparece para os outros logins. */
 export function VerComo() {
   const niveis = useVerComo().data;
   if (!niveis?.length) return null;
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-accent px-4 py-2 text-sm text-accent-foreground">
-      <span>Ambiente de teste. Ver como:</span>
-      <div className="w-full max-w-md text-foreground">
+    <div className="flex w-72 max-w-full min-w-0 flex-col gap-1 rounded-md bg-accent px-2.5 py-1.5 text-accent-foreground">
+      <span className="text-xs leading-none font-medium">Ver como (só no teste)</span>
+      <div className="text-foreground">
         <Escolha
           rotulo="Ver como"
           value={niveis.find((n) => n.atual)?.email ?? ""}
@@ -28,6 +28,7 @@ export function VerComo() {
             ),
             ...niveis.filter((n) => n.cliente).map((n) => opcao(n, "Cliente que comprou o CRM")),
           ]}
+          className="h-8"
         />
       </div>
     </div>
