@@ -145,6 +145,23 @@ const pacote = (id: string, extra: Linha = {}): Linha => ({
 });
 const ler = (depto: Depto, a: ReturnType<typeof acesso>, escolhida: string | null = null) =>
   lerQuadro(depto, a, escolhida, 30, AGORA);
+/** Uma ficha de implantação com as primeiras etapas feitas, como implantacoes_painel() devolve. */
+const ficha = (nome: string, feitas: number, mais: Linha = {}) => ({
+  empresa: nome,
+  nome,
+  iniciada_em: dias(5),
+  concluida_em: null,
+  parada_motivo: null,
+  liberado_ate: 1,
+  etapas: Array.from({ length: 16 }, (_, k) => ({
+    n: k + 1,
+    sozinha: false,
+    situacao: k < feitas ? "feita" : "pendente",
+  })),
+  ...mais,
+});
+const fichas = (...implantacoes: Linha[]) =>
+  ({ implantacoes, pessoas: [], libera: false }) as unknown as unknown[];
 const numero = (q: Awaited<ReturnType<typeof ler>>, id: string) =>
   q.numeros.find((n) => n.id === id)!;
 
@@ -374,10 +391,23 @@ describe("leitura dos números", () => {
         { id: "soe", nome: "SOE", tipo: "propria", ativa: true },
       ],
     };
+    banco.funcoes = {
+      implantacoes_painel: fichas(
+        ficha("Falta", 3),
+        ficha("Parada", 5, { parada_motivo: "Cliente sumiu" }),
+        ficha("Pronta", 16, { concluida_em: dias(1) }),
+      ),
+    };
     const q = await ler("implantacao", acesso("gestor_crm", "soe-sales"));
     for (const id of ["implantando", "prontos", "sem_whatsapp", "liberacao"])
       expect(numero(q, id).valor, id).toBe("1");
-    expect(numero(q, "etapas").valor).toBeNull();
+    // A concluída sai da conta; a parada continua, com o motivo.
+    expect(numero(q, "etapas").valor).toBe("2");
+    expect(numero(q, "etapas").nota).toContain("8 de 32 etapas resolvidas");
+    expect(numero(q, "etapas").itens?.map((i) => i.detalhe)).toEqual([
+      "4. Equipe do cliente cadastrada",
+      "Parada: Cliente sumiu",
+    ]);
     // O banco só mostra ao implantador os pedidos que ele fez.
     expect(numero(q, "liberacao").nota).toBe("seus pedidos de acesso ao cliente");
     expect(q.clientes?.map((c) => c.nome)).toEqual(["Falta", "Pronta"]);
@@ -386,6 +416,10 @@ describe("leitura dos números", () => {
   it("cs vê clientes novos, sem contato, reuniões e tarefas", async () => {
     banco.funcoes = {
       clientes_da_empresa: [cliente("a", 5), cliente("b", 90, 40), cliente("c", 90, 3)],
+      implantacoes_painel: fichas(
+        ficha("Entrando", 2),
+        ficha("Entregue", 16, { concluida_em: dias(2) }),
+      ),
     };
     banco.tabelas = {
       tarefas: [tarefa(EU), tarefa(EU, { feita_em: dias(1) })],
@@ -397,7 +431,7 @@ describe("leitura dos números", () => {
       ["sem_contato", "1"],
       ["reunioes", "1"],
       ["tarefas", "1"],
-      ["entrada", null],
+      ["entrada", "1"],
     ]);
     expect(numero(q, "sem_contato").itens?.map((i) => i.titulo)).toEqual(["Cliente b"]);
     expect(JSON.stringify(q)).not.toContain("R$");
@@ -419,10 +453,17 @@ describe("leitura dos números", () => {
         { email: "t2@x", setor: "treinamento" },
         { email: "cs@x", setor: "sucesso" },
       ],
+      // Só conta quem já chegou ao grupo do treinamento e ainda não treinou.
+      implantacoes_painel: fichas(
+        ficha("No começo", 2),
+        ficha("Treinando", 12),
+        ficha("Treinado", 15),
+      ),
     };
     const q = await ler("treinamento", doSetor("treinador"));
     expect(numero(q, "tarefas").valor).toBe("2");
-    expect(numero(q, "treinos").valor).toBeNull();
+    expect(numero(q, "treinos").valor).toBe("1");
+    expect(numero(q, "treinos").itens?.map((i) => i.titulo)).toEqual(["Treinando"]);
     for (const a of [doSetor("supervisor", "treinamento"), doSetor("admin"), doSetor("socio")])
       expect(numero(await ler("treinamento", a), "tarefas").valor).toBe("2");
     expect(numero(await ler("sucesso", doSetor("admin")), "tarefas").valor).toBe("1");

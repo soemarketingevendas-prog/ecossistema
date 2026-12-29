@@ -232,6 +232,26 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.32.0 (29/12/2026)
+
+- **Implantação do CRM em 16 etapas.** Cada cliente da SOE Sales tem uma ficha com as 16 etapas, em quatro grupos:
+  Cadastro Base, Operação, Atendimento e Integrações e Personalização. A ficha nasce junto com o CRM do cliente.
+- **Onde fica.** Na SOE Sales, no menu "Implantação" e em "Clientes e CRMs" (aba "Implantação" e dentro da ficha
+  de cada cliente). Quem administra os CRMs vê todas; os responsáveis veem só as que cuidam.
+- **Etapas que o sistema confere sozinho.** Plano e módulos, direção do cliente com acesso, funil, WhatsApp
+  conectado, boas-vindas automática, agente de IA e formulário de captação. Ninguém marca à mão: se o WhatsApp
+  cair, a etapa volta a pendente.
+- **Etapas marcadas por pessoa.** "Marcar feita" ou "Não se aplica", com observação. Dá para desfazer.
+- **Travas.** Um grupo só abre quando o anterior terminou. A entrega (etapa 16) só abre com todas as outras
+  resolvidas. O Diretor do grupo e o Implantador podem liberar um grupo antes, com motivo escrito.
+- **Responsáveis e parada.** Dois responsáveis por ficha: implantação e acompanhamento (CS), escolhidos por quem
+  administra os CRMs. Quem cuida pode marcar a implantação como parada, com o motivo, e retomar depois.
+- **Entrega.** Ao marcar a etapa 16, a implantação fica concluída e o responsável de CS recebe a tarefa
+  "Acompanhar o cliente".
+- **Para o cliente.** A direção da empresa cliente vê "Sua implantação": o que já foi feito e o que falta, sem
+  observações internas nem nomes da equipe.
+- **Página inicial.** "As 16 etapas", "Clientes em entrada" e "Treinamentos em andamento" passaram a mostrar número.
+
 ## 0.31.0 (29/12/2026)
 
 - **Limites de consumo do plano.** Cada plano ganhou dois limites por mês: mensagens e uso de IA. Vazio é sem

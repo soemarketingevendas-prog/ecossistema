@@ -2,6 +2,7 @@ import { Navigate, createFileRoute } from "@tanstack/react-router";
 
 import { Cabecalho, Vazio } from "@/components/base";
 import { useAcesso } from "@/lib/acesso";
+import { telaDeImplantacao } from "@/modulos/base/regras/implantacao";
 import { telasDa } from "@/modulos/crm/regras/menu";
 
 export const Route = createFileRoute("/_authenticated/marca/$marcaId/")({
@@ -15,6 +16,10 @@ function Inicio() {
   if (primeira)
     return (
       <Navigate to="/marca/$marcaId/$tela" params={{ marcaId, tela: primeira.tela }} replace />
+    );
+  if (telaDeImplantacao(marcaId, acesso) === "cliente")
+    return (
+      <Navigate to="/marca/$marcaId/$tela" params={{ marcaId, tela: "implantacao" }} replace />
     );
   return (
     <div>

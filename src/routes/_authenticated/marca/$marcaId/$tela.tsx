@@ -4,10 +4,12 @@ import { SemPermissao } from "@/components/base";
 import { useAcesso } from "@/lib/acesso";
 import { nomeDaMarca } from "@/marcas";
 import { veCrms } from "@/modulos/base/regras/crms";
+import { veImplantacaoDa } from "@/modulos/base/regras/implantacao";
 import { veAcessosDa, veRegistrosDa } from "@/modulos/base/regras/navegacao";
 import { Acessos } from "@/modulos/base/telas/acessos";
 import { Crms } from "@/modulos/base/telas/crms";
 import { BotaoEditarEmpresa } from "@/modulos/base/telas/editar-empresa";
+import { TelaDeImplantacao } from "@/modulos/base/telas/implantacao";
 import { Registros } from "@/modulos/base/telas/registros";
 import { telasDa } from "@/modulos/crm/regras/menu";
 import { Agenda } from "@/modulos/crm/telas/empresa/agenda";
@@ -47,11 +49,12 @@ const TELAS: Record<string, (p: { empresa: string }) => React.ReactNode> = {
   inbox: InboxNaRota,
 };
 
-/** Acessos, Registros e o painel de CRMs não dependem do módulo de CRM: cada um tem a própria regra. */
+/** Acessos, Registros, a implantação e o painel de CRMs não dependem do módulo de CRM: cada um tem a própria regra. */
 const DA_EMPRESA: Record<string, typeof veAcessosDa> = {
   acessos: veAcessosDa,
   registros: veRegistrosDa,
   crms: veCrms,
+  implantacao: veImplantacaoDa,
 };
 
 function Tela() {
@@ -62,6 +65,7 @@ function Tela() {
   if (daEmpresa) {
     if (!daEmpresa(marcaId, acesso)) return <SemPermissao />;
     if (tela === "crms") return <Crms />;
+    if (tela === "implantacao") return <TelaDeImplantacao key={marcaId} empresa={marcaId} />;
     return tela === "acessos" ? (
       <Acessos key={marcaId} empresa={marcaId} acao={<BotaoEditarEmpresa id={marcaId} />} />
     ) : (

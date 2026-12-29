@@ -177,7 +177,8 @@ describe("Clientes e CRMs", () => {
         p: { antes: object };
       }[];
     expect(salvar()[0]!.p.antes).toEqual({ nome: "CFC Modelo" });
-    expect(await screen.findByText("Implantação")).toBeTruthy();
+    // A cobrança da implantação (setup). "Implantação" sozinho também é a aba e a seção das 16 etapas.
+    expect(await screen.findByText(/vence em 10\/01\/2027/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Salvar contrato" }));
     await waitFor(() => expect(salvar()).toHaveLength(2));
     expect(salvar()[1]!.p.antes).toMatchObject({ plano_id: "pl0", mensalidade: 397 });

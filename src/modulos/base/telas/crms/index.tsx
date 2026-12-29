@@ -22,6 +22,8 @@ import {
   type Situacao,
 } from "@/modulos/base/regras/crms";
 
+import { Implantacoes } from "@/modulos/base/telas/implantacao";
+
 import { Cobrancas } from "./cobrancas";
 import { Ficha } from "./ficha";
 import { NovoCrm } from "./novo";
@@ -62,12 +64,16 @@ export function Crms() {
           <Tabs defaultValue="crms">
             <TabsList className="h-auto flex-wrap justify-start">
               <TabsTrigger value="crms">CRMs</TabsTrigger>
+              <TabsTrigger value="implantacao">Implantação</TabsTrigger>
               {veValores(acesso) && <TabsTrigger value="cobrancas">Cobranças</TabsTrigger>}
               <TabsTrigger value="planos">Planos</TabsTrigger>
               {gere && <TabsTrigger value="padroes">Padrão por empresa</TabsTrigger>}
             </TabsList>
             <TabsContent value="crms" className="mt-4">
               <Lista painel={q.data} abrir={setAberto} />
+            </TabsContent>
+            <TabsContent value="implantacao" className="mt-4">
+              <Implantacoes />
             </TabsContent>
             <TabsContent value="cobrancas" className="mt-4">
               <Cobrancas crms={q.data.crms} />

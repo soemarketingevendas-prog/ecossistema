@@ -31,7 +31,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Registros: atividades e erros | Parcial | Provado no banco de teste (`banco/19`) e levado à produção, junto com a linha de cima |
 | Grupo e empresa separados no menu (0.11.0) | Parcial | Feito no ramo `grupo-e-empresa`, conferido na demonstração. Falta o sim do Neto para ir ao site de teste. É a primeira de cinco entregas do CRM próprio: depois vêm indicadores, CRM na SOE Sales, clientes e licenças, agenda com Meet |
 | Operação e Atendimento separados | Falta | Hoje os dois departamentos abrem as mesmas telas |
-| Entrada do cliente (onboarding) | Falta | É o próximo desenho. Dele dependem "Clientes em entrada" e "Treinamentos em andamento" na página inicial |
+| Implantação do CRM em 16 etapas (0.32.0) | Parcial | No site de teste, com o `61`. A lista das 16 etapas é proposta e o Neto ainda precisa conferir com o padrão da SOE Sales. Os responsáveis são escolhidos na ficha: ainda não vêm sozinhos da venda, porque a venda não está ligada à empresa do cliente. Faltam o formulário que o cliente preenche por link (parte 2), os avisos por papel e o Google Agenda (parte 3) e os fluxos de entrada das outras empresas |
 | Pipeline com motivo de perda | Pronto | |
 | Funil completo em cada empresa (0.12.0) | Parcial | No site de teste desde 27/12/2026. Falta o Neto validar, comparar o visual com a SOE Sales e dar o sim para a produção |
 | Clientes e CRMs na SOE Sales (0.13.0) | Parcial | No site de teste desde 27/12/2026, com o `20` e o `21` no banco de teste. Falta o Neto validar, informar os limites de cada plano, dar o sim para a produção, e a conta no Asaas para cobrar sozinho |
@@ -57,7 +57,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Equipe com nome e hierarquia no teste | Parcial | `58` rodado e conferido no banco de teste. Falta: login de cliente para testar o CRM do cliente, prova dos cargos sem ninguém (sócio, treinador, coordenador e outros) e trocar os botões de entrada rápida do computador (`src/routes/auth.tsx`), que ainda usam os logins antigos |
 | Gestor de tráfego: clientes ativos e botão para a BM | Falta | Desenho aprovado em 27/12/2026: terceira entrega |
 | Entrada por empresa (0.14.0) | Parcial | No site de teste desde 27/12/2026, com o `22` no banco de teste e a chave ligada só lá. Falta o Neto validar e dar o sim para a produção |
-| Página inicial com números por cargo | Parcial | No banco de teste desde 25/12/2026 (`banco/10` e `11`), com a conferência passando. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas; as 16 etapas, da ficha de implantação |
+| Página inicial com números por cargo | Parcial | No banco de teste desde 25/12/2026 (`banco/10` e `11`), com a conferência passando. Gasto em anúncios depende de Meta e Google; cobranças em atraso, do Asaas |
 | Alerta de lead parado | Parcial | O número está na página inicial (5 dias); o cartão do pipeline mostra o tempo na etapa; falta o destaque de parado |
 | Contatos, etiquetas, tarefas e relatórios | Pronto | Só a SOE Sales está ligada |
 | Inbox no estilo do WhatsApp Web | Parcial | Testar com número real; reagir, editar e apagar; transferência |

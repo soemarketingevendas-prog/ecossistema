@@ -1,6 +1,6 @@
 # Implantação do CRM em 16 etapas
 
-**Situação:** desenho para aprovação do Neto (29/12/2026). Nada construído.
+**Situação:** aprovado pelo Neto em 29/12/2026 e construído na versão 0.32.0 (`banco/61`). Diferença do desenho: os responsáveis são escolhidos na ficha e ainda não vêm sozinhos da venda, porque a venda não está ligada à empresa do cliente.
 
 ## Para que serve
 

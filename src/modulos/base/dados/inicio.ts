@@ -32,6 +32,14 @@ import {
   type Totais,
   type Venda,
 } from "@/modulos/base/regras/inicio";
+import { lerImplantacoes } from "@/modulos/base/dados/implantacao";
+import {
+  emTreinamento,
+  etapaAtual,
+  nomeDaEtapa,
+  resolvidas,
+  type Implantacao,
+} from "@/modulos/base/regras/implantacao";
 import { banco, lerClientes } from "@/modulos/crm/dados/empresa";
 
 export interface Quadro {
@@ -422,10 +430,26 @@ async function doSetor(setor: Setor, empresas: Empresa[], a: Acesso, p: Periodo)
   };
 }
 
-const DA_ENTRADA = "depende da entrada do cliente";
+/** Um cliente em implantação, como item de lista: a etapa em que está e desde quando. */
+const itemDaImplantacao = (i: Implantacao): Item => {
+  const atual = etapaAtual(i.etapas);
+  return {
+    titulo: i.nome,
+    detalhe: i.parada_motivo
+      ? `Parada: ${i.parada_motivo}`
+      : atual
+        ? nomeDaEtapa(atual.n)
+        : "Falta só concluir",
+    quando: fmtData(i.iniciada_em),
+  };
+};
+/** As implantações por concluir que a pessoa administra ou de que cuida (banco/61). */
+const emImplantacao = async () =>
+  (await lerImplantacoes()).implantacoes.filter((i) => !i.concluida_em);
 
 async function sucesso(empresas: Empresa[], a: Acesso, p: Periodo): Promise<Conteudo> {
-  const [clientes, setor] = await Promise.all([
+  const [entrando, clientes, setor] = await Promise.all([
+    emImplantacao(),
     Promise.all(
       empresas.map(async (e) =>
         (await lerClientes(e.id)).map((c): ClienteDoCs => ({ ...c, empresa: e.nome })),
@@ -463,16 +487,36 @@ async function sucesso(empresas: Empresa[], a: Acesso, p: Periodo): Promise<Cont
       ),
       setor.reunioes,
       setor.tarefas,
-      desligado("entrada", "Clientes em entrada", DA_ENTRADA),
+      numero(
+        "entrada",
+        "Clientes em entrada",
+        entrando.length,
+        "implantação do CRM por concluir",
+        entrando.map(itemDaImplantacao),
+      ),
     ],
     barras: [],
   };
 }
 
 async function treinamento(empresas: Empresa[], a: Acesso, p: Periodo): Promise<Conteudo> {
-  const { reunioes, tarefas } = await doSetor("treinamento", empresas, a, p);
+  const [{ reunioes, tarefas }, entrando] = await Promise.all([
+    doSetor("treinamento", empresas, a, p),
+    emImplantacao(),
+  ]);
+  const treinos = entrando.filter(emTreinamento);
   return {
-    numeros: [reunioes, tarefas, desligado("treinos", "Treinamentos em andamento", DA_ENTRADA)],
+    numeros: [
+      reunioes,
+      tarefas,
+      numero(
+        "treinos",
+        "Treinamentos em andamento",
+        treinos.length,
+        "clientes na etapa de treinamento da implantação",
+        treinos.map(itemDaImplantacao),
+      ),
+    ],
     barras: [],
   };
 }
@@ -708,6 +752,7 @@ interface Cliente {
 }
 
 async function implantacao(a: Acesso): Promise<Conteudo> {
+  const entrando = await emImplantacao();
   const linhas = await lerTudo<Cliente>(
     (de, ate) =>
       banco
@@ -770,7 +815,13 @@ async function implantacao(a: Acesso): Promise<Conteudo> {
         a.souSuper ? "pedidos de acesso ao cliente" : "seus pedidos de acesso ao cliente",
         pedidos,
       ),
-      desligado("etapas", "As 16 etapas", "falta a ficha de implantação"),
+      numero(
+        "etapas",
+        "As 16 etapas",
+        entrando.length,
+        `clientes em implantação, com ${entrando.reduce((t, i) => t + resolvidas(i.etapas), 0)} de ${entrando.length * 16} etapas resolvidas`,
+        entrando.map(itemDaImplantacao),
+      ),
     ],
     barras: [],
     clientes,

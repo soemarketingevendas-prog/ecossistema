@@ -30,6 +30,7 @@ import {
   veRegistrosDoGrupo,
 } from "@/modulos/base/regras/navegacao";
 import { veCrms } from "@/modulos/base/regras/crms";
+import { telaDeImplantacao } from "@/modulos/base/regras/implantacao";
 import { telasDa, telasDaVia } from "@/modulos/crm/regras/menu";
 
 export { GRUPO, empresaDoCaminho };
@@ -248,6 +249,25 @@ export function AppSidebar() {
                         onClick={() => setOpenMobile(false)}
                       >
                         Clientes e CRMs
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
+                {telaDeImplantacao(atual, acesso) && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={path === `/marca/${atual}/implantacao`}
+                      className={ITEM}
+                    >
+                      <Link
+                        to="/marca/$marcaId/$tela"
+                        params={{ marcaId: atual, tela: "implantacao" }}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        {telaDeImplantacao(atual, acesso) === "cliente"
+                          ? "Sua implantação"
+                          : "Implantação"}
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

@@ -30,6 +30,7 @@ import {
   type Crm,
   type PainelCrms,
 } from "@/modulos/base/regras/crms";
+import { ImplantacaoDoCliente } from "@/modulos/base/telas/implantacao";
 import { lerReais } from "@/modulos/crm/regras/oportunidade";
 
 import { CamposLicenca, corpoDa, formDo, licencaPronta } from "./campos-licenca";
@@ -99,6 +100,11 @@ export function Ficha({
               </Link>
               , pela direção.
             </p>
+          </Secao>
+        )}
+        {cliente && gere && crm.ativa && (
+          <Secao titulo="Implantação">
+            <ImplantacaoDoCliente empresa={crm.id} />
           </Secao>
         )}
         {gere && <ConsumoDoMes crm={crm} />}

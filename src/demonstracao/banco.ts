@@ -4,6 +4,7 @@
 import type { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { idDe } from "@/modulos/base/regras/entrada";
+import { travaDa } from "@/modulos/base/regras/implantacao";
 import { perguntasDe } from "@/modulos/crm/regras/captacao";
 
 type Linha = Record<string, any>;
@@ -1033,6 +1034,52 @@ const consumoDemo = (empresa: string, recurso: string) => {
   const cota = cotasDemo[empresa]?.[recurso] ?? null;
   return { usado: 0, limite: cota ?? plano?.[`max_${recurso}`] ?? null, cota };
 };
+/** A ficha de implantação de cada cliente (banco/61): o que foi marcado à mão fica em "marcadas". */
+const implantacoesDemo: Record<string, Linha> = {};
+const SOZINHAS = [2, 3, 5, 9, 11, 12, 13];
+const implantacaoDemo = (c: Linha): Linha => {
+  const { marcadas, ...ficha } = (implantacoesDemo[c["id"]] ??= {
+    responsavel: null,
+    responsavel_cs: null,
+    iniciada_em: iso(-12, 9),
+    concluida_em: null,
+    parada_motivo: null,
+    liberado_ate: 1,
+    liberado_motivo: null,
+    marcadas: {},
+  });
+  // Aqui o sistema dá por feitas só as que dependem do cadastro: plano, direção com acesso e funil.
+  const feitas = [
+    c["licenca"] && c["modulos"].length ? 2 : 0,
+    c["acessos"].some((a: Linha) => a["ativo"]) ? 3 : 0,
+    5,
+  ];
+  return {
+    empresa: c["id"],
+    nome: c["nome"],
+    ...ficha,
+    etapas: Array.from({ length: 16 }, (_, k) => {
+      const n = k + 1;
+      const m = marcadas[n];
+      const sozinha = SOZINHAS.includes(n);
+      return {
+        n,
+        sozinha,
+        situacao:
+          m?.situacao === "nao_se_aplica"
+            ? "nao_se_aplica"
+            : sozinha
+              ? feitas.includes(n)
+                ? "feita"
+                : "pendente"
+              : (m?.situacao ?? "pendente"),
+        nota: m?.nota ?? null,
+        por: m?.por ?? null,
+        em: m?.em ?? null,
+      };
+    }),
+  };
+};
 const semValores = (l: Linha | null) => {
   if (!l) return null;
   const { mensalidade, adicionais, setup, ...resto } = l;
@@ -1475,6 +1522,52 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         },
       ]),
     ),
+  implantacoes_painel: () => ({
+    implantacoes: crms.filter((c) => c["tipo"] === "cliente" && c["ativa"]).map(implantacaoDemo),
+    pessoas: [PREVIA, "cs@exemplo.com", "implantador@exemplo.com"],
+    libera: true,
+  }),
+  minha_implantacao: ({ p_empresa }) => {
+    const c = crms.find((x) => x["id"] === p_empresa && x["tipo"] === "cliente");
+    if (!c) return null;
+    const i = implantacaoDemo(c);
+    return {
+      concluida_em: i["concluida_em"],
+      etapas: i["etapas"].map(({ n, sozinha, situacao }: Linha) => ({ n, sozinha, situacao })),
+    };
+  },
+  marcar_etapa: ({ p_empresa, p_numero, p_situacao, p_nota }) => {
+    const i = implantacaoDemo(crms.find((x) => x["id"] === p_empresa)!);
+    const ficha = implantacoesDemo[p_empresa]!;
+    if (p_situacao === "pendente") delete ficha["marcadas"][p_numero];
+    else {
+      if (p_situacao === "feita" && SOZINHAS.includes(p_numero))
+        throw new Error("Esta etapa o sistema confere sozinho");
+      const trava = travaDa(i as never, p_numero);
+      if (trava) throw new Error(trava);
+      ficha["marcadas"][p_numero] = {
+        situacao: p_situacao,
+        nota: p_nota,
+        por: EU,
+        em: new Date().toISOString(),
+      };
+    }
+    if (p_numero === 16) {
+      ficha["concluida_em"] = p_situacao === "feita" ? new Date().toISOString() : null;
+      if (p_situacao === "feita") ficha["parada_motivo"] = null;
+    }
+  },
+  salvar_implantacao: ({ p_empresa, p }) => {
+    implantacaoDemo(crms.find((x) => x["id"] === p_empresa)!);
+    Object.assign(implantacoesDemo[p_empresa]!, p);
+  },
+  liberar_grupo: ({ p_empresa, p_grupo, p_motivo }) => {
+    implantacaoDemo(crms.find((x) => x["id"] === p_empresa)!);
+    Object.assign(implantacoesDemo[p_empresa]!, {
+      liberado_ate: p_grupo,
+      liberado_motivo: p_grupo > 1 ? p_motivo : null,
+    });
+  },
   salvar_cota: ({ p_empresa, p_recurso, p_limite }) => {
     const da = (cotasDemo[p_empresa] ??= {});
     if (p_limite == null) delete da[p_recurso];

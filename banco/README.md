@@ -64,6 +64,7 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `58-equipe-no-teste.sql`                  | **Só no teste, nunca em banco real:** apaga os logins inventados e cria a equipe com nome e hierarquia. Rodou em 29/12/2026. Precisa do `57`. Troque `HASH_DA_SENHA` e `EMAIL_DA_ADMINISTRACAO` antes de rodar. Prova local: `banco/ensaio-56.mjs`          |
 | `59-limites-de-consumo.sql`               | Limite de mensagens e de IA no plano, contagem do consumo, avisos e parada do que é automático. Rodou só no teste, em 29/12/2026. Precisa do `57`. Vale para teste e produção. Prova local: `banco/ensaio-59.mjs`                                           |
 | `60-avisos-de-consumo.sql` | Corrige quem recebe os avisos de consumo: a direção da empresa, quem administra os CRMs (cargo geral) e, sem ninguém, a administração geral. Rodou só no teste, em 29/12/2026. Precisa do `59`. Vale para teste e produção. Prova local: `banco/ensaio-59.mjs` |
+| `61-implantacao.sql` | Implantação do CRM em 16 etapas: uma ficha por empresa cliente, com responsáveis, travas, parada e liberação. Sete etapas o sistema confere sozinho. Ensaio: `ensaio-61.mjs` | Teste e produção |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
