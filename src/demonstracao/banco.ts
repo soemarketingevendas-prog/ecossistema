@@ -3,6 +3,7 @@
 /* eslint-disable */
 import type { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { chaveTelefone } from "@/modules/crm-rota/adaptadores/planilha";
 import { idDe } from "@/modulos/base/regras/entrada";
 import { travaDa } from "@/modulos/base/regras/implantacao";
 import { perguntasDe } from "@/modulos/crm/regras/captacao";
@@ -1961,6 +1962,35 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     });
     return id;
   },
+  importar_contatos: (p) =>
+    (p["p_linhas"] as Linha[]).map((l) => {
+      const fone = chaveTelefone(l["telefone"]);
+      if (!l["nome"]) return { situacao: "erro", motivo: "Sem nome" };
+      if (!fone && !l["email"]) return { situacao: "erro", motivo: "Sem telefone e sem e-mail" };
+      const existe = contatos.some(
+        (c) =>
+          c["empresa_id"] === p["p_empresa"] &&
+          (fone ? chaveTelefone(c["telefone"]) === fone : c["email"] === l["email"]),
+      );
+      if (existe) return { situacao: "existe" };
+      if (p["p_gravar"]) {
+        const id = crypto.randomUUID();
+        contatos.push({
+          id,
+          empresa_id: p["p_empresa"],
+          nome: l["nome"],
+          telefone: l["telefone"],
+          email: l["email"],
+          cidade: l["cidade"],
+          origem: l["origem"],
+          observacao: l["observacao"],
+          responsavel: p["p_responsavel"],
+          contato_etiquetas: [],
+        });
+        if (p["p_funil"]) funcoes["abrir_negocio"]!({ p_contato: id, p_funil: p["p_funil"] });
+      }
+      return { situacao: "novo" };
+    }),
   abrir_negocio: (p) => {
     const contato = contatos.find((c) => c["id"] === p["p_contato"])!;
     const etapa = etapas.find((e) => e["funil_id"] === p["p_funil"])!;

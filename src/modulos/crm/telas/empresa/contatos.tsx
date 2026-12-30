@@ -16,6 +16,7 @@ import {
 } from "@/modulos/crm/dados/empresa";
 
 import { EditorDeEtiquetas, Foto, Selos } from "./comum";
+import { ImportarPlanilha } from "./importar";
 import { NovaOportunidade } from "./nova-oportunidade";
 import { CampoDeOrigem, DeOndeVeio, JuntarContatos } from "./origem";
 import { usePodeMudar } from "./oportunidade";
@@ -29,6 +30,7 @@ export function Contatos({ empresa }: { empresa: string }) {
   const [etiqueta, setEtiqueta] = useState("todas");
   const [aberto, setAberto] = useState<string | null>(null);
   const [novo, setNovo] = useState(false);
+  const [importando, setImportando] = useState(false);
   const lista = (q.data ?? []).filter(
     (c) =>
       combina(busca, c.nome, c.telefone, c.email, c.cidade) &&
@@ -38,6 +40,11 @@ export function Contatos({ empresa }: { empresa: string }) {
   return (
     <div>
       <Cabecalho titulo="Contatos" descricao="Todas as pessoas e empresas com quem você fala.">
+        {pode(empresa, "admin", "gestor_comercial") && (
+          <Button variant="outline" onClick={() => setImportando(true)}>
+            Importar planilha
+          </Button>
+        )}
         {pode(empresa, "admin", "comercial", "suporte") && (
           <Button onClick={() => setNovo(true)}>Novo contato</Button>
         )}
@@ -101,6 +108,7 @@ export function Contatos({ empresa }: { empresa: string }) {
           ))}
         </ul>
       )}
+      {importando && <ImportarPlanilha empresa={empresa} fechar={() => setImportando(false)} />}
       {novo && <NovaOportunidade empresa={empresa} fechar={() => setNovo(false)} />}
       {contato && (
         <FichaDoContato

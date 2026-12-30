@@ -232,6 +232,20 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.37.0 (30/12/2026)
+
+- **Importar planilha.** Em Contatos, a direção e a gestão comercial enviam um Excel (.xlsx) ou CSV, dizem o que é
+  cada coluna, conferem e só então gravam. Vale em todas as empresas com CRM, inclusive no CRM dos clientes.
+- **Sem repetir.** Quem já existe, pelo telefone ou pelo e-mail, não muda. Linhas da mesma pessoa na planilha viram
+  uma só. Importar a mesma planilha de novo não cria ninguém.
+- **Erros à vista.** Linha sem nome, sem telefone e sem e-mail, com telefone ou e-mail inválido ou com etapa que não
+  existe no funil fica de fora, com o número da linha e o motivo.
+- **Funil e responsável** são escolhidos na hora. A etapa pode vir da planilha; sem ela, vale a primeira do funil.
+  Etapas de ganho e perda não entram por aqui.
+- **Nenhuma mensagem sai** ao importar: as automações só olham formulário e conversa.
+- **Limites:** 5.000 contatos e 5 MB por arquivo, e só a primeira aba do Excel.
+- **Banco:** `banco/65-importar-contatos.sql`.
+
 ## 0.36.0 (30/12/2026)
 
 - **Avisos da implantação.** O sistema cria a tarefa para a pessoa certa, em Atividades, quando chega a vez dela:
