@@ -1,6 +1,9 @@
 # Entrada da equipe no CRM do cliente, com registro
 
-Situação: desenho, aguardando a aprovação do Neto (30/12/2026).
+Situação: aprovado pelo Neto em 30/12/2026 e construído na versão 0.38.0 (`banco/66`). Diferenças do desenho: a direção
+da SOE Sales não passa pela janela, porque ela não alcança o CRM dos clientes; os pedidos aparecem para o cliente num
+cartão no alto do CRM, só enquanto há pedido esperando, porque o CRM do cliente não tem página de Configurações; e a
+trava ficou no banco: sem entrada valendo, o banco não mostra os dados do cliente.
 
 ## Por quê
 

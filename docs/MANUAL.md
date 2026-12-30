@@ -232,6 +232,18 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.38.0 (30/12/2026)
+
+- **Entrada no CRM do cliente, com registro.** O Diretor do grupo e o Implantador, ao abrir o CRM de um cliente, dizem
+  o motivo e escolhem: **Entrar agora** (na hora) ou **Pedir autorização** (o cliente aprova). A entrada vale 24 horas
+  naquele cliente; enquanto vale, a pessoa vê e mexe como o administrador do cliente. Antes desta versão o banco não
+  mostrava a eles os dados do cliente (contatos, negócios, conversas): agora mostra, só com a entrada valendo.
+- **O cliente** (Administrador ou Gestor comercial) vê o cartão "Pedidos de acesso do suporte" no alto do CRM enquanto
+  há pedido esperando, com Aprovar e Negar. Ele vê só os pedidos, não as entradas livres.
+- **Registros › Entradas em clientes.** Aba nova nos Registros do grupo: quem entrou, em qual cliente, o motivo, se
+  foi livre ou com pedido, quem respondeu e até quando vale. O Diretor do grupo vê todas; cada pessoa, as próprias.
+- **Banco:** `banco/66-entrada-no-cliente.sql`, antes de publicar. Muda `pode()`, `dirige()` e `minhas_empresas()`.
+
 ## 0.37.0 (30/12/2026)
 
 - **Importar planilha.** Em Contatos, a direção e a gestão comercial enviam um Excel (.xlsx) ou CSV, dizem o que é
