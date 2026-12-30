@@ -1,7 +1,11 @@
 export interface Automacao {
   id: string;
   nome: string;
-  texto: string;
+  /** Quando começa: chegou um lead por campanha, ou o cliente abriu uma conversa. */
+  tipo: "boas_vindas" | "primeira_mensagem";
+  /** Um dos dois: o texto que envia (só em boas_vindas) ou o fluxo que começa. */
+  texto: string | null;
+  fluxo_id: string | null;
   /** Nulo = todas as campanhas da empresa. */
   campanhas: string[] | null;
   ativa: boolean;

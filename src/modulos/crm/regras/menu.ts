@@ -55,6 +55,13 @@ const TELAS: {
     perfis: ["admin", "gestor_comercial"],
   },
   {
+    tela: "fluxos",
+    rotulo: "Fluxos",
+    modulo: "conversas",
+    sensivel: true,
+    perfis: ["admin", "gestor_comercial"],
+  },
+  {
     tela: "conexoes",
     rotulo: "Conexões",
     modulo: "conversas",

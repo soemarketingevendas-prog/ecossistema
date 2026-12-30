@@ -386,6 +386,7 @@ const etiquetas: Linha[] = [
   ["frio", "Frio", "Temperatura", "#2F6FDE"],
   ["documentos", "Aguardando documentos", "Contrato", "#6B4FBB"],
   ["enviado", "Contrato enviado", "Contrato", "#0F766E"],
+  ["cliente", "Cliente", "Relacionamento", "#2E7D32"],
 ].map(([id, nome, grupo, cor]) => ({ id: `t-${id}`, empresa_id: S_, nome, grupo, cor }));
 // nome, cidade, etapa, valor, origem, etiqueta, dias desde a chegada, próximo contato, motivo
 const CLIENTES: [string, string, string, number, string, string, number, number | null, string?][] =
@@ -880,9 +881,46 @@ const tabelas: Record<string, Linha[]> = {
       id: "au0",
       empresa_id: S_,
       nome: "Boas-vindas",
+      tipo: "boas_vindas",
       texto: "Olá, {nome}! Recebemos o seu pedido e já vamos falar com você por aqui.",
+      fluxo_id: null,
       campanhas: null,
       ativa: true,
+    },
+    {
+      id: "au1",
+      empresa_id: S_,
+      nome: "Cliente chamou no WhatsApp",
+      tipo: "primeira_mensagem",
+      texto: null,
+      fluxo_id: "fl0",
+      campanhas: null,
+      ativa: false,
+    },
+  ],
+  /** Espelha banco/67-fluxo-ficticio.sql. */
+  fluxos: [
+    {
+      id: "fl0",
+      empresa_id: S_,
+      nome: "Primeiro atendimento",
+      passos: [
+        { id: "p1", tipo: "mensagem", texto: "Oi, {nome}! Aqui é da SOE Sales.", vai: "p2" },
+        {
+          id: "p2",
+          tipo: "pergunta",
+          texto: "Como posso ajudar?",
+          opcoes: [
+            { texto: "Conhecer os planos", vai: "p3" },
+            { texto: "Já sou cliente", vai: "p5" },
+            { texto: "Falar com alguém", vai: "p6" },
+          ],
+        },
+        { id: "p3", tipo: "ia", vai: "p4" },
+        { id: "p4", tipo: "etapa", etapa: "sv-contato" },
+        { id: "p5", tipo: "etiqueta", etiqueta: "t-cliente", vai: "p6" },
+        { id: "p6", tipo: "pessoa" },
+      ],
     },
   ],
   mensagens,
@@ -2192,6 +2230,7 @@ function consulta(tabela: string) {
     "respostas_rapidas",
     "conversas_limites",
     "automacoes",
+    "fluxos",
     "automacoes_tempo",
     "agentes_ia",
     "negocio_historico",

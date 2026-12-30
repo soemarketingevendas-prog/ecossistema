@@ -72,5 +72,6 @@ O desenho dos funis segue a regra de Conexões.
 | Atividades               | `/marca/<empresa>/tarefas`    | admin, comercial, suporte, financeiro, cs, social_media, trafego, treinador | crm       |
 | Relatórios               | `/marca/<empresa>/relatorios` | admin, gestor_comercial                                                     | crm       |
 | Automações               | `/marca/<empresa>/automacoes` | grupo: super e gestor_crm; cliente: admin e gestor_comercial                | conversas |
+| Fluxos                   | `/marca/<empresa>/fluxos`     | grupo: super e gestor_crm; cliente: admin e gestor_comercial                | conversas |
 | Conexões                 | `/marca/<empresa>/conexoes`   | grupo: super e gestor_crm; cliente: admin                                   | conversas |
 | Clientes e CRMs          | `/marca/soe-sales/crms`       | direção da SOE Sales, implantador e financeiro da SOE Sales                 |           |

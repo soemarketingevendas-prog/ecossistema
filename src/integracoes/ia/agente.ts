@@ -167,15 +167,21 @@ export interface Agente {
 
 export function criarAgente({ banco, provedor, enviar, registrar }: DependenciasDoAgente): Agente {
   const sair = async (gravado: unknown) => {
-    const id = (gravado as { enviar?: unknown } | null)?.enviar;
-    if (typeof id !== "string") return;
-    // Se o envio falhar, a mensagem fica na fila e a passada de cada minuto leva.
-    await enviar(id).catch(() => registrar("Mensagem da IA ficou na fila"));
+    // O fluxo de atendimento (banco/66) pode deixar várias mensagens, na ordem de saída.
+    for (const id of [(gravado as { enviar?: unknown } | null)?.enviar].flat()) {
+      if (typeof id !== "string") continue;
+      // Se um envio falhar, ela e as seguintes ficam na fila, na ordem, e a passada de cada minuto leva.
+      try {
+        await enviar(id);
+      } catch {
+        return registrar("Mensagem automática ficou na fila");
+      }
+    }
   };
   return {
     async atender(mensagemId) {
       const c = (await banco("contexto", { p_mensagem: mensagemId })) as
-        Contexto | { enviar: string } | null;
+        Contexto | { enviar: string | string[] } | null;
       if (!c) return;
       if ("enviar" in c) return sair(c);
       let r: Resposta | null = null;
