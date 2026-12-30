@@ -1,6 +1,6 @@
 # Quadro de atividades
 
-Situação: desenho, aguardando a aprovação do Neto (30/12/2026).
+Situação: aprovado pelo Neto em 30/12/2026 e construído na 0.40.0 (`banco/69`). Diferença do desenho: os números 67 e a versão 0.39.0 foram usados pelos fluxos de atendimento.
 
 ## Por quê
 

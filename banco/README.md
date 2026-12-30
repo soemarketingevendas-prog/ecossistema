@@ -72,6 +72,7 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `66-entrada-no-cliente.sql` | Entrada do Diretor do grupo e do Implantador no CRM do cliente, com motivo e registro: livre ou com pedido aprovado pelo cliente, 24 horas. Muda `pode()`, `dirige()` e `minhas_empresas()`. Precisa do `23`. Ensaio: `ensaio-66.mjs` | Teste e produção |
 | `67-fluxos-de-atendimento.sql` | Fluxos de atendimento: passos, gatilho nas automações e o andamento de cada conversa. Só quem cuida das automações. Precisa do `63`. Ensaio: `ensaio-67.mjs` | Teste e produção |
 | `68-fluxo-ficticio.sql` | **Só no teste.** Um fluxo de exemplo na SOE Sales, com a automação desligada. Precisa do `67` | Só teste |
+| `69-quadro-de-atividades.sql` | Quadro de atividades: a tarefa ganha situação (A fazer, Fazendo, Feito), descrição, participantes e comentários. O participante vê, comenta e move; não muda o resto. Precisa do `28`. Ensaio: `ensaio-69.mjs`. |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

@@ -33,7 +33,7 @@ create function public.tg_tarefa_quadro() returns trigger language plpgsql secur
   elsif new.feita_em is distinct from old.feita_em then new.situacao := case when new.feita_em is null then 'a_fazer' else 'feita' end; end if;
   -- Quem só foi incluído muda a situação e mais nada.
   if (to_jsonb(new)-'situacao'-'feita_em') is distinct from (to_jsonb(old)-'situacao'-'feita_em') and public.participa(old.id) and old.responsavel is distinct from public.meu_email()
-    and old.criada_por is distinct from public.meu_email() and not public.pode(old.empresa_id,'admin','gestor_comercial') then
+    and old.criada_por is distinct from public.meu_email() and not public.pode(old.empresa_id,'admin','gestor_comercial') and not public.supervisiona(old.empresa_id,old.responsavel) then
     raise exception 'Quem foi incluído na atividade só muda a situação'; end if;
   return new; end $$;
 create trigger tarefa_quadro before insert or update on public.tarefas for each row execute function public.tg_tarefa_quadro();

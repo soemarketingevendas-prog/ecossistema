@@ -232,6 +232,18 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.40.0 (30/12/2026)
+
+- **Quadro de atividades.** A tela **Atividades** ganhou o botão **Ver em quadro** (o navegador lembra a escolha). São
+  três colunas fixas: **A fazer**, **Fazendo** e **Feito** (esta mostra os últimos 30 dias). Move-se o cartão arrastando
+  ou, dentro dele, pelo campo **Mover para**. A lista continua igual: marcar "feita" na lista leva o cartão para Feito.
+- **Participantes.** Quem criou a atividade, o responsável ou a gestão inclui outras pessoas da equipe daquela empresa.
+  Quem foi incluído vê a atividade, comenta e move de coluna; não muda título, prazo nem responsável, e não apaga.
+  Cada um pode sair sozinho. Quem não foi incluído continua sem ver.
+- **Descrição e comentários** em cada atividade, com autor e hora.
+- Tarefas criadas pelo sistema (avisos, partes da venda) nascem em **A fazer**. Sem aviso por sino, e-mail ou WhatsApp.
+- Banco: `banco/69-quadro-de-atividades.sql`. Ensaio: `node banco/ensaio-69.mjs` (6 provas).
+
 ## 0.39.0 (30/12/2026)
 
 - **Tela nova "Fluxos".** O caminho da conversa do WhatsApp até chegar a uma pessoa, desenhado em passos: enviar
