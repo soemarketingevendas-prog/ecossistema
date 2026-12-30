@@ -76,6 +76,8 @@ test("planilha: junta pelo telefone, completa o que falta e não junta telefones
     cidade,
     bairro: null,
     origem: null,
+    observacao: null,
+    etapa: null,
   });
   const entrada = [
     l("Ana", "(62) 98888-0001", null),
