@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const { whatsapp } = vi.hoisted(() => ({ whatsapp: vi.fn() }));
-vi.mock("@/lib/acesso", () => ({ useAcesso: () => ({ pode: () => true }) }));
+vi.mock("@/lib/acesso", () => ({ useAcesso: () => ({ cuidaDoSensivel: () => true }) }));
 vi.mock("@/lib/demonstracao", () => ({ DEMONSTRACAO: false }));
 vi.mock("@/modulos/crm/dados/empresa", () => ({
   banco: {},

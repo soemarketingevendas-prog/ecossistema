@@ -26,10 +26,10 @@ const SITUACAO: Record<Canal["situacao"], { nome: string; cor: string }> = {
 };
 
 export function Conexoes({ empresa }: { empresa: string }) {
-  const { pode } = useAcesso();
+  const { cuidaDoSensivel } = useAcesso();
   const q = useCanaisDa(empresa);
   const gravar = useGravar(empresa);
-  const admin = pode(empresa, "admin", "gestor_crm");
+  const admin = cuidaDoSensivel(empresa);
   const [nova, setNova] = useState(false);
   const [qr, setQr] = useState<{ id: string; vez: string; estado: EstadoWhatsapp } | null>(null);
   const [desligar, setDesligar] = useState<Canal | null>(null);

@@ -219,7 +219,7 @@ describe("Menu lateral", () => {
     expect(doImp).toContain("Registros");
   });
 
-  it("na Via Direta, o CS vê só as telas dele e o vendedor não ganha nenhuma", async () => {
+  it("na Via Direta, o CS vê só as telas dele e o vendedor ganha as do CRM", async () => {
     const via = (p: Perfil) => [linha("via-direta", "Via Direta", p, ["crm", "aulas"])];
     await abrirMenu("/marca/via-direta/clientes", via("cs"));
     expect(itensMenu().map((i) => [i.rotulo, i.href, i.ativo])).toEqual([
@@ -228,7 +228,8 @@ describe("Menu lateral", () => {
       ["Atividades", "/marca/via-direta/tarefas", false],
     ]);
     await abrirMenu("/painel", via("comercial"));
-    expect(itensMenu().map((i) => i.rotulo)).not.toContain("Atividades");
+    expect(itensMenu().map((i) => i.rotulo)).toContain("Contatos");
+    expect(itensMenu().map((i) => i.rotulo)).not.toContain("Clientes");
     await abrirMenu("/painel", via("admin"));
     const doDiretor = itensMenu().map((i) => i.rotulo);
     expect(doDiretor).toContain("Clientes");

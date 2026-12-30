@@ -103,6 +103,11 @@ export interface Acesso {
   dirige: (empresa: string) => boolean;
   /** A direção, o Implantador e quem recebeu o poder de liberar acesso. Ver podeLiberar(). */
   libera: (empresa: string) => boolean;
+  /**
+   * Espelho de public.cuida_do_sensivel(): conexões e desenho dos funis. Nas empresas do grupo, só o Diretor
+   * do grupo e o Implantador; no CRM de cliente, a direção dele.
+   */
+  cuidaDoSensivel: (empresa: string) => boolean;
   /** Departamentos do cargo criado e os liberados para a pessoa. Com nível, só os liberados nele. */
   departamentos: (empresa: string, nivel?: NivelDeAcesso) => Setor[];
   /** Áreas em que a pessoa acompanha a equipe. */
@@ -188,6 +193,12 @@ export function montarAcesso(email: string, linhas: LinhaAcesso[], rota = false)
           l.tipo === "propria" &&
           (l.perfil === "gestor_crm" ||
             (l.departamentos as Departamentos | undefined)?.acessos === "mexer"),
+      ),
+    cuidaDoSensivel: (empresa) =>
+      da(empresa).some((l) =>
+        (l.tipo === "propria" ? ["super", "gestor_crm"] : ["admin", "gestor_crm"]).includes(
+          l.perfil,
+        ),
       ),
     departamentos: (empresa, nivel) => {
       const meus = da(empresa).flatMap((l) =>

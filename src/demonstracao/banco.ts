@@ -123,7 +123,7 @@ const contatos: Linha[] = alunos.map(([nome, cidade, bairro, categoria, , , , or
     licenca_aprendizagem: true,
   },
 }));
-const negocios: Linha[] = alunos.map(([, , , , chave, desde, contato], n) => {
+const negocios: Linha[] = alunos.map(([nome, , , , chave, desde, contato], n) => {
   const etapa = etapas.find((e) => e["chave"] === chave)!;
   return {
     id: `n${n}`,
@@ -136,12 +136,18 @@ const negocios: Linha[] = alunos.map(([, , , , chave, desde, contato], n) => {
         : [
             {
               tipo: "etapa",
+              texto: `Novo lead para ${etapa["nome"]}`,
+              autor: VENDEDORES[n % 2],
               criado_em: new Date(
                 new Date(iso(desde - 2)).getTime() + (n * 17 + 5) * 60_000,
               ).toISOString(),
             },
           ],
     contato: contatos[n],
+    titulo: nome,
+    valor: ["aguardando_pagamento", "pago", "em_aulas", "concluido"].includes(chave) ? 500 : 0,
+    prioridade: "media",
+    campos: {},
     etapa_id: etapa["id"],
     etapa,
     responsavel: VENDEDORES[n % 2],
@@ -1415,7 +1421,7 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         marca: cores[empresa_id!]
           ? { id: empresa_id, cor_destaque: cores[empresa_id!], logo: logos[empresa_id!] ?? null }
           : null,
-        modulos: { [V]: ["crm", "aulas"], [S_]: ["crm", "conversas"] }[empresa_id!] ?? ["crm"],
+        modulos: empresa_id === V ? ["crm", "aulas", "conversas"] : ["crm", "conversas"],
       })),
   instrutores_com_pendencia: () => instrutores.slice(3).map((i) => ({ instrutor_id: i["id"] })),
   pendencias_instrutor: (p) =>

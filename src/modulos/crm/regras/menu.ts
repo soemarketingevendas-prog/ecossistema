@@ -6,7 +6,14 @@ const EQUIPE: Perfil[] = [...VENDAS, "financeiro"];
 const DE_SETOR: Perfil[] = ["cs", "social_media", "trafego", "treinador", "gestor_crm"];
 
 /** Telas do CRM em /marca/<empresa>/<tela>. Valem para toda empresa com o módulo ligado. */
-const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[] = [
+const TELAS: {
+  tela: string;
+  rotulo: string;
+  modulo: string;
+  /** Módulo sensível: nas empresas do grupo quem decide é cuidaDoSensivel(), e estes cargos valem só no CRM de cliente. */
+  sensivel?: true;
+  perfis: Perfil[];
+}[] = [
   // Primeiro: quem pode ver cai nos indicadores ao entrar na empresa.
   {
     tela: "relatorios",
@@ -39,30 +46,40 @@ const TELAS: { tela: string; rotulo: string; modulo: string; perfis: Perfil[] }[
   },
   { tela: "agenda", rotulo: "Agenda", modulo: "crm", perfis: [...VENDAS, ...DE_SETOR] },
   { tela: "tarefas", rotulo: "Atividades", modulo: "crm", perfis: [...EQUIPE, ...DE_SETOR] },
-  // Mesmos cargos de banco/48-automacoes.sql.
+  // Mesma regra de cuida_das_automacoes(), em banco/63-modulos-sensiveis.sql.
   {
     tela: "automacoes",
     rotulo: "Automações",
     modulo: "conversas",
+    sensivel: true,
     perfis: ["admin", "gestor_comercial"],
   },
-  { tela: "conexoes", rotulo: "Conexões", modulo: "conversas", perfis: ["admin", "gestor_crm"] },
+  {
+    tela: "conexoes",
+    rotulo: "Conexões",
+    modulo: "conversas",
+    sensivel: true,
+    perfis: ["admin", "gestor_crm"],
+  },
 ];
 
-export function telasDa(empresa: string, { ve, temModulo }: Acesso) {
-  return TELAS.filter((t) => temModulo(empresa, t.modulo) && ve(empresa, ...t.perfis));
+export function telasDa(empresa: string, { ve, temModulo, cuidaDoSensivel, empresas }: Acesso) {
+  const doGrupo = empresas.find((e) => e.id === empresa)?.tipo === "propria";
+  return TELAS.filter(
+    (t) =>
+      temModulo(empresa, t.modulo) &&
+      (t.sensivel && doGrupo ? cuidaDoSensivel(empresa) : ve(empresa, ...t.perfis)),
+  );
 }
 
-/** A Via Direta tem menu próprio. Do CRM, só estas, e só para os cargos de setor e a direção. */
+/** A Via Direta tem o CRM das outras, menos o Pipeline: o funil dela é o de alunos e instrutores, em /funil. */
 export const telasDaVia = (a: Acesso) =>
-  a.ve(VIA, "admin", ...DE_SETOR)
-    ? telasDa(VIA, a)
-        .filter(
-          (t) =>
-            ["agenda", "tarefas"].includes(t.tela) ||
-            // Lá a venda é de aulas e não se divide em partes: só a direção e o CS têm o que ver.
-            (t.tela === "clientes" && a.ve(VIA, "admin", "cs")),
-        )
-        // "Agenda" já é a dos instrutores.
-        .map((t) => (t.tela === "agenda" ? { ...t, rotulo: "Agenda da equipe" } : t))
-    : [];
+  telasDa(VIA, a)
+    .filter(
+      (t) =>
+        t.tela !== "pipeline" &&
+        // Lá a venda é de aulas e não se divide em partes: só a direção e o CS têm o que ver.
+        (t.tela !== "clientes" || a.ve(VIA, "admin", "cs")),
+    )
+    // "Agenda" já é a dos instrutores.
+    .map((t) => (t.tela === "agenda" ? { ...t, rotulo: "Agenda da equipe" } : t));

@@ -120,13 +120,20 @@ describe("cargos", () => {
     expect(designer.pode(E, "comercial")).toBe(false);
     expect(telas(designer)).toContain("pipeline");
   });
-  it("coordenador de tecnologia abre só as conexões e a própria agenda", () => {
-    expect(telas(com("supervisor", ["tecnologia"]))).toEqual([
-      "clientes",
-      "agenda",
-      "tarefas",
-      "conexoes",
-    ]);
+  it("coordenador de tecnologia abre só a própria agenda", () => {
+    expect(telas(com("supervisor", ["tecnologia"]))).toEqual(["clientes", "agenda", "tarefas"]);
+  });
+  it("módulos sensíveis: no grupo, só o Diretor do grupo e o Implantador; no cliente, a direção dele", () => {
+    const sensiveis = (p: Perfil, tipo = "propria") =>
+      telasDa(E, montarAcesso("a@exemplo.com", [{ ...linha(p), tipo }]))
+        .map((t) => t.tela)
+        .filter((t) => t === "automacoes" || t === "conexoes");
+    for (const p of ["super", "gestor_crm"] as const)
+      expect(sensiveis(p), p).toEqual(["automacoes", "conexoes"]);
+    for (const p of ["admin", "socio", "gestor_comercial", "comercial"] as const)
+      expect(sensiveis(p), p).toEqual([]);
+    expect(sensiveis("admin", "cliente")).toEqual(["automacoes", "conexoes"]);
+    expect(sensiveis("gestor_comercial", "cliente")).toEqual(["automacoes"]);
   });
   it("supervisor pode só os cargos dos setores dele", () => {
     const a = com("supervisor", ["sucesso"]);
@@ -177,14 +184,15 @@ describe("cargos", () => {
     expect(telas(de("comercial"))).toContain("clientes");
     expect(telas(de("suporte"))).not.toContain("clientes");
   });
-  it("na Via Direta, só os cargos novos e a direção ganham telas do CRM", () => {
+  it("a Via Direta tem o menu das outras empresas, menos o Pipeline", () => {
     const via = (p: Perfil) =>
       telasDaVia(montarAcesso("a@exemplo.com", [{ ...linha(p), empresa_id: "via-direta" }])).map(
         (t) => t.tela,
       );
-    expect(via("cs")).toEqual(["clientes", "agenda", "tarefas"]);
+    expect(via("super")).toEqual(telas(de("super")).filter((t) => t !== "pipeline"));
+    expect(via("cs")).toEqual(["inbox", "clientes", "agenda", "tarefas"]);
     expect(via("treinador")).toEqual(["agenda", "tarefas"]);
-    for (const p of ["comercial", "suporte", "financeiro", "consultor"] as const)
-      expect(via(p), p).toEqual([]);
+    expect(via("comercial")).toEqual(["inbox", "ligacoes", "contatos", "agenda", "tarefas"]);
+    for (const p of ["consultor", "instrutor", "aluno"] as const) expect(via(p), p).toEqual([]);
   });
 });
