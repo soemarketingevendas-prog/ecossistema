@@ -5,8 +5,14 @@ import { Cabecalho, Campo, Carregando, Escolha, Falha, Vazio, type Opcao } from 
 import { Confirmar } from "@/components/janela";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAutomacoesDa, useFluxosDa } from "@/modulos/crm/dados/automacoes";
@@ -22,6 +28,7 @@ import {
   MAX_PASSOS,
   PASSOS,
   passosIniciais,
+  podeIrPara,
   tirar,
   tiposQueCabem,
   type Fluxo,
@@ -34,8 +41,6 @@ import { QUANDO, RegraJanela } from "@/modulos/crm/telas/empresa/automacoes";
 
 type Campanha = { id: string; nome: string };
 type ItemDoCaminho = { id: string; numero: number; tipo: TipoDePasso };
-
-const CALADOS: TipoDePasso[] = ["etiqueta", "etapa", "pessoa"];
 
 /** Reúne todos os passos desenhados, na ordem da numeração. */
 function listarDesenhados(partes: Parte[]): ItemDoCaminho[] {
@@ -51,21 +56,6 @@ function listarDesenhados(partes: Parte[]): ItemDoCaminho[] {
   };
   percorrer(partes);
   return saida;
-}
-
-/** Confere se ligar este fim ao passo destino mantém o fluxo sem voltas mudas nem passos proibidos depois da IA. */
-function podeLigarPara(passos: Passo[], lugar: NonNullable<Lugar>, destinoId: string): boolean {
-  const simulado = ligar(passos, lugar, destinoId);
-  const achar = (id?: string | null) => simulado.find((p) => p.id === id);
-  for (const p of simulado) {
-    let c: Passo | undefined = p;
-    for (let n = 0; c && c.tipo !== "pergunta" && c.tipo !== "pessoa"; n++) {
-      if (n > simulado.length) return false;
-      c = achar(c.vai);
-      if (p.tipo === "ia" && c && !CALADOS.includes(c.tipo)) return false;
-    }
-  }
-  return true;
 }
 
 /** Desenha os fluxos de atendimento do WhatsApp da empresa. */
@@ -506,7 +496,8 @@ function EditorFluxo({
 
       {ligado && (
         <p role="status" className="rounded-md border bg-muted/50 px-3 py-2 text-sm">
-          Este fluxo está ligado. Ao salvar, a mudança vale na hora para as próximas conversas.
+          Este fluxo está ligado. Ao salvar, a mudança vale na hora, também para quem está no meio
+          da conversa.
         </p>
       )}
 
@@ -645,12 +636,11 @@ function BotaoAdicionar({
   aoIncluir: (tipo: TipoDePasso) => void;
   aoLigar: (destinoId: string) => void;
 }) {
-  const [aberto, setAberto] = useState(false);
   const tipos = passos.length < MAX_PASSOS ? tiposQueCabem(passos, lugar) : [];
   const temPergunta = caminho.some((c) => c.tipo === "pergunta");
   const voltas =
     acaba && lugar && temPergunta
-      ? desenhados.filter((d) => podeLigarPara(passos, lugar, d.id))
+      ? desenhados.filter((d) => podeIrPara(passos, lugar, d.id))
       : [];
 
   if (tipos.length === 0 && voltas.length === 0) return null;
@@ -658,49 +648,27 @@ function BotaoAdicionar({
   return (
     <div className="grid justify-items-center">
       {linhaAntes && <LinhaVertical />}
-      <Popover open={aberto} onOpenChange={setAberto}>
-        <PopoverTrigger asChild>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
           <Button type="button" variant="outline" size="sm" aria-label={rotulo}>
             <Plus className="size-3.5" />
             Adicionar passo
           </Button>
-        </PopoverTrigger>
-        <PopoverContent align="center" className="w-60 p-1">
-          <div role="menu" aria-label={rotulo} className="grid gap-0.5">
-            {tipos.map((tipo) => (
-              <button
-                key={tipo}
-                type="button"
-                role="menuitem"
-                className="flex w-full items-center rounded-sm px-2.5 py-2 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"
-                onClick={() => {
-                  aoIncluir(tipo);
-                  setAberto(false);
-                }}
-              >
-                {PASSOS[tipo]}
-              </button>
-            ))}
-            {tipos.length > 0 && voltas.length > 0 && (
-              <div role="separator" className="my-1 h-px bg-border" />
-            )}
-            {voltas.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                role="menuitem"
-                className="flex w-full items-center rounded-sm px-2.5 py-2 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"
-                onClick={() => {
-                  aoLigar(v.id);
-                  setAberto(false);
-                }}
-              >
-                Ir para o passo {v.numero}
-              </button>
-            ))}
-          </div>
-        </PopoverContent>
-      </Popover>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" aria-label={rotulo} className="w-60">
+          {tipos.map((tipo) => (
+            <DropdownMenuItem key={tipo} onSelect={() => aoIncluir(tipo)}>
+              {PASSOS[tipo]}
+            </DropdownMenuItem>
+          ))}
+          {tipos.length > 0 && voltas.length > 0 && <DropdownMenuSeparator />}
+          {voltas.map((v) => (
+            <DropdownMenuItem key={v.id} onSelect={() => aoLigar(v.id)}>
+              Ir para o passo {v.numero}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {linhaDepois && <LinhaVertical />}
     </div>
   );

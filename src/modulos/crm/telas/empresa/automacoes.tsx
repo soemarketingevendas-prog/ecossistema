@@ -53,7 +53,10 @@ export function Automacoes({ empresa }: { empresa: string }) {
   if (q.isPending) return <Carregando />;
   if (q.isError) return <Falha erro={q.error} />;
   const nomeDa = (id: string) => q.data.find((a) => a.id === id)?.nome ?? "Regra apagada";
-  const nomeDoFluxo = (id: string) => fluxos.find((f) => f.id === id)?.nome ?? "Fluxo apagado";
+  const textoDoFluxo = (id: string) => {
+    const nome = fluxos.find((f) => f.id === id)?.nome;
+    return nome ? `Começa o fluxo: ${nome}` : "Começa um fluxo";
+  };
   // Os dois históricos numa lista só, do mais novo para o mais antigo.
   const linhas = [
     ...(historico.data ?? []).map((h) => ({
@@ -96,7 +99,7 @@ export function Automacoes({ empresa }: { empresa: string }) {
                   </p>
                   {a.fluxo_id ? (
                     <p className="mt-1 break-words text-muted-foreground">
-                      Começa o fluxo: {nomeDoFluxo(a.fluxo_id)}
+                      {textoDoFluxo(a.fluxo_id)}
                     </p>
                   ) : (
                     a.texto && (
