@@ -70,6 +70,8 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `64-avisos-da-implantacao.sql` | Avisos da implantação por tarefa, lembretes de 7 dias, histórico da ficha e treinamento na agenda da equipe. Liga o agendador de 5 em 5 minutos onde existe o `pg_cron`. Precisa do `62`. Ensaio: `ensaio-64.mjs` | Teste e produção |
 | `65-importar-contatos.sql` | Importar contatos de planilha: a mesma função confere e grava, sem repetir quem já existe. Só direção e gestão comercial. Precisa do `30` e do `63`. Ensaio: `ensaio-65.mjs` | Teste e produção |
 | `66-entrada-no-cliente.sql` | Entrada do Diretor do grupo e do Implantador no CRM do cliente, com motivo e registro: livre ou com pedido aprovado pelo cliente, 24 horas. Muda `pode()`, `dirige()` e `minhas_empresas()`. Precisa do `23`. Ensaio: `ensaio-66.mjs` | Teste e produção |
+| `67-fluxos-de-atendimento.sql` | Fluxos de atendimento: passos, gatilho nas automações e o andamento de cada conversa. Só quem cuida das automações. Precisa do `63`. Ensaio: `ensaio-67.mjs` | Teste e produção |
+| `68-fluxo-ficticio.sql` | **Só no teste.** Um fluxo de exemplo na SOE Sales, com a automação desligada. Precisa do `67` | Só teste |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 

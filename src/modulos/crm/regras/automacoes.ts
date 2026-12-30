@@ -1,7 +1,11 @@
 export interface Automacao {
   id: string;
   nome: string;
-  texto: string;
+  /** Quando começa: chegou um lead por campanha, ou o cliente abriu uma conversa. */
+  tipo: "boas_vindas" | "primeira_mensagem";
+  /** Um dos dois: o texto que envia (só em boas_vindas) ou o fluxo que começa. */
+  texto: string | null;
+  fluxo_id: string | null;
   /** Nulo = todas as campanhas da empresa. */
   campanhas: string[] | null;
   ativa: boolean;
@@ -125,3 +129,8 @@ export function faltaNoAgente(a: AgenteIa): string | null {
     return "Para ligar, escreva o que ele deve saber (ao menos uma frase).";
   return null;
 }
+
+export const QUANDO: Record<Automacao["tipo"], string> = {
+  boas_vindas: "O lead chega por uma campanha",
+  primeira_mensagem: "O cliente começa uma conversa",
+};

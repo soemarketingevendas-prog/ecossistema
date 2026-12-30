@@ -13,6 +13,7 @@ import { Automacoes } from "@/modulos/crm/telas/empresa/automacoes";
 
 const dados = vi.hoisted(() => ({
   regras: [] as unknown[],
+  fluxos: [] as unknown[],
   historico: [] as unknown[],
   tempo: null as unknown,
   agente: null as unknown,
@@ -26,6 +27,7 @@ vi.mock("@/modulos/crm/dados/automacoes", () => {
   const ok = (data: unknown) => ({ data, isPending: false, isError: false, error: null });
   return {
     useAutomacoesDa: () => ok(dados.regras),
+    useFluxosDa: () => ok(dados.fluxos),
     useHistoricoDasAutomacoes: () => ok(dados.historico),
     useTempoDa: () => ok(dados.tempo),
     useAgenteDa: () => ok(dados.agente),
@@ -63,7 +65,7 @@ vi.mock("@/modulos/crm/dados/empresa", () => ({
   useGravar: () => async (acao?: () => Promise<unknown>) => (await acao?.(), true),
 }));
 
-// O jsdom não tem: a caixinha de marcar mede o próprio tamanho.
+// O jsdom não tem: a caixinha de marcar mede o próprio tamanho e o seletor usa captura/rolagem.
 vi.stubGlobal(
   "ResizeObserver",
   class {
@@ -72,14 +74,30 @@ vi.stubGlobal(
     disconnect() {}
   },
 );
+Element.prototype.scrollIntoView = () => {};
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.releasePointerCapture = () => {};
 
-const GERAL = { id: "a1", nome: "Geral", texto: "Olá, {nome}!", campanhas: null, ativa: false };
+const GERAL = {
+  id: "a1",
+  nome: "Geral",
+  tipo: "boas_vindas" as const,
+  texto: "Olá, {nome}!",
+  fluxo_id: null,
+  campanhas: null,
+  ativa: false,
+};
 
 beforeEach(() => {
   dados.regras = [GERAL, { ...GERAL, id: "a2", nome: "Só Google", campanhas: ["k1"], ativa: true }];
+  dados.fluxos = [
+    { id: "f1", nome: "Triagem", passos: [] },
+    { id: "f2", nome: "Suporte", passos: [] },
+  ];
   dados.historico = [];
   dados.tempo = null;
   dados.agente = null;
+  dados.consumo = undefined;
   dados.historicoDoTempo = [];
   dados.campanhas = [
     { id: "k1", nome: "Google" },
@@ -307,10 +325,32 @@ describe("tela Automações", () => {
   it("lista as regras com o alcance e liga pela chave", async () => {
     render(<Automacoes empresa="soe" />);
     const itens = within(screen.getByRole("list", { name: "Regras" })).getAllByRole("listitem");
-    expect(itens[0]!.textContent).toContain("Todas as campanhas");
-    expect(itens[1]!.textContent).toContain("Só: Google");
+    expect(itens[0]!.textContent).toContain("O lead chega por uma campanha · Todas as campanhas");
+    expect(itens[1]!.textContent).toContain("O lead chega por uma campanha · Só: Google");
     fireEvent.click(screen.getByRole("switch", { name: "Ligar Geral" }));
     await vi.waitFor(() => expect(dados.gravou).toEqual([["update", "a1", { ativa: true }]]));
+  });
+  it("mostra o nome do fluxo na lista ou só 'Começa um fluxo' enquanto os fluxos carregam", () => {
+    dados.regras = [
+      {
+        id: "a3",
+        nome: "Entrada",
+        tipo: "primeira_mensagem",
+        texto: null,
+        fluxo_id: "f1",
+        campanhas: null,
+        ativa: true,
+      },
+    ];
+    dados.fluxos = [];
+    const { rerender } = render(<Automacoes empresa="soe" />);
+    const item = within(screen.getByRole("list", { name: "Regras" })).getByRole("listitem");
+    expect(item.textContent).toContain("O cliente começa uma conversa");
+    expect(item.textContent).toContain("Começa um fluxo");
+    expect(item.textContent).not.toContain("Fluxo apagado");
+    dados.fluxos = [{ id: "f1", nome: "Triagem", passos: [] }];
+    rerender(<Automacoes empresa="soe" />);
+    expect(item.textContent).toContain("Começa o fluxo: Triagem");
   });
   it("cria a regra desligada, para todas as campanhas", async () => {
     render(<Automacoes empresa="soe" />);
@@ -324,7 +364,88 @@ describe("tela Automações", () => {
     fireEvent.click(salvar);
     await vi.waitFor(() =>
       expect(dados.gravou).toEqual([
-        ["insert", { empresa_id: "soe", nome: "Nova", texto: "Oi, {nome}!", campanhas: null }],
+        [
+          "insert",
+          {
+            empresa_id: "soe",
+            nome: "Nova",
+            tipo: "boas_vindas",
+            texto: "Oi, {nome}!",
+            fluxo_id: null,
+            campanhas: null,
+          },
+        ],
+      ]),
+    );
+  });
+  it("cria regra para começar um fluxo, com texto nulo e fluxo preenchido", async () => {
+    render(<Automacoes empresa="soe" />);
+    fireEvent.click(screen.getByRole("button", { name: "Nova regra" }));
+    const janela = within(screen.getByRole("dialog"));
+    fireEvent.change(janela.getByLabelText("Nome da regra"), {
+      target: { value: " Boas-vindas com fluxo " },
+    });
+    fireEvent.click(janela.getByRole("radio", { name: "Começar um fluxo" }));
+    expect(janela.queryByLabelText("Mensagem")).toBeNull();
+    const salvar = janela.getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+    expect(salvar.disabled).toBe(true);
+    fireEvent.keyDown(janela.getByRole("combobox", { name: "Fluxo" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("option", { name: "Triagem" }));
+    expect(salvar.disabled).toBe(false);
+    fireEvent.click(salvar);
+    await vi.waitFor(() =>
+      expect(dados.gravou).toEqual([
+        [
+          "insert",
+          {
+            empresa_id: "soe",
+            nome: "Boas-vindas com fluxo",
+            tipo: "boas_vindas",
+            texto: null,
+            fluxo_id: "f1",
+            campanhas: null,
+          },
+        ],
+      ]),
+    );
+  });
+  it("quando o cliente começa uma conversa, só aceita fluxo", async () => {
+    render(<Automacoes empresa="soe" />);
+    fireEvent.click(screen.getByRole("button", { name: "Nova regra" }));
+    const janela = within(screen.getByRole("dialog"));
+    fireEvent.change(janela.getByLabelText("Nome da regra"), {
+      target: { value: "Entrada WhatsApp" },
+    });
+    fireEvent.click(janela.getByRole("radio", { name: "O cliente começa uma conversa" }));
+    expect(
+      (janela.getByRole("radio", { name: "Enviar uma mensagem" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      janela.getByRole("radio", { name: "Começar um fluxo" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      janela.getByText("Quando o cliente começa uma conversa, a regra sempre começa um fluxo."),
+    ).toBeTruthy();
+    expect(janela.queryByRole("checkbox", { name: "Todas as campanhas" })).toBeNull();
+    const salvar = janela.getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+    expect(salvar.disabled).toBe(true);
+    fireEvent.keyDown(janela.getByRole("combobox", { name: "Fluxo" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("option", { name: "Suporte" }));
+    expect(salvar.disabled).toBe(false);
+    fireEvent.click(salvar);
+    await vi.waitFor(() =>
+      expect(dados.gravou).toEqual([
+        [
+          "insert",
+          {
+            empresa_id: "soe",
+            nome: "Entrada WhatsApp",
+            tipo: "primeira_mensagem",
+            texto: null,
+            fluxo_id: "f2",
+            campanhas: null,
+          },
+        ],
       ]),
     );
   });
@@ -340,7 +461,17 @@ describe("tela Automações", () => {
     fireEvent.click(salvar);
     await vi.waitFor(() =>
       expect(dados.gravou).toEqual([
-        ["update", "a1", { nome: "Geral", texto: "Olá, {nome}!", campanhas: ["k2"] }],
+        [
+          "update",
+          "a1",
+          {
+            nome: "Geral",
+            tipo: "boas_vindas",
+            texto: "Olá, {nome}!",
+            fluxo_id: null,
+            campanhas: ["k2"],
+          },
+        ],
       ]),
     );
   });

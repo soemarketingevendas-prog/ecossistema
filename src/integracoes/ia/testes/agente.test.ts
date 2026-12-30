@@ -161,7 +161,19 @@ test("provedor que falha ou devolve lixo passa a conversa para uma pessoa", asyn
 test("envio que falha não derruba: a mensagem fica na fila", async () => {
   const { agente, diario } = montar({ enviar: "quebra" }, provedorSimulado);
   await agente.atender("m1");
-  assert.deepEqual(diario, ["Mensagem da IA ficou na fila"]);
+  assert.deepEqual(diario, ["Mensagem automática ficou na fila"]);
+});
+
+test("fluxo de atendimento: envia as mensagens na ordem e para na primeira que falhar", async () => {
+  const { agente, enviadas } = montar({ enviar: ["f1", "f2", "quebra", "f3"] }, provedorSimulado);
+  await agente.atender("m1");
+  assert.deepEqual(
+    enviadas.filter((x) => x !== "quebra"),
+    ["f1", "f2"],
+  );
+  const vazio = montar({ enviar: [] }, provedorSimulado);
+  await vazio.agente.atender("m1");
+  assert.deepEqual(vazio.enviadas, []);
 });
 
 test("pendentes só devolve ids", async () => {

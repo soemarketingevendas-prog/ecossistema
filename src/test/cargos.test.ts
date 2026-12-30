@@ -127,13 +127,13 @@ describe("cargos", () => {
     const sensiveis = (p: Perfil, tipo = "propria") =>
       telasDa(E, montarAcesso("a@exemplo.com", [{ ...linha(p), tipo }]))
         .map((t) => t.tela)
-        .filter((t) => t === "automacoes" || t === "conexoes");
+        .filter((t) => ["automacoes", "fluxos", "conexoes"].includes(t));
     for (const p of ["super", "gestor_crm"] as const)
-      expect(sensiveis(p), p).toEqual(["automacoes", "conexoes"]);
+      expect(sensiveis(p), p).toEqual(["automacoes", "fluxos", "conexoes"]);
     for (const p of ["admin", "socio", "gestor_comercial", "comercial"] as const)
       expect(sensiveis(p), p).toEqual([]);
-    expect(sensiveis("admin", "cliente")).toEqual(["automacoes", "conexoes"]);
-    expect(sensiveis("gestor_comercial", "cliente")).toEqual(["automacoes"]);
+    expect(sensiveis("admin", "cliente")).toEqual(["automacoes", "fluxos", "conexoes"]);
+    expect(sensiveis("gestor_comercial", "cliente")).toEqual(["automacoes", "fluxos"]);
   });
   it("supervisor pode só os cargos dos setores dele", () => {
     const a = com("supervisor", ["sucesso"]);

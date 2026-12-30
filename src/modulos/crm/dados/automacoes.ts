@@ -8,6 +8,7 @@ import type {
   ExecucaoDoTempo,
   Tempo,
 } from "@/modulos/crm/regras/automacoes";
+import type { Fluxo } from "@/modulos/crm/regras/fluxos";
 
 /** As regras da empresa. As chaves começam por ["crm", empresa]: gravar já atualiza a tela. */
 export const useAutomacoesDa = (empresa: string) =>
@@ -16,11 +17,26 @@ export const useAutomacoesDa = (empresa: string) =>
     queryFn: async () => {
       const { data, error } = await banco
         .from("automacoes")
-        .select("id,nome,texto,campanhas,ativa")
+        .select("id,nome,tipo,texto,fluxo_id,campanhas,ativa")
         .eq("empresa_id", empresa)
         .order("nome");
       if (error) throw error;
       return data as unknown as Automacao[];
+    },
+  });
+
+/** Os fluxos de atendimento da empresa (banco/67). */
+export const useFluxosDa = (empresa: string) =>
+  useQuery({
+    queryKey: ["crm", empresa, "fluxos"],
+    queryFn: async () => {
+      const { data, error } = await banco
+        .from("fluxos")
+        .select("id,nome,passos")
+        .eq("empresa_id", empresa)
+        .order("nome");
+      if (error) throw error;
+      return data as unknown as Fluxo[];
     },
   });
 

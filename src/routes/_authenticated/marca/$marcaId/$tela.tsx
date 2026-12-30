@@ -18,6 +18,7 @@ import { Captacao } from "@/modulos/crm/telas/empresa/captacao";
 import { Clientes } from "@/modulos/crm/telas/empresa/clientes";
 import { Conexoes } from "@/modulos/crm/telas/empresa/conexoes";
 import { Contatos } from "@/modulos/crm/telas/empresa/contatos";
+import { Fluxos } from "@/modulos/crm/telas/empresa/fluxos";
 import { Inbox } from "@/modulos/crm/telas/empresa/inbox";
 import { ListaDeLigacoes } from "@/modulos/crm/telas/empresa/ligacoes";
 import { Pipeline } from "@/modulos/crm/telas/empresa/quadro";
@@ -40,6 +41,7 @@ const TELAS: Record<string, (p: { empresa: string }) => React.ReactNode> = {
   captacao: Captacao,
   trafego: Trafego,
   automacoes: Automacoes,
+  fluxos: Fluxos,
   clientes: Clientes,
   agenda: Agenda,
   tarefas: Tarefas,
