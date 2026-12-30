@@ -232,6 +232,20 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.38.0 (30/12/2026)
+
+- **Tela nova "Fluxos".** O caminho da conversa do WhatsApp até chegar a uma pessoa, desenhado em passos: enviar
+  mensagem, perguntar com opções, colocar etiqueta, mudar etapa do funil, passar para a IA e passar para uma pessoa.
+  Cada opção da pergunta tem o seu caminho. Nas empresas do grupo, só o Diretor do grupo e o Implantador abrem.
+- **Automação ligada ao fluxo.** Em Automações, a regra agora diz quando (o lead chega por uma campanha ou o cliente
+  começa uma conversa) e o que fazer (enviar uma mensagem ou começar um fluxo). A regra nasce desligada. Entre um
+  fluxo e uma mensagem para a mesma campanha, vale o fluxo.
+- **Ninguém fica solto.** Todo caminho termina em uma pessoa, com nota e tarefa "Atender". O fluxo para se alguém da
+  equipe escrever ou assumir, se o cliente responder "SAIR", se ele errar a opção duas vezes ou sumir por 30 minutos.
+- **Inbox.** "Com a IA" virou "Atendimento automático", porque agora vale para a IA e para o fluxo.
+- **Nada sai ainda:** depende do WhatsApp ligado em cada empresa.
+- **Banco:** `banco/66-fluxos-de-atendimento.sql` e, só no teste, `banco/67-fluxo-ficticio.sql`.
+
 ## 0.37.0 (30/12/2026)
 
 - **Importar planilha.** Em Contatos, a direção e a gestão comercial enviam um Excel (.xlsx) ou CSV, dizem o que é
