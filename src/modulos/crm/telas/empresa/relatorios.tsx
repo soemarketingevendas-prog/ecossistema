@@ -78,7 +78,7 @@ function Quadros({ funil, negocios, dias }: { funil: Funil; negocios: Negocio[];
   };
   return (
     <div className="grid grid-cols-1 gap-3">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
         <Numero nome="Leads" valor={r.leads} nota="no período" />
         {numero("Em contato", "contato")}
         {numero("Propostas", "proposta_agendada")}

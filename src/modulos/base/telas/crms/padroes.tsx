@@ -68,6 +68,7 @@ function Padrao({ id }: { id: string }) {
             empresa={id}
             funil={funil}
             principal={funis.data[0]}
+            desenha
             escolher={setEscolhido}
             atualizar={() => qc.invalidateQueries({ queryKey: ["crm", id] })}
           />

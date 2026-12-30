@@ -26,7 +26,7 @@ export async function acessoDoPedido(
         .maybeSingle();
       if (error) throw new Error("O banco não respondeu");
       if (!data) return null;
-      const permissao = await banco.rpc("configura", { p_empresa: data.empresa_id });
+      const permissao = await banco.rpc("cuida_do_sensivel", { p_empresa: data.empresa_id });
       if (permissao.error) throw new Error("O banco não respondeu");
       return permissao.data === true ? { id: data.id, nome: data.nome } : null;
     },

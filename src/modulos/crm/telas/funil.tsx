@@ -30,7 +30,7 @@ import { Foto } from "./empresa/comum";
 import { FormAluno } from "./form-aluno";
 
 export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) => void }) {
-  const { pode, ve } = useAcesso();
+  const { pode, ve, cuidaDoSensivel } = useAcesso();
   const [janela, setJanela] = useState<"aluno" | "novo-funil" | "editar-funil" | null>(null);
   const [escolhido, setEscolhido] = useState("");
   const funis = useFunis();
@@ -50,7 +50,7 @@ export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) 
   return (
     <div className="min-w-0">
       <Cabecalho titulo="Funil comercial" descricao="Alunos e instrutores por etapa.">
-        {pode(VIA, "admin") && aba !== "instrutores" && funil && (
+        {cuidaDoSensivel(VIA) && aba !== "instrutores" && funil && (
           <>
             <Button variant="outline" onClick={() => setJanela("novo-funil")}>
               Novo funil

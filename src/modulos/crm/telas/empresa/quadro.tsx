@@ -48,7 +48,7 @@ export function combina(busca: string, ...campos: (string | null)[]): boolean {
 }
 
 export function Pipeline({ empresa }: { empresa: string }) {
-  const { pode } = useAcesso();
+  const { pode, cuidaDoSensivel } = useAcesso();
   const funis = useFunisDa(empresa);
   const negocios = useNegociosDa(empresa);
   const etiquetas = useEtiquetasDa(empresa);
@@ -79,6 +79,7 @@ export function Pipeline({ empresa }: { empresa: string }) {
             empresa={empresa}
             funil={funil}
             principal={funis.data[0]}
+            desenha={cuidaDoSensivel(empresa)}
             escolher={setEscolhido}
             atualizar={() => qc.invalidateQueries({ queryKey: ["crm", empresa] })}
           />

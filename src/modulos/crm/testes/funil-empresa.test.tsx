@@ -99,6 +99,14 @@ describe("funil de cada empresa", () => {
     }
   });
 
+  it("a direção da empresa do grupo cuida de produtos e campos, mas não desenha o funil", async () => {
+    abrirPipeline("admin");
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Configurar" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "Produtos" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Novo funil" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Etapas do funil/ })).toBeNull();
+  });
+
   it("vendedor não edita o card de outro", async () => {
     abrirPipeline("comercial", "vendas1@exemplo.com");
     const ficha = await abrirFicha("Mercado Modelo");

@@ -33,9 +33,9 @@ O perfil `super` vê as telas das empresas do grupo, menos "Minhas aulas". Sem l
 
 `gestor_comercial` abre tudo o que `comercial` abre, com os dados de todos os vendedores, e por isso
 só aparece na tabela onde vai além. Do mesmo jeito, `socio` abre tudo o que `admin` abre
-nas empresas do grupo, e `supervisor` abre o que abrem os cargos dos setores dele. Na Via Direta, Agenda da
-equipe e Atividades aparecem para `cs`, `social_media`, `trafego`, `treinador` e a direção; Clientes, só para
-`cs` e a direção.
+nas empresas do grupo, e `supervisor` abre o que abrem os cargos dos setores dele. A Via Direta tem o
+mesmo menu das demais, menos o Pipeline (o funil dela é o `/funil`); lá, Clientes é só para `cs` e a direção.
+O desenho dos funis segue a regra de Conexões.
 `estrategista`, `consultor` e `gestor_crm` só usam o Início. Os nomes dos cargos na tela ficam em `src/lib/rotulos.ts`.
 
 | Tela                     | Endereço                      | Perfis                                                                      | Módulo    |
@@ -71,6 +71,6 @@ equipe e Atividades aparecem para `cs`, `social_media`, `trafego`, `treinador` e
 | Agenda                   | `/marca/<empresa>/agenda`     | admin, comercial, suporte, cs, social_media, trafego, treinador             | crm       |
 | Atividades               | `/marca/<empresa>/tarefas`    | admin, comercial, suporte, financeiro, cs, social_media, trafego, treinador | crm       |
 | Relatórios               | `/marca/<empresa>/relatorios` | admin, gestor_comercial                                                     | crm       |
-| Automações               | `/marca/<empresa>/automacoes` | admin, gestor_comercial                                                     | conversas |
-| Conexões                 | `/marca/<empresa>/conexoes`   | admin                                                                       | conversas |
+| Automações               | `/marca/<empresa>/automacoes` | grupo: super e gestor_crm; cliente: admin e gestor_comercial                | conversas |
+| Conexões                 | `/marca/<empresa>/conexoes`   | grupo: super e gestor_crm; cliente: admin                                   | conversas |
 | Clientes e CRMs          | `/marca/soe-sales/crms`       | direção da SOE Sales, implantador e financeiro da SOE Sales                 |           |

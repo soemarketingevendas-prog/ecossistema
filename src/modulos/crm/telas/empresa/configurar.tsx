@@ -45,12 +45,15 @@ export function Configurar({
   empresa,
   funil,
   principal,
+  desenha,
   escolher,
   atualizar,
 }: {
   empresa: string;
   funil: Funil | undefined;
   principal: Funil | undefined;
+  /** Mostra etapas, checklist e funil novo. Espelha public.cuida_do_sensivel(). */
+  desenha: boolean;
   escolher: (id: string) => void;
   atualizar: () => Promise<unknown>;
 }) {
@@ -68,7 +71,7 @@ export function Configurar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {funil && (
+          {desenha && funil && (
             <>
               <DropdownMenuItem onSelect={() => setJanela("editar")}>
                 Etapas do funil {funil.nome}
@@ -78,8 +81,12 @@ export function Configurar({
               </DropdownMenuItem>
             </>
           )}
-          <DropdownMenuItem onSelect={() => setJanela("novo")}>Novo funil</DropdownMenuItem>
-          <DropdownMenuSeparator />
+          {desenha && (
+            <>
+              <DropdownMenuItem onSelect={() => setJanela("novo")}>Novo funil</DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
           <DropdownMenuItem onSelect={() => setJanela("produtos")}>Produtos</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setJanela("campos")}>Campos da ficha</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setJanela("partes")}>

@@ -232,6 +232,17 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.35.0 (30/12/2026)
+
+- **Módulos sensíveis.** Nas empresas do grupo, automações, agente de IA, conexões e desenho dos funis (funil novo,
+  etapas e checklist) ficam só com o Diretor do grupo e o Implantador. O gestor comercial perde Automações. A
+  direção de cada empresa segue com produtos, campos da ficha, etiquetas e responsáveis da venda. O CRM dos clientes não muda.
+- **Mesmo CRM em todas.** As conversas ficam ligadas em todas as empresas do grupo, e a empresa nova já nasce com elas.
+- **Via Direta** com o menu das outras: Indicadores, Inbox, Ligações, Contatos, Captação, Tráfego e o resto. O funil
+  continua o de alunos e instrutores. Lead que entra por ali ganha a ficha de aluno, vazia, para a equipe completar.
+- **Banco:** `banco/63-modulos-sensiveis.sql`, antes de publicar. O serviço `whatsapp` do Supabase precisa ser
+  publicado de novo para seguir a regra ao conectar um número.
+
 ## 0.34.0 (29/12/2026)
 
 - **Formulário de implantação.** O cliente preenche por um link, sem login, os dados que só ele tem: empresa,
