@@ -247,7 +247,7 @@ function Item({
             </span>
           )}
           {c.ia === "atendendo" && (
-            <span className="block text-xs text-muted-foreground">Com a IA</span>
+            <span className="block text-xs text-muted-foreground">Atendimento automático</span>
           )}
         </span>
       </button>
@@ -567,7 +567,8 @@ function Papo({
               : c.atendente
                 ? `Quem atende é ${c.atendente}.`
                 : "Ninguém atende esta conversa ainda."}
-            {c.ia === "atendendo" && " A IA está atendendo: se alguém assumir, ela para."}
+            {c.ia === "atendendo" &&
+              " O atendimento automático está ligado nesta conversa: se alguém assumir, ele para."}
             {!podeAtender && " Você só lê."}
           </span>
           {podeAtender && !c.atendente && c.situacao !== "encerrada" && (

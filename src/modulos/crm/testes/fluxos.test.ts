@@ -6,6 +6,7 @@ import {
   incluir,
   ligar,
   passosIniciais,
+  podeIrPara,
   tirar,
   tiposQueCabem,
   type Passo,
@@ -57,6 +58,16 @@ describe("fluxos de atendimento", () => {
     expect(tiposQueCabem(PASSOS, { de: "a" })).not.toContain("pessoa");
     expect(tiposQueCabem(PASSOS, { de: "b", opcao: 2 })).toContain("pessoa");
     expect(tiposQueCabem(PASSOS, { de: "d" })).toEqual(["etiqueta", "etapa", "pessoa"]);
+  });
+  it("só deixa voltar a um passo quando o caminho pergunta algo antes de repetir", () => {
+    const mudo: Passo[] = [
+      { id: "a", tipo: "mensagem", texto: "Oi", vai: "b" },
+      { id: "b", tipo: "etiqueta", etiqueta: "y" },
+    ];
+    expect(podeIrPara(mudo, { de: "b" }, "a")).toBe(false);
+    expect(podeIrPara(PASSOS, { de: "b", opcao: 2 }, "a")).toBe(true);
+    expect(podeIrPara(PASSOS, { de: "d" }, "a")).toBe(false);
+    expect(podeIrPara(PASSOS, { de: "d" }, "e")).toBe(true);
   });
   it("tira emendando o caminho e leva junto o que ficou solto", () => {
     expect(tirar(PASSOS, "e").find((p) => p.id === "b")?.opcoes?.[1]?.vai).toBe("f");

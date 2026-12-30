@@ -1,22 +1,22 @@
 import { useState, type FormEvent } from "react";
 
-import { Cabecalho, Campo, Carregando, Falha, Vazio } from "@/components/base";
+import { Cabecalho, Campo, Carregando, Escolha, Falha, Vazio } from "@/components/base";
 import { Confirmar, Janela } from "@/components/janela";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { fmtDataHora } from "@/lib/formato";
 import {
   useAutomacoesDa,
+  useFluxosDa,
   useHistoricoDasAutomacoes,
   useHistoricoDoTempo,
   useTempoDa,
 } from "@/modulos/crm/dados/automacoes";
 import { useCaptacao } from "@/modulos/crm/dados/captacao";
-import { AgenteDeIa } from "@/modulos/crm/telas/empresa/agente-ia";
-import { ConsumoDoMes } from "@/modulos/crm/telas/empresa/consumo";
 import { banco, useGravar, useLimiteDa } from "@/modulos/crm/dados/empresa";
 import {
   alcance,
@@ -29,13 +29,21 @@ import {
   type Tempo,
 } from "@/modulos/crm/regras/automacoes";
 import { LIMITE_PADRAO } from "@/modulos/crm/regras/conversas";
+import { AgenteDeIa } from "@/modulos/crm/telas/empresa/agente-ia";
+import { ConsumoDoMes } from "@/modulos/crm/telas/empresa/consumo";
 
 type Campanha = { id: string; nome: string };
 
-/** Regras que o sistema cumpre sozinho: boas-vindas quando o lead chega e o que fazer quando ninguém responde. */
+export const QUANDO: Record<Automacao["tipo"], string> = {
+  boas_vindas: "O lead chega por uma campanha",
+  primeira_mensagem: "O cliente começa uma conversa",
+};
+
+/** Regras que o sistema cumpre sozinho: boas-vindas, fluxos e o que fazer quando ninguém responde. */
 export function Automacoes({ empresa }: { empresa: string }) {
   const gravar = useGravar(empresa);
   const q = useAutomacoesDa(empresa);
+  const fluxos = useFluxosDa(empresa).data ?? [];
   const historico = useHistoricoDasAutomacoes(empresa);
   const tempo = useHistoricoDoTempo(empresa);
   // Quem não cuida da captação fica só com "todas as campanhas".
@@ -45,6 +53,7 @@ export function Automacoes({ empresa }: { empresa: string }) {
   if (q.isPending) return <Carregando />;
   if (q.isError) return <Falha erro={q.error} />;
   const nomeDa = (id: string) => q.data.find((a) => a.id === id)?.nome ?? "Regra apagada";
+  const nomeDoFluxo = (id: string) => fluxos.find((f) => f.id === id)?.nome ?? "Fluxo apagado";
   // Os dois históricos numa lista só, do mais novo para o mais antigo.
   const linhas = [
     ...(historico.data ?? []).map((h) => ({
@@ -67,7 +76,7 @@ export function Automacoes({ empresa }: { empresa: string }) {
     <>
       <Cabecalho
         titulo="Automações"
-        descricao="Quando um lead chega por uma campanha, o sistema envia a mensagem de boas-vindas pelo WhatsApp, em nome do vendedor que recebeu o lead. A mensagem sai em até um minuto."
+        descricao="Escolha quando o WhatsApp envia uma mensagem de boas-vindas ou começa um fluxo de atendimento: quando o lead chega por uma campanha ou quando o cliente começa uma conversa."
       >
         <Button onClick={() => setJanela({ regra: null })}>Nova regra</Button>
       </Cabecalho>
@@ -75,47 +84,61 @@ export function Automacoes({ empresa }: { empresa: string }) {
         <Vazio>Nenhuma regra criada.</Vazio>
       ) : (
         <ul aria-label="Regras" className="divide-y rounded-lg border bg-card">
-          {q.data.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-              <div className="min-w-48 flex-1">
-                <p className="font-medium break-words">{a.nome}</p>
-                <p className="text-xs break-words text-muted-foreground">{alcance(a, campanhas)}</p>
-                <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
-                  {a.texto}
-                </p>
-              </div>
-              <span className="flex items-center gap-2">
-                <Switch
-                  aria-label={`Ligar ${a.nome}`}
-                  checked={a.ativa}
-                  onCheckedChange={(ligar) =>
-                    void gravar(
-                      async () =>
-                        await banco.from("automacoes").update({ ativa: ligar }).eq("id", a.id),
-                      ligar ? "Regra ligada." : "Regra desligada.",
+          {q.data.map((a) => {
+            const tipo = a.tipo ?? "boas_vindas";
+            return (
+              <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                <div className="min-w-48 flex-1">
+                  <p className="font-medium break-words">{a.nome}</p>
+                  <p className="text-xs break-words text-muted-foreground">
+                    {QUANDO[tipo]}
+                    {tipo === "boas_vindas" && ` · ${alcance(a, campanhas)}`}
+                  </p>
+                  {a.fluxo_id ? (
+                    <p className="mt-1 break-words text-muted-foreground">
+                      Começa o fluxo: {nomeDoFluxo(a.fluxo_id)}
+                    </p>
+                  ) : (
+                    a.texto && (
+                      <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
+                        {a.texto}
+                      </p>
                     )
-                  }
-                />
-                {a.ativa ? "Ligada" : "Desligada"}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  aria-label={`Mudar ${a.nome}`}
-                  onClick={() => setJanela({ regra: a })}
-                >
-                  Mudar
-                </Button>
-                <Button
-                  variant="outline"
-                  aria-label={`Tirar ${a.nome}`}
-                  onClick={() => setTirar(a)}
-                >
-                  Tirar
-                </Button>
-              </div>
-            </li>
-          ))}
+                  )}
+                </div>
+                <span className="flex items-center gap-2">
+                  <Switch
+                    aria-label={`Ligar ${a.nome}`}
+                    checked={a.ativa}
+                    onCheckedChange={(ligar) =>
+                      void gravar(
+                        async () =>
+                          await banco.from("automacoes").update({ ativa: ligar }).eq("id", a.id),
+                        ligar ? "Regra ligada." : "Regra desligada.",
+                      )
+                    }
+                  />
+                  {a.ativa ? "Ligada" : "Desligada"}
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    aria-label={`Mudar ${a.nome}`}
+                    onClick={() => setJanela({ regra: a })}
+                  >
+                    Mudar
+                  </Button>
+                  <Button
+                    variant="outline"
+                    aria-label={`Tirar ${a.nome}`}
+                    onClick={() => setTirar(a)}
+                  >
+                    Tirar
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
       <QuandoNinguemResponde empresa={empresa} />
@@ -326,44 +349,70 @@ function TempoForm({ empresa, inicial }: { empresa: string; inicial: Tempo }) {
   );
 }
 
-function RegraJanela({
+export function RegraJanela({
   empresa,
   regra,
   campanhas,
+  fluxo,
   fechar,
 }: {
   empresa: string;
   regra: Automacao | null;
   campanhas: Campanha[];
+  fluxo?: { id: string; nome: string } | undefined;
   fechar: () => void;
 }) {
   const gravar = useGravar(empresa);
+  const fluxos = useFluxosDa(empresa).data ?? [];
   const [nome, setNome] = useState(regra?.nome ?? "");
+  const [tipo, setTipo] = useState<Automacao["tipo"]>(regra?.tipo ?? "boas_vindas");
+  const [acao, setAcao] = useState<"texto" | "fluxo">(
+    fluxo || regra?.fluxo_id || regra?.tipo === "primeira_mensagem" ? "fluxo" : "texto",
+  );
   const [texto, setTexto] = useState(regra?.texto ?? "");
+  const [fluxoId, setFluxoId] = useState(fluxo?.id ?? regra?.fluxo_id ?? "");
   const [todas, setTodas] = useState(!regra?.campanhas);
   const [escolhidas, setEscolhidas] = useState<string[]>(regra?.campanhas ?? []);
-  const pronto = nome.trim().length >= 2 && !!texto.trim() && (todas || escolhidas.length > 0);
+
+  const acaoFinal: "texto" | "fluxo" = fluxo || tipo === "primeira_mensagem" ? "fluxo" : acao;
+  const fluxoFinal = fluxo?.id ?? fluxoId;
+  const temAcao = acaoFinal === "texto" ? !!texto.trim() : !!fluxoFinal;
+  const temCampanha = tipo === "primeira_mensagem" || todas || escolhidas.length > 0;
+  const pronto = nome.trim().length >= 2 && temAcao && temCampanha;
+
+  const mudarQuando = (novoTipo: Automacao["tipo"]) => {
+    setTipo(novoTipo);
+    if (novoTipo === "primeira_mensagem") setAcao("fluxo");
+  };
+
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
-    const linha = { nome: nome.trim(), texto: texto.trim(), campanhas: todas ? null : escolhidas };
+    const linha = {
+      nome: nome.trim(),
+      tipo,
+      texto: acaoFinal === "texto" ? texto.trim() : null,
+      fluxo_id: acaoFinal === "fluxo" ? fluxoFinal : null,
+      campanhas: tipo === "primeira_mensagem" || todas ? null : escolhidas,
+    };
     const deu = await gravar(
       async () =>
         regra
           ? await banco.from("automacoes").update(linha).eq("id", regra.id)
-          : // Nasce desligada: quem cria confere o texto antes de ligar.
+          : // Nasce desligada: quem cria confere antes de ligar.
             await banco.from("automacoes").insert({ empresa_id: empresa, ...linha }),
-      regra ? "Regra salva." : "Regra criada. Ligue quando o texto estiver certo.",
+      regra ? "Regra salva." : "Regra criada. Ligue quando estiver certa.",
     );
     if (deu) fechar();
   };
+
   return (
     <Janela
-      titulo={regra ? `Mudar "${regra.nome}"` : "Nova regra de boas-vindas"}
-      descricao="A mensagem vai pelo WhatsApp da empresa para o lead que acabou de chegar. Não vai para quem já tem conversa aberta nem para quem começou a conversa pelo WhatsApp."
+      titulo={regra ? `Mudar "${regra.nome}"` : "Nova regra"}
+      descricao="Escolha quando a regra começa e o que ela faz pelo WhatsApp da empresa. A regra nasce desligada para você conferir antes de ligar."
       larga
       fechar={fechar}
     >
-      <form onSubmit={salvar} className="grid gap-3">
+      <form onSubmit={salvar} className="grid gap-4">
         <Campo rotulo="Nome da regra">
           <Input
             aria-label="Nome da regra"
@@ -374,50 +423,125 @@ function RegraJanela({
             onChange={(e) => setNome(e.target.value)}
           />
         </Campo>
-        <Campo rotulo="Mensagem">
-          <Textarea
-            aria-label="Mensagem"
-            rows={4}
-            maxLength={1000}
-            required
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">
-            Escreva {"{nome}"} onde quiser o primeiro nome do lead.
-          </p>
-        </Campo>
-        {texto.trim() && (
-          <p className="rounded-md border bg-muted/50 p-2 text-sm break-words whitespace-pre-wrap">
-            <span className="block text-xs text-muted-foreground">Como a Maria Silva vai ler:</span>
-            {previa(texto.trim(), "Maria Silva")}
-          </p>
-        )}
         <fieldset className="grid gap-2 text-sm">
-          <legend className="mb-1.5 text-sm font-medium">Campanhas</legend>
-          <label className="flex items-center gap-2">
-            <Checkbox checked={todas} onCheckedChange={(v) => setTodas(v === true)} />
-            Todas as campanhas
-          </label>
-          {!todas &&
-            (campanhas.length === 0 ? (
-              <p className="text-muted-foreground">Nenhuma campanha criada nesta empresa.</p>
-            ) : (
-              campanhas.map((c) => (
-                <label key={c.id} className="flex items-center gap-2 pl-6">
-                  <Checkbox
-                    checked={escolhidas.includes(c.id)}
-                    onCheckedChange={(v) =>
-                      setEscolhidas(
-                        v === true ? [...escolhidas, c.id] : escolhidas.filter((x) => x !== c.id),
-                      )
-                    }
-                  />
-                  {c.nome}
-                </label>
-              ))
-            ))}
+          <legend className="mb-1.5 text-sm font-medium">Quando</legend>
+          <RadioGroup
+            aria-label="Quando"
+            value={tipo}
+            onValueChange={(v) => mudarQuando(v as Automacao["tipo"])}
+          >
+            <label className="flex items-center gap-2">
+              <RadioGroupItem value="boas_vindas" />
+              {QUANDO.boas_vindas}
+            </label>
+            <label className="flex items-center gap-2">
+              <RadioGroupItem value="primeira_mensagem" />
+              {QUANDO.primeira_mensagem}
+            </label>
+          </RadioGroup>
         </fieldset>
+        <fieldset className="grid gap-2 text-sm">
+          <legend className="mb-1.5 text-sm font-medium">O que fazer</legend>
+          {fluxo ? (
+            <p className="rounded-md border bg-muted/50 px-3 py-2 break-words">
+              Começar o fluxo: <span className="font-medium">{fluxo.nome}</span>
+            </p>
+          ) : (
+            <>
+              <RadioGroup
+                aria-label="O que fazer"
+                value={acaoFinal}
+                onValueChange={(v) => setAcao(v as "texto" | "fluxo")}
+              >
+                <label className="flex items-center gap-2">
+                  <RadioGroupItem value="texto" disabled={tipo === "primeira_mensagem"} />
+                  <span className={tipo === "primeira_mensagem" ? "text-muted-foreground" : ""}>
+                    Enviar uma mensagem
+                  </span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <RadioGroupItem value="fluxo" />
+                  Começar um fluxo
+                </label>
+              </RadioGroup>
+              {tipo === "primeira_mensagem" && (
+                <p className="text-xs text-muted-foreground">
+                  Quando o cliente começa uma conversa, a regra sempre começa um fluxo.
+                </p>
+              )}
+            </>
+          )}
+        </fieldset>
+        {acaoFinal === "texto" ? (
+          <>
+            <Campo rotulo="Mensagem">
+              <Textarea
+                aria-label="Mensagem"
+                rows={4}
+                maxLength={1000}
+                required
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Escreva {"{nome}"} onde quiser o primeiro nome do lead.
+              </p>
+            </Campo>
+            {texto.trim() && (
+              <p className="rounded-md border bg-muted/50 p-2 text-sm break-words whitespace-pre-wrap">
+                <span className="block text-xs text-muted-foreground">
+                  Como a Maria Silva vai ler:
+                </span>
+                {previa(texto.trim(), "Maria Silva")}
+              </p>
+            )}
+          </>
+        ) : (
+          !fluxo && (
+            <Campo rotulo="Fluxo">
+              {fluxos.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nenhum fluxo criado nesta empresa. Crie um na tela Fluxos.
+                </p>
+              ) : (
+                <Escolha
+                  rotulo="Fluxo"
+                  placeholder="Escolha um fluxo"
+                  value={fluxoId}
+                  onChange={setFluxoId}
+                  opcoes={fluxos.map((f) => ({ v: f.id, l: f.nome }))}
+                />
+              )}
+            </Campo>
+          )
+        )}
+        {tipo === "boas_vindas" && (
+          <fieldset className="grid gap-2 text-sm">
+            <legend className="mb-1.5 text-sm font-medium">Campanhas</legend>
+            <label className="flex items-center gap-2">
+              <Checkbox checked={todas} onCheckedChange={(v) => setTodas(v === true)} />
+              Todas as campanhas
+            </label>
+            {!todas &&
+              (campanhas.length === 0 ? (
+                <p className="text-muted-foreground">Nenhuma campanha criada nesta empresa.</p>
+              ) : (
+                campanhas.map((c) => (
+                  <label key={c.id} className="flex items-center gap-2 pl-6">
+                    <Checkbox
+                      checked={escolhidas.includes(c.id)}
+                      onCheckedChange={(v) =>
+                        setEscolhidas(
+                          v === true ? [...escolhidas, c.id] : escolhidas.filter((x) => x !== c.id),
+                        )
+                      }
+                    />
+                    {c.nome}
+                  </label>
+                ))
+              ))}
+          </fieldset>
+        )}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={fechar}>
             Cancelar
