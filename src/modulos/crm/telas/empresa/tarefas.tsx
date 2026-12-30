@@ -15,6 +15,7 @@ import {
   type Tarefa,
 } from "@/modulos/crm/dados/empresa";
 import { telasDa } from "@/modulos/crm/regras/menu";
+import { QuadroDeAtividades } from "@/modulos/crm/telas/empresa/quadro-de-atividades";
 
 function grupo(t: Tarefa, agora: Date): string {
   if (t.feita_em) return "Feitas";
@@ -35,6 +36,14 @@ const MEXE: Perfil[] = [
   "gestor_crm",
 ];
 const TODAS = "todas";
+const VISAO = "atividades-em-quadro";
+function visaoLembrada() {
+  try {
+    return localStorage.getItem(VISAO) === "1";
+  } catch {
+    return false;
+  }
+}
 
 /** O painel de atividades. Dentro da empresa abre com as dela; no grupo, com as da pessoa em todas. */
 export function Tarefas({ empresa }: { empresa?: string }) {
@@ -43,6 +52,15 @@ export function Tarefas({ empresa }: { empresa?: string }) {
   const [onde, setOnde] = useState(empresa ?? TODAS);
   const [quem, setQuem] = useState(empresa ? "todos" : "eu");
   const [nova, setNova] = useState(false);
+  const [emQuadro, setEmQuadro] = useState(visaoLembrada);
+  function trocarVisao() {
+    setEmQuadro(!emQuadro);
+    try {
+      localStorage.setItem(VISAO, emQuadro ? "0" : "1");
+    } catch {
+      // Navegador sem armazenamento: a escolha vale só até recarregar.
+    }
+  }
   const tem = (id: string, tela: string) => telasDa(id, acesso).some((t) => t.tela === tela);
   const minhas = acesso.empresas.filter((e) => e.id === empresa || tem(e.id, "tarefas"));
   const q = useTarefasDe(onde === TODAS ? minhas.map((e) => e.id) : [onde]);
@@ -52,6 +70,9 @@ export function Tarefas({ empresa }: { empresa?: string }) {
   return (
     <div>
       <Cabecalho titulo="Atividades" descricao="O que precisa ser feito, por prazo.">
+        <Button variant="outline" onClick={trocarVisao}>
+          {emQuadro ? "Ver em lista" : "Ver em quadro"}
+        </Button>
         {onde !== TODAS && pode(onde, ...MEXE) && (
           <Button onClick={() => setNova(true)}>Nova tarefa</Button>
         )}
@@ -90,6 +111,11 @@ export function Tarefas({ empresa }: { empresa?: string }) {
         <Falha erro={q.error} />
       ) : lista.length === 0 ? (
         <Vazio>Nenhuma atividade.</Vazio>
+      ) : emQuadro ? (
+        <QuadroDeAtividades
+          lista={lista}
+          {...(onde === TODAS && { nomeDa: (id) => minhas.find((e) => e.id === id)?.nome })}
+        />
       ) : (
         <div className="grid gap-6">
           {["Atrasadas", "Hoje", "Próximas", "Sem data", "Feitas"].map((nome) => {

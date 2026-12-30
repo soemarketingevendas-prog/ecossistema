@@ -116,6 +116,10 @@ export interface Tarefa {
   negocio_id: string | null;
   /** Preenchida quando a tarefa é a parte de uma venda. */
   parte_id: string | null;
+  /** Do quadro de atividades (banco/69). O banco de antes não devolve. */
+  situacao?: string;
+  descricao?: string | null;
+  criada_por?: string | null;
   contato: { nome: string } | null;
 }
 export interface Canal {
@@ -362,7 +366,8 @@ const tarefasDa = (e: string, semContatos: boolean) =>
   lista<Tarefa>(e, "tarefas", async () => {
     const r = await da(
       "tarefas",
-      "id,empresa_id,titulo,vence_em,responsavel,feita_em,contato_id,negocio_id,parte_id,contato:contatos(nome)",
+      // "*": as colunas do quadro (banco/69) vêm quando o banco já as tem.
+      "*,contato:contatos(nome)",
       e,
     )
       .order("vence_em")

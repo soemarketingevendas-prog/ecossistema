@@ -847,6 +847,8 @@ const campanhas: Linha[] = [
 const entradasDa = (id: unknown) =>
   campanhas.flatMap((c) => c["entradas"] as Linha[]).find((e) => e["id"] === id)!;
 
+// Quem foi incluído em cada atividade do quadro (banco/69).
+const participantesDemo: Linha[] = [];
 const tabelas: Record<string, Linha[]> = {
   captacao_envios: envios,
   empresas: [
@@ -888,6 +890,8 @@ const tabelas: Record<string, Linha[]> = {
   mensagens,
   ligacoes,
   tarefas,
+  tarefa_participantes: participantesDemo,
+  tarefa_comentarios: [],
   partes_da_venda: partesDaVenda,
   reunioes,
   funis: [
@@ -1620,6 +1624,21 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     return codigo;
   },
   salvar_respostas_implantacao: ({ p_empresa, p }) => receberDemo(p_empresa, p, EU),
+  participar_da_tarefa: ({ p_tarefa, p_email, p_entra }) => {
+    const t = tarefas.find((x) => x["id"] === p_tarefa);
+    if (!t) throw new Error("Sem permissão");
+    const i = participantesDemo.findIndex(
+      (p) => p["tarefa_id"] === p_tarefa && p["email"] === p_email,
+    );
+    if (i >= 0) participantesDemo.splice(i, 1);
+    if (p_entra)
+      participantesDemo.push({
+        tarefa_id: p_tarefa,
+        empresa_id: t["empresa_id"],
+        email: p_email,
+      });
+  },
+  equipe_da_tarefa: () => [...new Set([EU, DONO, ...VENDEDORES])].sort(),
   minha_entrada: ({ p_empresa }) => {
     const u = entradasDemo.filter((e) => e["empresa_id"] === p_empresa && e["autor"] === EU).at(-1);
     if (!u) return null;
@@ -2229,6 +2248,7 @@ function consulta(tabela: string) {
     "setores",
     "contato_etiquetas",
     "tarefas",
+    "tarefa_comentarios",
     "reunioes",
     "canais",
     "mensagens",
@@ -2333,6 +2353,7 @@ function consulta(tabela: string) {
       };
       if (nova["contato_id"])
         nova["contato"] = contatos.find((c) => c["id"] === nova["contato_id"]);
+      if (tabela === "tarefa_comentarios") nova["em"] = nova["criado_em"];
       if (tabela === "canais") nova["situacao"] = "desligado";
       if (tabela === "setores") nova["ativo"] = true;
       T.push(nova);
