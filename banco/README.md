@@ -68,6 +68,7 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `62-formulario-de-implantacao.sql` | Formulário de implantação: link por cliente, sem login, que guarda as respostas e marca a etapa 1. Confere CNPJ, e-mails e telefones. Precisa do `61`. Ensaio: `ensaio-62.mjs` | Teste e produção |
 | `63-modulos-sensiveis.sql` | Automações, IA, conexões e desenho do funil só com o Diretor do grupo e o Implantador nas empresas do grupo; conversas ligadas em todas; captação e ficha de aluno na Via Direta. Precisa do `57`. Ensaio: `ensaio-63.mjs` | Teste e produção |
 | `64-avisos-da-implantacao.sql` | Avisos da implantação por tarefa, lembretes de 7 dias, histórico da ficha e treinamento na agenda da equipe. Liga o agendador de 5 em 5 minutos onde existe o `pg_cron`. Precisa do `62`. Ensaio: `ensaio-64.mjs` | Teste e produção |
+| `65-importar-contatos.sql` | Importar contatos de planilha: a mesma função confere e grava, sem repetir quem já existe. Só direção e gestão comercial. Precisa do `30` e do `63`. Ensaio: `ensaio-65.mjs` | Teste e produção |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
