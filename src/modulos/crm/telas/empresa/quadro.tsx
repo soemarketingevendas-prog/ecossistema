@@ -29,16 +29,13 @@ import {
 } from "@/modulos/crm/dados/empresa";
 import { atrasada, PRIORIDADES, proximaTarefa } from "@/modulos/crm/regras/oportunidade";
 import { useArrastar } from "@/modulos/crm/telas/arrastar";
-import { ETAPAS, GANHO, PERDIDO } from "@/marcas/paleta";
+import { Coluna, corDaColuna } from "@/modulos/crm/telas/coluna";
 
 import { Foto, Selos } from "./comum";
 import { Configurar } from "./configurar";
 import { useMudarEtapa } from "./mudar-etapa";
 import { NovaOportunidade } from "./nova-oportunidade";
 import { FichaDaOportunidade, usePodeMudar } from "./oportunidade";
-
-const corDaColuna = (tipo: string, i: number) =>
-  tipo === "ganho" ? GANHO : tipo === "perdido" ? PERDIDO : ETAPAS[i % ETAPAS.length];
 
 export function combina(busca: string, ...campos: (string | null)[]): boolean {
   const b = simplificar(busca);
@@ -71,7 +68,7 @@ export function Pipeline({ empresa }: { empresa: string }) {
   ].sort();
 
   return (
-    <div>
+    <div className="min-w-0">
       <Cabecalho titulo="Pipeline" descricao="Arraste a oportunidade para mudar de etapa.">
         <Button variant="outline" onClick={() => setEmLista(!emLista)}>
           {emLista ? <Columns3 className="size-4" /> : <List className="size-4" />}
@@ -108,7 +105,7 @@ export function Pipeline({ empresa }: { empresa: string }) {
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
-        <div className="grid grid-cols-2 gap-2 sm:flex">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <Escolha
             rotulo="Etiqueta"
             className="sm:w-48"
@@ -220,37 +217,30 @@ function Quadro({
           const itens = negocios.filter((n) => n.etapa_id === e.id);
           const soma = itens.reduce((t, n) => t + n.valor, 0);
           return (
-            <section
+            <Coluna
               key={e.id}
-              data-etapa={e.id}
-              aria-label={e.nome}
-              className={`min-h-72 w-64 shrink-0 rounded-lg border border-t-4 p-2 ${arrasto?.sobre === e.id ? "bg-accent" : "bg-muted/50"}`}
-              style={{ borderTopColor: corDaColuna(e.tipo, i) }}
+              titulo={e.nome}
+              total={itens.length}
+              cor={corDaColuna(e.tipo, i)}
+              detalhe={fmtReais(soma)}
+              etapa={e.id}
+              alvo={arrasto?.sobre === e.id}
             >
-              <h2 className="flex items-center justify-between gap-2 px-1 text-sm font-semibold">
-                <span className="truncate">{e.nome}</span>
-                <span>{itens.length}</span>
-              </h2>
-              <p className="px-1 pb-2 text-xs text-muted-foreground tabular-nums">
-                {fmtReais(soma)}
-              </p>
-              <div className="grid gap-2">
-                {itens.map((n) => (
-                  <Cartao
-                    key={n.id}
-                    empresa={empresa}
-                    negocio={n}
-                    tarefas={tarefas}
-                    naoLidas={
-                      conversas.data?.find((c) => c.contato_id === n.contato_id)?.nao_lidas ?? 0
-                    }
-                    apagado={levado?.id === n.id}
-                    abrir={() => setAberto(n.id)}
-                    {...(podeArrastar ? { pegar: (ev) => pegar(n.id, ev) } : {})}
-                  />
-                ))}
-              </div>
-            </section>
+              {itens.map((n) => (
+                <Cartao
+                  key={n.id}
+                  empresa={empresa}
+                  negocio={n}
+                  tarefas={tarefas}
+                  naoLidas={
+                    conversas.data?.find((c) => c.contato_id === n.contato_id)?.nao_lidas ?? 0
+                  }
+                  apagado={levado?.id === n.id}
+                  abrir={() => setAberto(n.id)}
+                  {...(podeArrastar ? { pegar: (ev) => pegar(n.id, ev) } : {})}
+                />
+              ))}
+            </Coluna>
           );
         })}
       </div>
@@ -303,9 +293,9 @@ function Cartao({
       type="button"
       onClick={abrir}
       {...(pegar ? { onPointerDown: pegar } : {})}
-      className={`grid ${pegar ? "cursor-grab select-none [-webkit-touch-callout:none]" : "cursor-pointer"} gap-1.5 rounded-md border bg-card p-3 text-left text-sm hover:border-ring ${apagado ? "opacity-40" : ""}`}
+      className={`grid w-full min-w-0 grid-cols-1 ${pegar ? "cursor-grab select-none [-webkit-touch-callout:none]" : "cursor-pointer"} gap-1.5 rounded-md border bg-card p-3 text-left text-sm hover:border-ring ${apagado ? "opacity-40" : ""}`}
     >
-      <span className="flex items-center gap-2">
+      <span className="flex min-w-0 items-center gap-2">
         <Foto nome={n.contato.nome} className="size-8" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{n.contato.nome}</span>
@@ -315,38 +305,42 @@ function Cartao({
         </span>
         {naoLidas > 0 && (
           <span
-            className="flex items-center gap-1 text-xs font-semibold"
+            className="flex shrink-0 items-center gap-1 text-xs font-semibold"
             aria-label={`${naoLidas} mensagens não lidas`}
           >
             <MessageCircle className="size-3.5" /> {naoLidas}
           </span>
         )}
       </span>
-      {n.titulo !== n.contato.nome && <span className="break-words">{n.titulo}</span>}
+      {n.titulo !== n.contato.nome && <span className="min-w-0 break-words">{n.titulo}</span>}
       {(n.valor > 0 || n.prioridade !== "media") && (
-        <span className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <span className="font-semibold tabular-nums">{n.valor > 0 && fmtReais(n.valor)}</span>
           <Prioridade valor={n.prioridade} />
         </span>
       )}
       <Selos empresa={empresa} contato={n.contato} />
       {n.motivo_perda && (
-        <span className="text-xs text-muted-foreground">Motivo: {n.motivo_perda}</span>
+        <span className="min-w-0 break-words text-xs text-muted-foreground">
+          Motivo: {n.motivo_perda}
+        </span>
       )}
       {n.proximo_contato && aberto && (
-        <span className={`text-xs ${atrasado ? "font-semibold text-destructive" : ""}`}>
+        <span className={`min-w-0 text-xs ${atrasado ? "font-semibold text-destructive" : ""}`}>
           {atrasado ? "Contato atrasado: " : "Contato: "}
           {fmtDataHora(n.proximo_contato)}
         </span>
       )}
       {tarefa && (
-        <span className={`text-xs break-words ${venceu ? "font-semibold text-destructive" : ""}`}>
+        <span
+          className={`min-w-0 break-words text-xs ${venceu ? "font-semibold text-destructive" : ""}`}
+        >
           {venceu ? "Tarefa atrasada: " : "Tarefa: "}
           {tarefa.titulo}
         </span>
       )}
       {aberto && (
-        <span className="text-xs text-muted-foreground">
+        <span className="min-w-0 text-xs text-muted-foreground">
           Nesta etapa {haQuantoTempo(n.etapa_desde, agora)}
         </span>
       )}

@@ -252,6 +252,12 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 - **Empresa cliente.** Em "Sua implantação", a direção do cliente vê o que enviou, só para leitura.
 - **Banco:** `banco/62-formulario-de-implantacao.sql`. Endereço novo, sem login: `/i/<código>`.
 
+## 0.33.1 (29/12/2026)
+
+- O funil da Via Direta fica com o mesmo visual do Pipeline das outras empresas, nos alunos e nos instrutores.
+- Os cartões não passam mais por cima da coluna ao lado, e os filtros do Pipeline quebram de linha em vez de empurrar a tela.
+- Em tela larga as colunas dividem o espaço; no celular só o quadro rola de lado.
+
 ## 0.33.0 (29/12/2026)
 
 - **Implantação do CRM em 16 etapas.** Cada cliente da SOE Sales tem uma ficha com as 16 etapas, em quatro grupos:
