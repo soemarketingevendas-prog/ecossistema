@@ -232,7 +232,7 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
-## 0.38.0 (30/12/2026)
+## 0.39.0 (30/12/2026)
 
 - **Tela nova "Fluxos".** O caminho da conversa do WhatsApp até chegar a uma pessoa, desenhado em passos: enviar
   mensagem, perguntar com opções, colocar etiqueta, mudar etapa do funil, passar para a IA e passar para uma pessoa.
@@ -244,7 +244,7 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
   equipe escrever ou assumir, se o cliente responder "SAIR", se ele errar a opção duas vezes ou sumir por 30 minutos.
 - **Inbox.** "Com a IA" virou "Atendimento automático", porque agora vale para a IA e para o fluxo.
 - **Nada sai ainda:** depende do WhatsApp ligado em cada empresa.
-- **Banco:** `banco/66-fluxos-de-atendimento.sql` e, só no teste, `banco/67-fluxo-ficticio.sql`.
+- **Banco:** `banco/67-fluxos-de-atendimento.sql` e, só no teste, `banco/68-fluxo-ficticio.sql`.
 
 ## 0.37.0 (30/12/2026)
 

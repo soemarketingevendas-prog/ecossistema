@@ -25,7 +25,7 @@ export const useAutomacoesDa = (empresa: string) =>
     },
   });
 
-/** Os fluxos de atendimento da empresa (banco/66). */
+/** Os fluxos de atendimento da empresa (banco/67). */
 export const useFluxosDa = (empresa: string) =>
   useQuery({
     queryKey: ["crm", empresa, "fluxos"],

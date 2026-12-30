@@ -167,7 +167,7 @@ export interface Agente {
 
 export function criarAgente({ banco, provedor, enviar, registrar }: DependenciasDoAgente): Agente {
   const sair = async (gravado: unknown) => {
-    // O fluxo de atendimento (banco/66) pode deixar várias mensagens, na ordem de saída.
+    // O fluxo de atendimento (banco/67) pode deixar várias mensagens, na ordem de saída.
     for (const id of [(gravado as { enviar?: unknown } | null)?.enviar].flat()) {
       if (typeof id !== "string") continue;
       // Se um envio falhar, ela e as seguintes ficam na fila, na ordem, e a passada de cada minuto leva.

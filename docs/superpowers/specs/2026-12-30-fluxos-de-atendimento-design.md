@@ -1,6 +1,6 @@
 # Fluxos de atendimento (chatbot) — desenho
 
-Data: 30/12/2026 · Situação: pedido pelo Neto em 30/12/2026. Construído na 0.38.0, só no ambiente de teste.
+Data: 30/12/2026 · Situação: pedido pelo Neto em 30/12/2026. Construído na 0.39.0, só no ambiente de teste.
 
 ## Para que serve
 

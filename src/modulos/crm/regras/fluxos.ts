@@ -1,4 +1,4 @@
-/** O caminho da conversa do WhatsApp até chegar a uma pessoa. Espelha banco/66-fluxos-de-atendimento.sql. */
+/** O caminho da conversa do WhatsApp até chegar a uma pessoa. Espelha banco/67-fluxos-de-atendimento.sql. */
 export type TipoDePasso = "mensagem" | "pergunta" | "etiqueta" | "etapa" | "ia" | "pessoa";
 
 export interface Opcao {

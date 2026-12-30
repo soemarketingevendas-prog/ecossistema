@@ -898,7 +898,7 @@ const tabelas: Record<string, Linha[]> = {
       ativa: false,
     },
   ],
-  /** Espelha banco/67-fluxo-ficticio.sql. */
+  /** Espelha banco/68-fluxo-ficticio.sql. */
   fluxos: [
     {
       id: "fl0",

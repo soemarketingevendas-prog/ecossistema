@@ -1,4 +1,4 @@
--- SÓ NO BANCO DE TESTE, nunca em banco real: o fluxo do desenho, na SOE Sales, com a automação desligada. Precisa do 66.
+-- SÓ NO BANCO DE TESTE, nunca em banco real: o fluxo do desenho, na SOE Sales, com a automação desligada. Precisa do 67.
 do $$ declare et uuid; tag uuid; f uuid; begin
   if not exists(select 1 from auth.users where email like '%@teste.example') then raise exception 'Este arquivo é só do banco de teste'; end if;
   select e.id into et from public.funil_etapas e join public.funis u on u.id=e.funil_id where u.empresa_id='soe-sales' and u.ativo and e.tipo='aberta' and not e.automatica and not e.exige_data order by u.ordem, u.nome, e.ordem offset 1 limit 1;
