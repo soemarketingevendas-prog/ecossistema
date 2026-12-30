@@ -129,3 +129,8 @@ export function faltaNoAgente(a: AgenteIa): string | null {
     return "Para ligar, escreva o que ele deve saber (ao menos uma frase).";
   return null;
 }
+
+export const QUANDO: Record<Automacao["tipo"], string> = {
+  boas_vindas: "O lead chega por uma campanha",
+  primeira_mensagem: "O cliente começa uma conversa",
+};

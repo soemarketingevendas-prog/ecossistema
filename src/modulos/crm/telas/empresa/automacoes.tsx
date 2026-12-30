@@ -27,17 +27,13 @@ import {
   TEMPO_PADRAO,
   type Automacao,
   type Tempo,
+  QUANDO,
 } from "@/modulos/crm/regras/automacoes";
 import { LIMITE_PADRAO } from "@/modulos/crm/regras/conversas";
 import { AgenteDeIa } from "@/modulos/crm/telas/empresa/agente-ia";
 import { ConsumoDoMes } from "@/modulos/crm/telas/empresa/consumo";
 
 type Campanha = { id: string; nome: string };
-
-export const QUANDO: Record<Automacao["tipo"], string> = {
-  boas_vindas: "O lead chega por uma campanha",
-  primeira_mensagem: "O cliente começa uma conversa",
-};
 
 /** Regras que o sistema cumpre sozinho: boas-vindas, fluxos e o que fazer quando ninguém responde. */
 export function Automacoes({ empresa }: { empresa: string }) {

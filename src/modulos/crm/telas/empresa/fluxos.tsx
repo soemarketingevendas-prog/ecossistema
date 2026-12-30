@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAutomacoesDa, useFluxosDa } from "@/modulos/crm/dados/automacoes";
 import { useCaptacao } from "@/modulos/crm/dados/captacao";
 import { banco, useEtiquetasDa, useFunisDa, useGravar } from "@/modulos/crm/dados/empresa";
-import { alcance, type Automacao } from "@/modulos/crm/regras/automacoes";
+import { alcance, QUANDO, type Automacao } from "@/modulos/crm/regras/automacoes";
 import {
   desenhar,
   faltaNoFluxo,
@@ -37,7 +37,7 @@ import {
   type Passo,
   type TipoDePasso,
 } from "@/modulos/crm/regras/fluxos";
-import { QUANDO, RegraJanela } from "@/modulos/crm/telas/empresa/automacoes";
+import { RegraJanela } from "@/modulos/crm/telas/empresa/automacoes";
 
 type Campanha = { id: string; nome: string };
 type ItemDoCaminho = { id: string; numero: number; tipo: TipoDePasso };
@@ -217,21 +217,13 @@ function EditorFluxo({
   const partes = useMemo(() => desenhar(passos), [passos]);
   const desenhados = useMemo(() => listarDesenhados(partes), [partes]);
 
-  const opcoesEtiqueta: Opcao[] = useMemo(
-    () =>
-      etiquetas.map((e) =>
-        e.grupo ? { v: e.id, l: e.nome, grupo: e.grupo } : { v: e.id, l: e.nome },
-      ),
-    [etiquetas],
+  const opcoesEtiqueta: Opcao[] = etiquetas.map((e) =>
+    e.grupo ? { v: e.id, l: e.nome, grupo: e.grupo } : { v: e.id, l: e.nome },
   );
-  const opcoesEtapa: Opcao[] = useMemo(
-    () =>
-      funis.flatMap((funil) =>
-        funil.etapas
-          .filter((e) => e.tipo === "aberta" && !e.automatica && !e.exige_data)
-          .map((e) => ({ v: e.id, l: e.nome, grupo: funil.nome })),
-      ),
-    [funis],
+  const opcoesEtapa: Opcao[] = funis.flatMap((funil) =>
+    funil.etapas
+      .filter((e) => e.tipo === "aberta" && !e.automatica && !e.exige_data)
+      .map((e) => ({ v: e.id, l: e.nome, grupo: funil.nome })),
   );
 
   const mudaPasso = (id: string, mudanca: Partial<Passo>) =>
@@ -263,9 +255,7 @@ function EditorFluxo({
     setPassos((atual) => {
       const limpo = ligar(atual, { de: passoId, opcao: indice }, null);
       return limpo.map((p) =>
-        p.id === passoId
-          ? { ...p, opcoes: (p.opcoes ?? []).filter((_, i) => i !== indice) }
-          : p,
+        p.id === passoId ? { ...p, opcoes: (p.opcoes ?? []).filter((_, i) => i !== indice) } : p,
       );
     });
 
@@ -525,9 +515,7 @@ function EditorFluxo({
             Salve o fluxo para escolher quando ele começa.
           </p>
         ) : usos.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Nenhum gatilho ligado a este fluxo.
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">Nenhum gatilho ligado a este fluxo.</p>
         ) : (
           <ul aria-label="Gatilhos" className="mt-3 divide-y">
             {usos.map((a) => {
@@ -639,9 +627,7 @@ function BotaoAdicionar({
   const tipos = passos.length < MAX_PASSOS ? tiposQueCabem(passos, lugar) : [];
   const temPergunta = caminho.some((c) => c.tipo === "pergunta");
   const voltas =
-    acaba && lugar && temPergunta
-      ? desenhados.filter((d) => podeIrPara(passos, lugar, d.id))
-      : [];
+    acaba && lugar && temPergunta ? desenhados.filter((d) => podeIrPara(passos, lugar, d.id)) : [];
 
   if (tipos.length === 0 && voltas.length === 0) return null;
 
@@ -770,7 +756,11 @@ function CartaoPasso({
                     disabled={opcoes.length <= 2}
                     onClick={() => pedirTirarOpcao(passo, i, numero)}
                   >
-                    Tirar<span className="sr-only"> opção {i + 1} do passo {numero}</span>
+                    Tirar
+                    <span className="sr-only">
+                      {" "}
+                      opção {i + 1} do passo {numero}
+                    </span>
                   </Button>
                 </li>
               ))}

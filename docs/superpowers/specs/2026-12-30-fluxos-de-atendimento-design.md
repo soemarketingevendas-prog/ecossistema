@@ -18,14 +18,14 @@ pessoa. A ROTA entrega a estrutura; quem monta e liga os fluxos são eles.
 
 ## Passos
 
-| Passo | O que faz |
-| --- | --- |
-| Enviar mensagem | Texto; `{nome}` vira o primeiro nome |
-| Perguntar com opções | Texto e de 2 a 9 opções numeradas; cada opção tem o seu caminho |
-| Colocar etiqueta | No contato |
-| Mudar etapa do funil | No card aberto do contato naquele funil. Sem card, segue sem mudar |
-| Passar para a IA | O agente de IA da empresa faz as perguntas dele |
-| Passar para uma pessoa | Vendedor do lead, com nota e tarefa "Atender" |
+| Passo                  | O que faz                                                          |
+| ---------------------- | ------------------------------------------------------------------ |
+| Enviar mensagem        | Texto; `{nome}` vira o primeiro nome                               |
+| Perguntar com opções   | Texto e de 2 a 9 opções numeradas; cada opção tem o seu caminho    |
+| Colocar etiqueta       | No contato                                                         |
+| Mudar etapa do funil   | No card aberto do contato naquele funil. Sem card, segue sem mudar |
+| Passar para a IA       | O agente de IA da empresa faz as perguntas dele                    |
+| Passar para uma pessoa | Vendedor do lead, com nota e tarefa "Atender"                      |
 
 Caminho que acaba sem dizer o próximo passo passa para uma pessoa: nenhuma conversa fica solta.
 
