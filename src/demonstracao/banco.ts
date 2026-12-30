@@ -1271,6 +1271,25 @@ const compras = (empresa: string): { contato: string; id: string; valor: number;
           valor: n["valor"],
           em: n["fechado_em"],
         }));
+// Entradas da equipe no CRM de cliente (banco/66): a demonstração guarda só enquanto a página fica aberta.
+const entradasDemo: Linha[] = [];
+function entrarDemo(empresa: string, motivo: string, tipo: "livre" | "pedido") {
+  if (String(motivo).trim().length < 5)
+    throw new Error("Escreva o motivo da entrada, com 5 a 500 letras");
+  entradasDemo.push({
+    id: entradasDemo.length + 1,
+    empresa_id: empresa,
+    cliente: crms.find((c) => c["id"] === empresa)?.["nome"] ?? empresa,
+    autor: EU,
+    motivo: String(motivo).trim(),
+    tipo,
+    situacao: tipo === "livre" ? "aberta" : "pendente",
+    criado_em: new Date().toISOString(),
+    respondido_por: null,
+    respondido_em: null,
+    vale_ate: tipo === "livre" ? new Date(Date.now() + 86_400_000).toISOString() : null,
+  });
+}
 const funcoes: Record<string, (p: Linha) => unknown> = {
   /** Espelham banco/13-regras-dos-setores.sql. */
   clientes_da_empresa: (p) => {
@@ -1639,6 +1658,30 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     return codigo;
   },
   salvar_respostas_implantacao: ({ p_empresa, p }) => receberDemo(p_empresa, p, EU),
+  minha_entrada: ({ p_empresa }) => {
+    const u = entradasDemo.filter((e) => e["empresa_id"] === p_empresa && e["autor"] === EU).at(-1);
+    if (!u) return null;
+    return u["situacao"] === "pendente" || u["situacao"] === "negada" ? u["situacao"] : "valendo";
+  },
+  entrar_no_cliente: ({ p_empresa, p_motivo }) => void entrarDemo(p_empresa, p_motivo, "livre"),
+  pedir_entrada: ({ p_empresa, p_motivo }) => void entrarDemo(p_empresa, p_motivo, "pedido"),
+  responder_entrada: ({ p_id, p_aprova }) => {
+    const e = entradasDemo.find((x) => x["id"] === p_id && x["situacao"] === "pendente");
+    if (!e) throw new Error("Pedido não encontrado");
+    Object.assign(e, {
+      situacao: p_aprova ? "aprovada" : "negada",
+      respondido_por: EU,
+      respondido_em: new Date().toISOString(),
+      vale_ate: p_aprova ? new Date(Date.now() + 86_400_000).toISOString() : null,
+    });
+  },
+  // Cópias: a tela compara a resposta nova com a anterior, e a mesma linha alterada pareceria igual.
+  pedidos_de_entrada: ({ p_empresa }) =>
+    entradasDemo
+      .filter((e) => e["empresa_id"] === p_empresa && e["tipo"] === "pedido")
+      .map((e) => ({ ...e }))
+      .reverse(),
+  entradas_registro: () => entradasDemo.map((e) => ({ ...e })).reverse(),
   agendar_treinamento: ({ p_empresa, p_inicio, p_minutos, p_quem }) => {
     implantacaoDemo(crms.find((x) => x["id"] === p_empresa)!);
     if (new Date(p_inicio) < new Date())

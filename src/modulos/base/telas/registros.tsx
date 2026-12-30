@@ -25,6 +25,7 @@ import {
 } from "@/modulos/base/dados/registros";
 import { porOrdemDoGrupo } from "@/modulos/base/regras/capa";
 import { veRegistrosDa, veRegistrosDoGrupo } from "@/modulos/base/regras/navegacao";
+import { EntradasEmClientes } from "@/modulos/base/telas/entrada-no-cliente";
 import {
   ROTULO_TIPO_ERRO,
   departamentoDa,
@@ -61,8 +62,12 @@ export function Registros({ empresa: fixa }: { empresa?: string } = {}) {
 }
 
 function Tela({ veAtividades, fixa }: { veAtividades: boolean; fixa: string | undefined }) {
-  const { empresas, souSuper, ve } = useAcesso();
-  const [aba, setAba] = useState<"atividades" | "erros">(veAtividades ? "atividades" : "erros");
+  const { empresas, souSuper, ve, rota } = useAcesso();
+  // As entradas em clientes são do grupo: o banco entrega todas ao Diretor do grupo e, aos outros, as próprias.
+  const veEntradas = !fixa && rota;
+  const [aba, setAba] = useState<"atividades" | "erros" | "entradas">(
+    veAtividades ? "atividades" : "erros",
+  );
   const [empresa, setEmpresa] = useState("todas");
   const [departamento, setDepartamento] = useState("todos");
   const [pessoaInput, setPessoaInput] = useState("");
@@ -74,7 +79,7 @@ function Tela({ veAtividades, fixa }: { veAtividades: boolean; fixa: string | un
     return () => window.clearTimeout(t);
   }, [pessoaInput]);
 
-  const abaAtual = veAtividades ? aba : "erros";
+  const abaAtual = aba === "atividades" && !veAtividades ? "erros" : aba;
   const empresasVisiveis = empresas
     .filter((e) =>
       abaAtual === "atividades"
@@ -144,11 +149,18 @@ function Tela({ veAtividades, fixa }: { veAtividades: boolean; fixa: string | un
         </Campo>
       </div>
 
-      <Tabs value={abaAtual} onValueChange={(v) => setAba(v as "atividades" | "erros")}>
+      <Tabs value={abaAtual} onValueChange={(v) => setAba(v as typeof aba)}>
         <TabsList>
           {veAtividades && <TabsTrigger value="atividades">Atividades</TabsTrigger>}
           <TabsTrigger value="erros">Erros</TabsTrigger>
+          {veEntradas && <TabsTrigger value="entradas">Entradas em clientes</TabsTrigger>}
         </TabsList>
+
+        {veEntradas && (
+          <TabsContent value="entradas" className="mt-4">
+            {abaAtual === "entradas" && <EntradasEmClientes dias={Number(dias)} pessoa={pessoa} />}
+          </TabsContent>
+        )}
 
         {veAtividades && (
           <TabsContent value="atividades" className="mt-4">

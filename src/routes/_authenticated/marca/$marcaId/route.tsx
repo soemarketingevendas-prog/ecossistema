@@ -4,7 +4,9 @@ import { SemPermissao } from "@/components/base";
 import { useAcesso } from "@/lib/acesso";
 import { VIA } from "@/lib/rotulos";
 import { useTempoReal } from "@/modulos/crm/dados/empresa";
+import { precisaDaPorta, respondePedidos } from "@/modulos/base/regras/entrada-no-cliente";
 import { veAcessosDa, veRegistrosDa } from "@/modulos/base/regras/navegacao";
+import { PedidosDeAcesso, PortaDoCliente } from "@/modulos/base/telas/entrada-no-cliente";
 import { telasDaVia } from "@/modulos/crm/regras/menu";
 import { Ligacoes } from "@/modulos/crm/telas/empresa/chamada";
 
@@ -26,10 +28,18 @@ function Marca() {
     return <Navigate to="/painel" replace />;
   }
   if (!empresas.some((e) => e.id === marcaId)) return <SemPermissao />;
-  if (!temModulo(marcaId, "conversas")) return <Outlet />;
+  // Quem é do grupo dá o motivo antes de ver o cliente: é a entrada registrada que libera os dados (banco/66).
+  if (precisaDaPorta(marcaId, acesso)) return <PortaDoCliente key={marcaId} empresa={marcaId} />;
+  const telas = (
+    <>
+      {respondePedidos(marcaId, acesso) && <PedidosDeAcesso key={marcaId} empresa={marcaId} />}
+      <Outlet />
+    </>
+  );
+  if (!temModulo(marcaId, "conversas")) return telas;
   return (
     <Ligacoes key={marcaId} empresa={marcaId}>
-      <Outlet />
+      {telas}
     </Ligacoes>
   );
 }
