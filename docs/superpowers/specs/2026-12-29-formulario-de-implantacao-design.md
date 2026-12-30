@@ -1,6 +1,6 @@
 # Formulário de implantação (parte 2 da implantação em 16 etapas)
 
-**Situação:** aguardando a aprovação do Neto.
+**Situação:** aprovado pelo Neto em 29/12/2026 e construído na versão 0.34.0 (`banco/62`). Diferenças do desenho: o aceite é um texto fixo, com a política de privacidade da SOE Sales quando cadastrada; e reabrir é gerar um link novo, que abre em branco.
 
 ## Para que serve
 

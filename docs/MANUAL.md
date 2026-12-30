@@ -232,6 +232,26 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.34.0 (29/12/2026)
+
+- **Formulário de implantação.** O cliente preenche por um link, sem login, os dados que só ele tem: empresa,
+  quem vai administrar o CRM, equipe, WhatsApp, horário, contatos antigos, anúncios e treinamento. Ao enviar, as
+  respostas ficam na ficha e a etapa 1 é marcada sozinha.
+- **O link.** Quem cuida da implantação gera na etapa 1 da ficha e copia para mandar. Vale 14 dias e um envio.
+  "Trocar o link" mata o anterior. Depois do envio, "Reabrir com um link novo" deixa o cliente mandar de novo: o
+  formulário abre em branco e o novo envio substitui o anterior.
+- **Depois do envio.** O responsável pela implantação recebe a tarefa "Conferir os dados de <cliente>", com um
+  dia de prazo. Nada é criado sozinho com as respostas: acesso, equipe, funil e WhatsApp seguem com a equipe.
+- **Pela equipe.** "Preencher pela equipe" e "Corrigir respostas" guardam os mesmos dados pela ficha, para quando
+  o cliente passa por ligação ou mensagem. A marcação à mão da etapa 1 continua.
+- **Conferências.** CNPJ com os dígitos certos (aceita o CNPJ com letras), e-mails e telefones válidos, até 30
+  pessoas na equipe e limite de envios por aparelho.
+- **Privacidade.** O formulário pede o aceite de um texto fixo ("Autorizo a SOE Sales a usar estes dados para
+  configurar e manter o CRM contratado") e mostra a política de privacidade cadastrada na Captação da SOE Sales,
+  quando houver. O texto aceito fica guardado com o envio.
+- **Empresa cliente.** Em "Sua implantação", a direção do cliente vê o que enviou, só para leitura.
+- **Banco:** `banco/62-formulario-de-implantacao.sql`. Endereço novo, sem login: `/i/<código>`.
+
 ## 0.33.0 (29/12/2026)
 
 - **Implantação do CRM em 16 etapas.** Cada cliente da SOE Sales tem uma ficha com as 16 etapas, em quatro grupos:

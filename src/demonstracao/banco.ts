@@ -1046,6 +1046,7 @@ const implantacaoDemo = (c: Linha): Linha => {
     parada_motivo: null,
     liberado_ate: 1,
     liberado_motivo: null,
+    formulario: null,
     marcadas: {},
   });
   // Aqui o sistema dá por feitas só as que dependem do cadastro: plano, direção com acesso e funil.
@@ -1080,6 +1081,34 @@ const implantacaoDemo = (c: Linha): Linha => {
     }),
   };
 };
+/** Guarda as respostas do formulário (banco/62), fecha o link e marca a etapa 1. */
+function receberDemo(empresa: string, p: Linha, quem: string | null) {
+  implantacaoDemo(crms.find((x) => x["id"] === empresa)!);
+  const ficha = implantacoesDemo[empresa]!;
+  const { extra, aceite, ...respostas } = p;
+  ficha["formulario"] = {
+    ...ficha["formulario"],
+    respostas: {
+      ...respostas,
+      cnpj: String(respostas["cnpj"]).replace(/\W/g, ""),
+      caminho: respostas["caminho"] || null,
+      treinamento: respostas["treinamento"] || null,
+    },
+    enviado_em: new Date().toISOString(),
+    preenchido_por: quem,
+    ...(quem === null && { codigo: null }),
+  };
+  ficha["marcadas"][1] = {
+    situacao: "feita",
+    nota: quem ? "Respostas preenchidas pela equipe" : "Pelo formulário do cliente",
+    por: quem ?? "formulário do cliente",
+    em: new Date().toISOString(),
+  };
+}
+const empresaDoLinkDemo = (codigo: string) =>
+  Object.keys(implantacoesDemo).find(
+    (e) => implantacoesDemo[e]!["formulario"]?.["codigo"] === codigo,
+  );
 const semValores = (l: Linha | null) => {
   if (!l) return null;
   const { mensalidade, adicionais, setup, ...resto } = l;
@@ -1531,10 +1560,46 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     const c = crms.find((x) => x["id"] === p_empresa && x["tipo"] === "cliente");
     if (!c) return null;
     const i = implantacaoDemo(c);
+    const f = i["formulario"];
     return {
       concluida_em: i["concluida_em"],
       etapas: i["etapas"].map(({ n, sozinha, situacao }: Linha) => ({ n, sozinha, situacao })),
+      formulario: f && { respostas: f["respostas"], enviado_em: f["enviado_em"] },
     };
+  },
+  gerar_link_implantacao: ({ p_empresa }) => {
+    implantacaoDemo(crms.find((x) => x["id"] === p_empresa)!);
+    const ficha = implantacoesDemo[p_empresa]!;
+    const codigo = `demo${p_empresa}${Date.now()}`;
+    ficha["formulario"] = {
+      respostas: null,
+      enviado_em: null,
+      preenchido_por: null,
+      ...ficha["formulario"],
+      codigo,
+      vence_em: iso(14, 9),
+    };
+    return codigo;
+  },
+  salvar_respostas_implantacao: ({ p_empresa, p }) => receberDemo(p_empresa, p, EU),
+  formulario_implantacao: ({ p_codigo }) => {
+    const empresa = empresaDoLinkDemo(p_codigo);
+    if (!empresa) return null;
+    return {
+      empresa: crms.find((c) => c["id"] === empresa)!["nome"],
+      gestora: "SOE Sales",
+      marca: "soe-sales",
+      cor: null,
+      logo: null,
+      texto: "Autorizo a SOE Sales a usar estes dados para configurar e manter o CRM contratado.",
+      politica: null,
+      situacao: "aberto",
+    };
+  },
+  enviar_formulario_implantacao: ({ p_codigo, p }) => {
+    const empresa = empresaDoLinkDemo(p_codigo);
+    if (!empresa) throw new Error("Este link não vale mais");
+    receberDemo(empresa, p, null);
   },
   marcar_etapa: ({ p_empresa, p_numero, p_situacao, p_nota }) => {
     const i = implantacaoDemo(crms.find((x) => x["id"] === p_empresa)!);

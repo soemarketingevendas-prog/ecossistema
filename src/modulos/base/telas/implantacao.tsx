@@ -9,6 +9,7 @@ import { useAcesso } from "@/lib/acesso";
 import { fmtData } from "@/lib/formato";
 import { useGravarCrm } from "@/modulos/base/dados/crms";
 import { useImplantacoes, useMinhaImplantacao } from "@/modulos/base/dados/implantacao";
+import { FormularioNaFicha, RespostasDoCliente } from "@/modulos/base/telas/formulario-implantacao";
 import {
   GRUPOS,
   ROTULO_ANDAMENTO,
@@ -184,6 +185,7 @@ export function FichaDeImplantacao({ i, painel }: { i: Implantacao; painel: Pain
                 <p className="text-sm text-muted-foreground">O sistema confere sozinho.</p>
               )}
               {e.nota && <p className="text-sm break-words">{e.nota}</p>}
+              {e.n === 1 && <FormularioNaFicha i={i} />}
               {e.por && (
                 <p className="text-sm break-words text-muted-foreground">
                   {e.por}, {fmtData(e.em)}
@@ -382,6 +384,7 @@ function SuaImplantacao({ empresa }: { empresa: string }) {
       {q.data.concluida_em && (
         <p className="text-sm">Concluída em {fmtData(q.data.concluida_em)}.</p>
       )}
+      <RespostasDoCliente f={q.data.formulario} />
       <Grupos etapas={q.data.etapas}>{() => null}</Grupos>
     </div>
   );

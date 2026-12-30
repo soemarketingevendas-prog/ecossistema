@@ -46,6 +46,7 @@ equipe e Atividades aparecem para `cs`, `social_media`, `trafego`, `treinador` e
 | Link de uma empresa      | `/entrar/<empresa>`           | todos: login só com a marca dela, sem citar a ROTA; abre direto a empresa   |           |
 | Formulário de campanha   | `/f/<código>`                 | qualquer pessoa, sem login; só com a campanha ligada                        | crm       |
 | Landing page de campanha | `/p/<código>`                 | qualquer pessoa, sem login; só com a campanha ligada e com página criada    | crm       |
+| Formulário de implantação | `/i/<código>`                | quem tem o link, sem login; vale 14 dias e um envio                         |           |
 | Atividades               | `/atividades`                 | quem enxerga a ROTA: as próprias, em todas as empresas                      |           |
 | **Via Direta**           |                               |                                                                             |           |
 | Painel da central        | `/painel`                     | admin, comercial, suporte, financeiro                                       |           |

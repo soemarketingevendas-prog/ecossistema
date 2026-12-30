@@ -25,6 +25,7 @@ export interface Implantacao {
   liberado_ate: number;
   liberado_motivo: string | null;
   etapas: Etapa[];
+  formulario?: FormularioDaFicha | null;
 }
 export interface PainelDeImplantacao {
   implantacoes: Implantacao[];
@@ -36,6 +37,7 @@ export interface PainelDeImplantacao {
 export interface MinhaImplantacao {
   concluida_em: string | null;
   etapas: Etapa[];
+  formulario?: FormularioDaFicha | null;
 }
 
 export const GRUPOS = [
@@ -111,3 +113,65 @@ export function telaDeImplantacao(empresa: string, a: Acesso): "painel" | "clien
 }
 export const veImplantacaoDa = (empresa: string, a: Acesso) =>
   telaDeImplantacao(empresa, a) !== null;
+
+// Formulário de implantação (banco/62): o cliente preenche por um link e a etapa 1 é marcada sozinha.
+export interface PessoaDaEquipe {
+  nome: string;
+  email: string;
+  funcao: string | null;
+}
+export interface RespostasDeImplantacao {
+  razao: string;
+  cnpj: string;
+  cidade: string;
+  uf: string;
+  admin_nome: string;
+  admin_whatsapp: string;
+  admin_email: string;
+  equipe: PessoaDaEquipe[];
+  whatsapp_crm: string;
+  horario: string;
+  caminho: string | null;
+  contatos_antigos: boolean;
+  anuncia: string[];
+  treinamento: string | null;
+}
+export interface FormularioDaFicha {
+  respostas: RespostasDeImplantacao | null;
+  enviado_em: string | null;
+  /** Quem da equipe preencheu; null quando veio pelo link. A direção do cliente não recebe. */
+  preenchido_por?: string | null;
+  vence_em?: string | null;
+  /** Só vem enquanto o link está aberto. */
+  codigo?: string | null;
+}
+/** O que a página aberta pelo link recebe: nada além do nome da empresa. */
+export interface FormularioDeImplantacao {
+  empresa: string;
+  gestora: string | null;
+  marca: string | null;
+  cor: string | null;
+  logo: string | null;
+  texto: string;
+  politica: string | null;
+  situacao: "aberto" | "recebido";
+}
+export const ANUNCIOS: Record<string, string> = {
+  meta: "Meta (Facebook e Instagram)",
+  google: "Google",
+  tiktok: "TikTok",
+  outro: "Outro",
+  nao: "Não anuncia",
+};
+export const linkDaImplantacao = (site: string, codigo: string) => `${site}/i/${codigo}`;
+export const fmtCnpj = (c: string) =>
+  c.length === 14
+    ? `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`
+    : c;
+/** Marcar "Não anuncia" tira as outras, e marcar outra tira o "Não anuncia". */
+export const marcarAnuncio = (atuais: string[], qual: string, marcar: boolean) =>
+  !marcar
+    ? atuais.filter((a) => a !== qual)
+    : qual === "nao"
+      ? ["nao"]
+      : [...atuais.filter((a) => a !== "nao" && a !== qual), qual];

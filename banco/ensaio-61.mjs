@@ -230,7 +230,7 @@ await prova(
 );
 await prova("cliente: a direção lê a própria ficha, sem observação nem responsável", async () => {
   const minha = await como("dir.a@t.example", () => um("select public.minha_implantacao('t-a')"));
-  assert.deepEqual(Object.keys(minha).sort(), ["concluida_em", "etapas"]);
+  assert.deepEqual(Object.keys(minha).sort(), ["concluida_em", "etapas", "formulario"]);
   assert.deepEqual(Object.keys(minha.etapas[0]).sort(), ["n", "situacao", "sozinha"]);
   assert.equal(minha.etapas[0].situacao, "feita");
   await recusa(
