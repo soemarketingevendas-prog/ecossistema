@@ -159,6 +159,24 @@ export function desenhar(passos: Passo[]): Parte[] {
   return seguir(passos[0]?.id);
 }
 
+/** Segue cada passo até alguém precisar responder. Nulo quando o caminho serve. */
+function caminhoErrado(passos: Passo[]): string | null {
+  for (const p of passos) {
+    let c: Passo | undefined = p;
+    for (let n = 0; c && c.tipo !== "pergunta" && c.tipo !== "pessoa"; n++) {
+      if (n > passos.length) return "O fluxo dá voltas sem perguntar nada ao cliente.";
+      c = achar(passos, c.vai);
+      if (p.tipo === "ia" && c && !CALADOS.includes(c.tipo))
+        return "Depois da IA só cabem etiqueta, etapa ou pessoa.";
+    }
+  }
+  return null;
+}
+
+/** Se o fim de um caminho pode continuar num passo que já existe. */
+export const podeIrPara = (passos: Passo[], lugar: NonNullable<Lugar>, id: string) =>
+  caminhoErrado(ligar(passos, lugar, id)) === null;
+
 /** O que falta para salvar, em palavras. Nulo quando pode salvar. As mesmas regras do banco. */
 export function faltaNoFluxo({ nome, passos }: Pick<Fluxo, "nome" | "passos">): string | null {
   const letras = nome.trim().length;
@@ -180,15 +198,8 @@ export function faltaNoFluxo({ nome, passos }: Pick<Fluxo, "nome" | "passos">): 
     }
     if (p.tipo === "etiqueta" && !p.etiqueta) return "Escolha a etiqueta do passo.";
     if (p.tipo === "etapa" && !p.etapa) return "Escolha a etapa do funil.";
-    let c: Passo | undefined = p;
-    for (let n = 0; c && c.tipo !== "pergunta" && c.tipo !== "pessoa"; n++) {
-      if (n > passos.length) return "O fluxo dá voltas sem perguntar nada ao cliente.";
-      c = achar(passos, c.vai);
-      if (p.tipo === "ia" && c && !CALADOS.includes(c.tipo))
-        return "Depois da IA só cabem etiqueta, etapa ou pessoa.";
-    }
   }
-  return null;
+  return caminhoErrado(passos);
 }
 
 /** Por onde se começa um fluxo novo. */
