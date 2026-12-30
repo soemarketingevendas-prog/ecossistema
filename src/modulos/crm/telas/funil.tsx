@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Cabecalho, Carregando, Escolha, Falha, SemPermissao, Vazio } from "@/components/base";
@@ -23,8 +23,10 @@ import {
 import { impedimento, type Etapa } from "@/modulos/crm/regras/etapas";
 
 import { useArrastar } from "./arrastar";
+import { Coluna, corDaColuna } from "./coluna";
 import { DetalheNegocio } from "./detalhe-negocio";
 import { EditorFunil, NovoFunil } from "./editor-funil";
+import { Foto } from "./empresa/comum";
 import { FormAluno } from "./form-aluno";
 
 export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) => void }) {
@@ -46,7 +48,7 @@ export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) 
     ]);
 
   return (
-    <div>
+    <div className="min-w-0">
       <Cabecalho titulo="Funil comercial" descricao="Alunos e instrutores por etapa.">
         {pode(VIA, "admin") && aba !== "instrutores" && funil && (
           <>
@@ -86,7 +88,7 @@ export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) 
             />
           )}
         </div>
-        <TabsContent value="alunos" className="mt-4">
+        <TabsContent value="alunos" className="mt-4 min-w-0">
           {funis.isPending ? (
             <Carregando />
           ) : funis.isError ? (
@@ -97,7 +99,7 @@ export function Funil({ aba, trocarAba }: { aba: string; trocarAba: (v: string) 
             <Vazio>Nenhum funil ativo na Via Direta.</Vazio>
           )}
         </TabsContent>
-        <TabsContent value="instrutores" className="mt-4">
+        <TabsContent value="instrutores" className="mt-4 min-w-0">
           <Instrutores busca={busca} />
         </TabsContent>
       </Tabs>
@@ -142,42 +144,6 @@ function combina(busca: string, ...campos: (string | null)[]): boolean {
     (c) =>
       simplificar(c).includes(b) ||
       (numeros.length >= 4 && (c ?? "").replace(/\D/g, "").includes(numeros)),
-  );
-}
-
-function Coluna({
-  titulo,
-  total,
-  etapa,
-  alvo = false,
-  apagada = false,
-  children,
-}: {
-  titulo: string;
-  total: number;
-  etapa?: string;
-  alvo?: boolean;
-  apagada?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      data-etapa={etapa}
-      className={`w-64 shrink-0 rounded-lg border bg-muted/50 p-2 ${apagada ? "opacity-50" : alvo ? "border-ring bg-accent" : ""}`}
-      aria-label={titulo}
-    >
-      <h2 className="flex items-center justify-between px-1 pb-2 text-sm font-semibold">
-        <span>{titulo}</span>
-        <span className="text-muted-foreground">{total}</span>
-      </h2>
-      <div className="grid gap-2">
-        {total === 0 ? (
-          <p className="px-1 pb-1 text-xs text-muted-foreground">Ninguém aqui.</p>
-        ) : (
-          children
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -244,18 +210,20 @@ function Quadro({
         </p>
       )}
       <div ref={quadro} className="flex gap-3 overflow-x-auto pb-3">
-        {funil.etapas.map((e) => {
+        {funil.etapas.map((e, i) => {
           const itens = visiveis.filter((n) => n.etapa_id === e.id);
           return (
             <Coluna
               key={e.id}
               titulo={e.nome}
               total={itens.length}
+              cor={corDaColuna(e.tipo, i)}
               etapa={e.id}
               alvo={arrasto?.sobre === e.id}
               apagada={
                 levado !== undefined && levado.etapa_id !== e.id && impede(levado, e) !== null
               }
+              vazio="Ninguém aqui."
             >
               {itens.map((n) => {
                 const c = n.contato;
@@ -269,27 +237,38 @@ function Quadro({
                     type="button"
                     onClick={() => setAberto(n.id)}
                     {...(podeArrastar ? { onPointerDown: (ev) => pegar(n.id, ev) } : {})}
-                    className={`${podeArrastar ? "cursor-grab select-none [-webkit-touch-callout:none]" : "cursor-pointer"} rounded-md border bg-card p-3 text-left text-sm hover:border-ring ${levado?.id === n.id ? "opacity-40" : ""}`}
+                    className={`grid w-full min-w-0 grid-cols-1 ${podeArrastar ? "cursor-grab select-none [-webkit-touch-callout:none]" : "cursor-pointer"} gap-1.5 rounded-md border bg-card p-3 text-left text-sm hover:border-ring ${levado?.id === n.id ? "opacity-40" : ""}`}
                   >
-                    <p className="font-medium">{c.nome}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {[c.cidade, c.bairro].filter(Boolean).join(", ") || "Sem cidade"}
-                      {c.aluno?.categoria ? `, categoria ${c.aluno.categoria}` : ""}
-                    </p>
-                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Foto nome={c.nome} className="size-8" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{c.nome}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {[c.cidade, c.bairro].filter(Boolean).join(", ") || "Sem cidade"}
+                        </span>
+                      </span>
+                    </span>
+                    {c.aluno?.categoria && (
+                      <span className="flex min-w-0 flex-wrap gap-1">
+                        <span className="rounded border px-1.5 py-0.5 text-xs text-muted-foreground">
+                          Categoria {c.aluno.categoria}
+                        </span>
+                      </span>
+                    )}
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">
                       {n.responsavel ?? "Sem responsável"}
-                    </p>
-                    <p className="mt-1 text-xs">
-                      Nesta etapa {haQuantoTempo(n.etapa_desde, agora)}
-                    </p>
+                    </span>
                     {n.proximo_contato && n.situacao === "aberto" && (
-                      <p
-                        className={`mt-1 text-xs ${atrasado ? "font-semibold text-destructive" : ""}`}
+                      <span
+                        className={`min-w-0 text-xs ${atrasado ? "font-semibold text-destructive" : ""}`}
                       >
                         {atrasado ? "Contato atrasado: " : "Contato: "}
                         {fmtDataHora(n.proximo_contato)}
-                      </p>
+                      </span>
                     )}
+                    <span className="min-w-0 text-xs text-muted-foreground">
+                      Nesta etapa {haQuantoTempo(n.etapa_desde, agora)}
+                    </span>
                   </button>
                 );
               })}
@@ -348,22 +327,39 @@ function Instrutores({ busca }: { busca: string }) {
   const visiveis = q.data.filter((i) => combina(busca, i.nome, i.cidade));
   return (
     <div className="flex gap-3 overflow-x-auto pb-3">
-      {ETAPAS_INSTRUTOR.map((e) => {
-        const itens = visiveis.filter((i) => i.etapa === e);
+      {ETAPAS_INSTRUTOR.map((e, i) => {
+        const itens = visiveis.filter((x) => x.etapa === e);
         return (
-          <Coluna key={e} titulo={rotulo(ROTULO_ETAPA_INSTRUTOR, e)} total={itens.length}>
-            {itens.map((i) => (
+          <Coluna
+            key={e}
+            titulo={rotulo(ROTULO_ETAPA_INSTRUTOR, e)}
+            total={itens.length}
+            cor={corDaColuna(e === "ativo" ? "ganho" : e === "inativo" ? "perdido" : "aberta", i)}
+            vazio="Ninguém aqui."
+          >
+            {itens.map((x) => (
               <Link
-                key={i.id}
+                key={x.id}
                 to="/instrutores/$id"
-                params={{ id: i.id }}
-                className="rounded-md border bg-card p-3 text-sm hover:border-ring"
+                params={{ id: x.id }}
+                className="grid w-full min-w-0 grid-cols-1 gap-1.5 rounded-md border bg-card p-3 text-left text-sm hover:border-ring"
               >
-                <p className="font-medium">{i.nome}</p>
-                <p className="text-xs text-muted-foreground">
-                  {i.cidade}
-                  {i.categorias.length > 0 ? `, categoria ${i.categorias.join(" e ")}` : ""}
-                </p>
+                <span className="flex min-w-0 items-center gap-2">
+                  <Foto nome={x.nome} className="size-8" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{x.nome}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {x.cidade || "Sem cidade"}
+                    </span>
+                  </span>
+                </span>
+                {x.categorias.length > 0 && (
+                  <span className="flex min-w-0 flex-wrap gap-1">
+                    <span className="rounded border px-1.5 py-0.5 text-xs text-muted-foreground">
+                      Categoria {x.categorias.join(" e ")}
+                    </span>
+                  </span>
+                )}
               </Link>
             ))}
           </Coluna>
