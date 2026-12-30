@@ -232,6 +232,27 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.35.0 (30/12/2026)
+
+- **Avisos da implantação.** O sistema cria a tarefa para a pessoa certa, em Atividades, quando chega a vez dela:
+  cliente novo sem responsável (para quem administra os CRMs), pessoa escolhida como responsável, grupo seguinte
+  aberto, hora de agendar o treinamento, só falta a entrega (para o CS) e link do formulário perto de vencer.
+- **Lembretes de 7 dias.** Implantação sem etapa nova há mais de 7 dias gera tarefa para o responsável; parada há
+  mais de 7 dias, para quem administra os CRMs. Voltam a cada 7 dias enquanto a situação durar.
+- **Sem repetição.** O mesmo aviso não nasce de novo com a tarefa anterior aberta. Sem responsável escolhido, a
+  tarefa vai para quem administra os CRMs.
+- **Histórico da ficha.** Lista nova no fim da ficha, com cada marcação, troca de responsável, parada, liberação,
+  envio do formulário, treinamento e aviso gerado, com data e autor. Só a equipe lê.
+- **Treinamento na agenda.** Na etapa 15, "Agendar treinamento" cria a reunião na agenda da equipe, com dia,
+  hora, duração e quem vai dar. Agendar de novo remarca. Ao marcar a reunião como realizada, a etapa 15 é marcada
+  sozinha. Nada é enviado ao cliente.
+- **Painel.** Mostra "Sem avanço há N dias" na linha do cliente e ganhou o filtro "Precisam de atenção" (paradas
+  e sem avanço há 7 dias).
+- **Agendador.** De 5 em 5 minutos o sistema confere as fichas: é assim que percebe as etapas que confere sozinho
+  e os prazos. Ao marcar uma etapa à mão, o aviso sai na hora.
+- **Fora desta versão:** Google Agenda, sininho, e-mail e WhatsApp de aviso. O aviso é visto por quem abre o sistema.
+- **Banco:** `banco/63-avisos-da-implantacao.sql`.
+
 ## 0.34.0 (29/12/2026)
 
 - **Formulário de implantação.** O cliente preenche por um link, sem login, os dados que só ele tem: empresa,

@@ -287,7 +287,9 @@ await prova(
     await recusa(salva("cs@t.example", BOAS), "Sem permissão");
     await recusa(salva("dir.b@t.example", BOAS), "Sem permissão");
     await recusa(salva("ges@t.example", { ...BOAS, cnpj: "1" }), "Confira o CNPJ");
-    const antes = await um("select count(*)::int from public.tarefas");
+    const conferir =
+      "select count(*)::int from public.tarefas where titulo like 'Conferir os dados%'";
+    const antes = await um(conferir);
     await salva("ges@t.example", { ...BOAS, razao: "Cliente B Ltda", aceite: undefined });
     const b = await ficha("ges@t.example", "t-b");
     assert.deepEqual(
@@ -296,11 +298,7 @@ await prova(
     );
     const lb = await gera("ges@t.example", "t-b");
     await envia(lb, BOAS);
-    assert.equal(
-      await um("select count(*)::int from public.tarefas"),
-      antes,
-      "t-b não tem responsável",
-    );
+    assert.equal(await um(conferir), antes, "t-b não tem responsável");
     await db.exec("update public.implantacoes set concluida_em=now() where empresa_id='t-b'");
     await recusa(gera("ges@t.example", "t-b"), "já foi concluída");
   },

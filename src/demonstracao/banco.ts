@@ -1047,6 +1047,10 @@ const implantacaoDemo = (c: Linha): Linha => {
     liberado_ate: 1,
     liberado_motivo: null,
     formulario: null,
+    parada_em: null,
+    avancou_em: iso(-2, 9),
+    treinamento: null,
+    historico: [],
     marcadas: {},
   });
   // Aqui o sistema dá por feitas só as que dependem do cadastro: plano, direção com acesso e funil.
@@ -1081,6 +1085,14 @@ const implantacaoDemo = (c: Linha): Linha => {
     }),
   };
 };
+/** O histórico da ficha (banco/63), do mais novo para o mais antigo. */
+const anotarDemo = (empresa: string, tipo: string, texto: string) =>
+  implantacoesDemo[empresa]!["historico"].unshift({
+    tipo,
+    texto,
+    autor: EU,
+    em: new Date().toISOString(),
+  });
 /** Guarda as respostas do formulário (banco/62), fecha o link e marca a etapa 1. */
 function receberDemo(empresa: string, p: Linha, quem: string | null) {
   implantacaoDemo(crms.find((x) => x["id"] === empresa)!);
@@ -1582,6 +1594,18 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     return codigo;
   },
   salvar_respostas_implantacao: ({ p_empresa, p }) => receberDemo(p_empresa, p, EU),
+  agendar_treinamento: ({ p_empresa, p_inicio, p_minutos, p_quem }) => {
+    implantacaoDemo(crms.find((x) => x["id"] === p_empresa)!);
+    if (new Date(p_inicio) < new Date())
+      throw new Error("Escolha um dia e uma hora que ainda não passaram");
+    implantacoesDemo[p_empresa]!["treinamento"] = {
+      inicio: p_inicio,
+      fim: new Date(new Date(p_inicio).getTime() + p_minutos * 60_000).toISOString(),
+      responsavel: p_quem,
+      realizada_em: null,
+    };
+    anotarDemo(p_empresa, "treinamento", `Treinamento agendado, com ${p_quem}`);
+  },
   formulario_implantacao: ({ p_codigo }) => {
     const empresa = empresaDoLinkDemo(p_codigo);
     if (!empresa) return null;
@@ -1617,6 +1641,14 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
         em: new Date().toISOString(),
       };
     }
+    anotarDemo(
+      p_empresa,
+      "etapa",
+      p_situacao === "pendente"
+        ? `Etapa ${p_numero} reaberta`
+        : `Etapa ${p_numero} ${p_situacao === "feita" ? "feita" : 'marcada "não se aplica"'}`,
+    );
+    if (p_situacao !== "pendente") ficha["avancou_em"] = new Date().toISOString();
     if (p_numero === 16) {
       ficha["concluida_em"] = p_situacao === "feita" ? new Date().toISOString() : null;
       if (p_situacao === "feita") ficha["parada_motivo"] = null;

@@ -9,12 +9,16 @@ import { useAcesso } from "@/lib/acesso";
 import { fmtData } from "@/lib/formato";
 import { useGravarCrm } from "@/modulos/base/dados/crms";
 import { useImplantacoes, useMinhaImplantacao } from "@/modulos/base/dados/implantacao";
+import { HistoricoDaFicha, TreinamentoNaFicha } from "@/modulos/base/telas/avisos-implantacao";
 import { FormularioNaFicha, RespostasDoCliente } from "@/modulos/base/telas/formulario-implantacao";
 import {
   GRUPOS,
   ROTULO_ANDAMENTO,
   ROTULO_ETAPA,
+  DIAS_SEM_AVANCO,
   andamentoDa,
+  diasSemAvanco,
+  precisaDeAtencao,
   diasDesde,
   etapaAtual,
   grupoDa,
@@ -186,6 +190,7 @@ export function FichaDeImplantacao({ i, painel }: { i: Implantacao; painel: Pain
               )}
               {e.nota && <p className="text-sm break-words">{e.nota}</p>}
               {e.n === 1 && <FormularioNaFicha i={i} />}
+              {e.n === 15 && !trava && <TreinamentoNaFicha i={i} painel={painel} />}
               {e.por && (
                 <p className="text-sm break-words text-muted-foreground">
                   {e.por}, {fmtData(e.em)}
@@ -230,6 +235,7 @@ export function FichaDeImplantacao({ i, painel }: { i: Implantacao; painel: Pain
           );
         }}
       </Grupos>
+      <HistoricoDaFicha i={i} />
       {acao?.tipo === "parar" && (
         <Confirmar
           titulo="Marcar como parada"
@@ -291,7 +297,8 @@ export function Implantacoes() {
   ].sort();
   const lista = todas.filter(
     (i) =>
-      (situacao === "todas" || andamentoDa(i) === situacao) &&
+      (situacao === "todas" ||
+        (situacao === "atencao" ? precisaDeAtencao(i, agora) : andamentoDa(i) === situacao)) &&
       (quem === "todos" || i.responsavel === quem || i.responsavel_cs === quem),
   );
   const i = todas.find((x) => x.empresa === aberta);
@@ -305,6 +312,7 @@ export function Implantacoes() {
           onChange={setSituacao}
           opcoes={[
             { v: "todas", l: "Todas" },
+            { v: "atencao", l: "Precisam de atenção" },
             ...(["andando", "parada", "concluida"] as const).map((v) => ({
               v,
               l: ROTULO_ANDAMENTO[v],
@@ -352,6 +360,11 @@ export function Implantacoes() {
                       ? `Concluída em ${fmtData(x.concluida_em)}`
                       : `Começou há ${diasDesde(x.iniciada_em, agora)} dias`}
                   </span>
+                  {diasSemAvanco(x, agora) >= DIAS_SEM_AVANCO && (
+                    <span className="text-sm font-medium text-destructive">
+                      Sem avanço há {diasSemAvanco(x, agora)} dias
+                    </span>
+                  )}
                 </button>
               </li>
             );

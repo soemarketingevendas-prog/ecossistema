@@ -26,6 +26,11 @@ export interface Implantacao {
   liberado_motivo: string | null;
   etapas: Etapa[];
   formulario?: FormularioDaFicha | null;
+  parada_em?: string | null;
+  /** Quando a última etapa foi resolvida. */
+  avancou_em?: string | null;
+  treinamento?: Treinamento | null;
+  historico?: FatoDoHistorico[];
 }
 export interface PainelDeImplantacao {
   implantacoes: Implantacao[];
@@ -175,3 +180,28 @@ export const marcarAnuncio = (atuais: string[], qual: string, marcar: boolean) =
     : qual === "nao"
       ? ["nao"]
       : [...atuais.filter((a) => a !== "nao" && a !== qual), qual];
+
+// Avisos da implantação (banco/63): histórico da ficha, treinamento na agenda e quem está sem andar.
+export interface FatoDoHistorico {
+  tipo: string;
+  texto: string;
+  autor: string | null;
+  em: string;
+}
+export interface Treinamento {
+  inicio: string;
+  fim: string;
+  responsavel: string;
+  realizada_em: string | null;
+}
+/** O mesmo prazo dos lembretes do banco. */
+export const DIAS_SEM_AVANCO = 7;
+/** Dias desde a última etapa resolvida. Concluída ou parada não conta. */
+export const diasSemAvanco = (
+  i: Pick<Implantacao, "concluida_em" | "parada_motivo" | "avancou_em">,
+  agora: Date,
+) => (i.concluida_em || i.parada_motivo || !i.avancou_em ? 0 : diasDesde(i.avancou_em, agora));
+export const precisaDeAtencao = (
+  i: Pick<Implantacao, "concluida_em" | "parada_motivo" | "avancou_em">,
+  agora: Date,
+) => !i.concluida_em && (!!i.parada_motivo || diasSemAvanco(i, agora) >= DIAS_SEM_AVANCO);
