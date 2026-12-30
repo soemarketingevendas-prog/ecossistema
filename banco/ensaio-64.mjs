@@ -1,5 +1,5 @@
-// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 63 (avisos da implantação). Não usa rede nem o Supabase.
-// Uso: o mesmo do ensaio-56: `node banco/ensaio-63.mjs <pasta>/node_modules/@electric-sql/pglite/dist`
+// Monta um banco descartável na memória, roda os arquivos de banco/ e prova o 64 (avisos da implantação). Não usa rede nem o Supabase.
+// Uso: o mesmo do ensaio-56: `node banco/ensaio-64.mjs <pasta>/node_modules/@electric-sql/pglite/dist`
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";

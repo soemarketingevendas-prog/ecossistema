@@ -1,6 +1,6 @@
 # Avisos da implantação e treinamento na agenda (parte 3 da implantação em 16 etapas)
 
-**Situação:** aprovado pelo Neto em 29/12/2026 e construído na versão 0.35.0 (`banco/63`). Diferenças do desenho: quando o último grupo abre, sai um aviso só, o de agendar o treinamento; e sem responsável de CS, o aviso da entrega vai para o responsável pela implantação.
+**Situação:** aprovado pelo Neto em 29/12/2026 e construído na versão 0.36.0 (`banco/64`). Diferenças do desenho: quando o último grupo abre, sai um aviso só, o de agendar o treinamento; e sem responsável de CS, o aviso da entrega vai para o responsável pela implantação.
 
 ## Para que serve
 

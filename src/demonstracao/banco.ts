@@ -1085,7 +1085,7 @@ const implantacaoDemo = (c: Linha): Linha => {
     }),
   };
 };
-/** O histórico da ficha (banco/63), do mais novo para o mais antigo. */
+/** O histórico da ficha (banco/64), do mais novo para o mais antigo. */
 const anotarDemo = (empresa: string, tipo: string, texto: string) =>
   implantacoesDemo[empresa]!["historico"].unshift({
     tipo,

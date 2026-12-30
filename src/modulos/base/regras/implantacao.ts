@@ -181,7 +181,7 @@ export const marcarAnuncio = (atuais: string[], qual: string, marcar: boolean) =
       ? ["nao"]
       : [...atuais.filter((a) => a !== "nao" && a !== qual), qual];
 
-// Avisos da implantação (banco/63): histórico da ficha, treinamento na agenda e quem está sem andar.
+// Avisos da implantação (banco/64): histórico da ficha, treinamento na agenda e quem está sem andar.
 export interface FatoDoHistorico {
   tipo: string;
   texto: string;

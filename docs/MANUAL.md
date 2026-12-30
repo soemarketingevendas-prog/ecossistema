@@ -232,7 +232,7 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
-## 0.35.0 (30/12/2026)
+## 0.36.0 (30/12/2026)
 
 - **Avisos da implantação.** O sistema cria a tarefa para a pessoa certa, em Atividades, quando chega a vez dela:
   cliente novo sem responsável (para quem administra os CRMs), pessoa escolhida como responsável, grupo seguinte
@@ -251,7 +251,7 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 - **Agendador.** De 5 em 5 minutos o sistema confere as fichas: é assim que percebe as etapas que confere sozinho
   e os prazos. Ao marcar uma etapa à mão, o aviso sai na hora.
 - **Fora desta versão:** Google Agenda, sininho, e-mail e WhatsApp de aviso. O aviso é visto por quem abre o sistema.
-- **Banco:** `banco/63-avisos-da-implantacao.sql`.
+- **Banco:** `banco/64-avisos-da-implantacao.sql`.
 
 ## 0.34.0 (29/12/2026)
 

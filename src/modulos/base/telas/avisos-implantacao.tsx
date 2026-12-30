@@ -10,7 +10,7 @@ import type { Implantacao, PainelDeImplantacao } from "@/modulos/base/regras/imp
 
 const DURACOES = [30, 60, 90, 120, 180];
 
-/** Na etapa 15: a reunião de treinamento na agenda da equipe (banco/63). Realizada, marca a etapa sozinha. */
+/** Na etapa 15: a reunião de treinamento na agenda da equipe (banco/64). Realizada, marca a etapa sozinha. */
 export function TreinamentoNaFicha({ i, painel }: { i: Implantacao; painel: PainelDeImplantacao }) {
   const gravar = useGravarCrm();
   const [aberta, setAberta] = useState(false);
