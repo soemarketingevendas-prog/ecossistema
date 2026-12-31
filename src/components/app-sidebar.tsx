@@ -174,6 +174,13 @@ export function AppSidebar() {
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={path === "/compromissos"} className={ITEM}>
+                    <Link to="/compromissos" onClick={() => setOpenMobile(false)}>
+                      Agenda
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 {veAcessos && (
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={path === "/acessos"} className={ITEM}>

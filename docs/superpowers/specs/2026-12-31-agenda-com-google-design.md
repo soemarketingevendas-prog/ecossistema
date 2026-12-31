@@ -1,6 +1,6 @@
 # Agenda com Google Agenda e Meet
 
-Situação: desenho, aguardando a aprovação do Neto (31/12/2026).
+Situação: aprovado pelo Neto em 31/12/2026. Parte 1 construída na 0.41.0 (`banco/70`); a parte 2 espera o projeto do grupo no Google. Diferenças na parte 1: não foi criado o campo "Link da reunião", porque a reunião já tem "Link ou local"; a agenda da ROTA mostra só reuniões (tarefas ficam em Atividades); o endereço é `/compromissos`.
 
 ## Por quê
 

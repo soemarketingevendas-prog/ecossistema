@@ -28,6 +28,8 @@ const acoes = vi.hoisted(() => ({
 
 vi.mock("@/modulos/crm/dados/agenda", () => ({
   useAgendaDa: () => estadoAgenda,
+  useAgendaDoGrupo: () => estadoAgenda,
+  useEquipeDaReuniao: () => ({ data: [] }),
   useAcoesDaAgenda: () => acoes,
 }));
 

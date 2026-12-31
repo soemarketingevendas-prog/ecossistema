@@ -1,7 +1,18 @@
 import { dataSP, somarDias } from "@/lib/formato";
 
+/** Colega da equipe ou convidado de fora (banco/70). */
+export interface Participante {
+  email: string;
+  de_fora: boolean;
+  visto_em: string | null;
+}
+
 export interface Reuniao {
   id: string;
+  /** Vem do banco; os testes antigos montam a reunião sem ela. */
+  empresa_id?: string;
+  cancelada_em?: string | null;
+  participantes?: Participante[];
   titulo: string;
   contato_id: string | null;
   contato: { nome: string } | null;
@@ -129,6 +140,7 @@ export function conflitos(
       (r) =>
         r.id !== nova.id &&
         r.realizada_em === null &&
+        !r.cancelada_em &&
         r.responsavel === nova.responsavel &&
         new Date(r.inicio) < ate &&
         new Date(r.fim) > de,
@@ -146,6 +158,21 @@ export function erroDaReuniao(r: {
   if (new Date(r.fim) <= new Date(r.inicio)) return "O fim precisa ser depois do início.";
   return null;
 }
+
+/** A pessoa foi incluída na reunião (não é a responsável). */
+export const participaDa = (r: Reuniao | null, email: string) =>
+  !!r?.participantes?.some((p) => p.email === email && !p.de_fora);
+
+/** Foi incluída e ainda não abriu. */
+export const novaPara = (r: Reuniao | null, email: string) =>
+  !!r?.participantes?.some((p) => p.email === email && !p.de_fora && !p.visto_em);
+
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/** O e-mail do convidado, limpo, ou null quando não é um e-mail. */
+export const emailDoConvidado = (texto: string) => {
+  const e = texto.trim().toLowerCase();
+  return EMAIL.test(e) ? e : null;
+};
 
 /** O endereço, quando o local é um link seguro de abrir. Texto comum devolve null. */
 export function linkDoLocal(local: string | null): string | null {

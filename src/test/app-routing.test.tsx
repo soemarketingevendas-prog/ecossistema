@@ -268,6 +268,7 @@ describe("Menu lateral", () => {
     expect(itensMenu()).toEqual([
       { rotulo: "Início", href: "/inicio", ativo: true },
       { rotulo: "Atividades", href: "/atividades", ativo: false },
+      { rotulo: "Agenda", href: "/compromissos", ativo: false },
       { rotulo: "Acessos e cargos", href: "/acessos", ativo: false },
       { rotulo: "Registros", href: "/registros", ativo: false },
     ]);
@@ -383,6 +384,7 @@ describe("Menu lateral", () => {
     expect(itens).toEqual([
       { rotulo: "Início", href: "/inicio", ativo: false },
       { rotulo: "Atividades", href: "/atividades", ativo: false },
+      { rotulo: "Agenda", href: "/compromissos", ativo: false },
       { rotulo: "Acessos e cargos", href: "/acessos", ativo: false },
       { rotulo: "Registros", href: "/registros", ativo: true },
     ]);

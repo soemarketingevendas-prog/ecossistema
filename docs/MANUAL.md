@@ -232,6 +232,19 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.41.0 (31/12/2026)
+
+- **Agenda na entrada da ROTA.** O menu do grupo ganhou **Agenda**, ao lado de Atividades: mostra as reuniões da pessoa
+  (como responsável ou incluída) em todas as empresas dela, com filtro por empresa. A agenda dentro de cada CRM continua
+  igual, com tarefas e retornos.
+- **Participantes na reunião.** Ao criar ou editar, o responsável inclui colegas da equipe daquela empresa e convidados
+  de fora pelo e-mail. O colega incluído vê a reunião na própria agenda com a marca **Novo** até abrir; não edita, e
+  pode **Sair da reunião**. O convidado de fora fica só anotado: o convite por e-mail vem com o Google, na parte 2.
+- **Cancelar reunião.** Quem pode editar cancela e reativa; a reunião fica riscada, com a palavra "Cancelada". O banco
+  guarda quem cancelou e quando. Reunião cancelada não conta como conflito de horário.
+- Ainda **sem Google Agenda e Meet**: depende do projeto do grupo no Google (parte 2 do desenho).
+- Banco: `banco/70-agenda-com-participantes.sql`. Ensaio: `node banco/ensaio-70.mjs` (7 provas).
+
 ## 0.40.0 (30/12/2026)
 
 - **Quadro de atividades.** A tela **Atividades** ganhou o botão **Ver em quadro** (o navegador lembra a escolha). São

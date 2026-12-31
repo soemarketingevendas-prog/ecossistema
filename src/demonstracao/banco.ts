@@ -848,6 +848,8 @@ const campanhas: Linha[] = [
 const entradasDa = (id: unknown) =>
   campanhas.flatMap((c) => c["entradas"] as Linha[]).find((e) => e["id"] === id)!;
 
+// Quem foi incluído em cada reunião (banco/70).
+const reuniaoParticipantes: Linha[] = [];
 // Quem foi incluído em cada atividade do quadro (banco/69).
 const participantesDemo: Linha[] = [];
 const tabelas: Record<string, Linha[]> = {
@@ -929,6 +931,7 @@ const tabelas: Record<string, Linha[]> = {
   ligacoes,
   tarefas,
   tarefa_participantes: participantesDemo,
+  reuniao_participantes: reuniaoParticipantes,
   tarefa_comentarios: [],
   partes_da_venda: partesDaVenda,
   reunioes,
@@ -1662,6 +1665,35 @@ const funcoes: Record<string, (p: Linha) => unknown> = {
     return codigo;
   },
   salvar_respostas_implantacao: ({ p_empresa, p }) => receberDemo(p_empresa, p, EU),
+  definir_participantes: ({ p_reuniao, p_emails }) => {
+    const r = reunioes.find((x) => x["id"] === p_reuniao);
+    if (!r) throw new Error("Sem permissão");
+    const equipe = new Set([EU, DONO, ...VENDEDORES]);
+    const antes = reuniaoParticipantes.filter((p) => p["reuniao_id"] === p_reuniao);
+    for (const p of antes) reuniaoParticipantes.splice(reuniaoParticipantes.indexOf(p), 1);
+    for (const email of [...new Set(p_emails as string[])])
+      if (email !== r["responsavel"])
+        reuniaoParticipantes.push(
+          antes.find((p) => p["email"] === email) ?? {
+            reuniao_id: p_reuniao,
+            empresa_id: r["empresa_id"],
+            email,
+            de_fora: !equipe.has(email),
+            visto_em: null,
+          },
+        );
+  },
+  sair_da_reuniao: ({ p_reuniao }) => {
+    const i = reuniaoParticipantes.findIndex(
+      (p) => p["reuniao_id"] === p_reuniao && p["email"] === EU,
+    );
+    if (i >= 0) reuniaoParticipantes.splice(i, 1);
+  },
+  ver_reuniao: ({ p_reuniao }) => {
+    for (const p of reuniaoParticipantes)
+      if (p["reuniao_id"] === p_reuniao && p["email"] === EU)
+        p["visto_em"] = new Date().toISOString();
+  },
   participar_da_tarefa: ({ p_tarefa, p_email, p_entra }) => {
     const t = tarefas.find((x) => x["id"] === p_tarefa);
     if (!t) throw new Error("Sem permissão");

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Campo, Dado, Escolha } from "@/components/base";
 import { Janela } from "@/components/janela";
@@ -7,12 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAcesso } from "@/lib/acesso";
 import { deInputLocal, fmtHora, paraInputLocal } from "@/lib/formato";
-import { useAcoesDaAgenda } from "@/modulos/crm/dados/agenda";
+import { useAcoesDaAgenda, useEquipeDaReuniao } from "@/modulos/crm/dados/agenda";
 import { useEscolhaDeContato } from "@/modulos/crm/dados/empresa";
 import {
   conflitos,
+  emailDoConvidado,
   erroDaReuniao,
   linkDoLocal,
+  novaPara,
+  participaDa,
   type ItemDaAgenda,
 } from "@/modulos/crm/regras/agenda";
 
@@ -191,7 +194,7 @@ function FormReuniao({
   itens,
   vendedores,
   veTodos,
-  podeMudar = true,
+  podeMudar: podeMudarNaTela = true,
   fechar,
 }: {
   empresa: string;
@@ -206,6 +209,22 @@ function FormReuniao({
   const { email } = useAcesso();
   const contatos = useEscolhaDeContato(empresa);
   const acoes = useAcoesDaAgenda(empresa);
+  const equipe = useEquipeDaReuniao(empresa);
+  // Quem só foi incluído vê e pode sair; o banco recusaria a edição.
+  const soParticipa =
+    !!reuniao && reuniao.responsavel !== email && !veTodos && participaDa(reuniao, email);
+  const podeMudar = podeMudarNaTela && !soParticipa;
+  const jaEstavam = (reuniao?.participantes ?? []).map((p) => p.email);
+  const [pessoas, setPessoas] = useState(jaEstavam);
+  const [colega, setColega] = useState("nenhum");
+  const [convidado, setConvidado] = useState("");
+  const [convidadoRuim, setConvidadoRuim] = useState(false);
+  const eNova = novaPara(reuniao, email);
+  useEffect(() => {
+    if (eNova && reuniao) void acoes.ver(reuniao.id);
+    // "acoes" é recriado a cada desenho; só importa a reunião aberta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eNova, reuniao?.id]);
   const [titulo, setTitulo] = useState(reuniao?.titulo ?? "");
   const [contato, setContato] = useState(reuniao?.contato_id ?? "nenhum");
   const [inicio, setInicio] = useState(paraInputLocal(reuniao?.inicio));
@@ -232,6 +251,16 @@ function FormReuniao({
         })
       : [];
   const url = linkDoLocal(local);
+  const livres = (equipe.data ?? []).filter((p) => p !== dono && !pessoas.includes(p));
+  const incluir = (p: string) => setPessoas((l) => (l.includes(p) ? l : [...l, p]));
+  function incluirConvidado() {
+    const e = emailDoConvidado(convidado);
+    setConvidadoRuim(!e);
+    if (!e) return;
+    incluir(e);
+    setConvidado("");
+  }
+  const listaMudou = [...pessoas].sort().join() !== [...jaEstavam].sort().join();
 
   function mudarInicio(v: string) {
     setInicio(v);
@@ -254,9 +283,18 @@ function FormReuniao({
       local: local.trim() || null,
       observacao: observacao.trim() || null,
     };
-    const ok = reuniao
-      ? await acoes.salvarReuniao(dados, reuniao.id)
-      : await acoes.salvarReuniao(dados);
+    const ok = listaMudou
+      ? await acoes.salvarReuniao(dados, reuniao?.id, pessoas)
+      : reuniao
+        ? await acoes.salvarReuniao(dados, reuniao.id)
+        : await acoes.salvarReuniao(dados);
+    setEnviando(false);
+    if (ok) fechar();
+  }
+
+  async function comEspera(acao: () => Promise<boolean>) {
+    setEnviando(true);
+    const ok = await acao();
     setEnviando(false);
     if (ok) fechar();
   }
@@ -271,6 +309,11 @@ function FormReuniao({
 
   return (
     <form onSubmit={salvar} className="grid gap-4">
+      {reuniao?.cancelada_em && (
+        <p role="status" className="rounded-md border px-3 py-2 text-sm font-medium">
+          Esta reunião foi cancelada.
+        </p>
+      )}
       <Campo rotulo="Título">
         <Input
           aria-label="Título"
@@ -355,6 +398,72 @@ function FormReuniao({
           onChange={(e) => setObservacao(e.target.value)}
         />
       </Campo>
+      <section className="grid gap-2 text-sm">
+        <h3 className="font-medium">Participantes</h3>
+        {pessoas.length === 0 ? (
+          <p className="text-muted-foreground">Só o responsável.</p>
+        ) : (
+          <ul className="grid gap-1">
+            {pessoas.map((p) => (
+              <li key={p} className="flex items-center justify-between gap-2">
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {p}
+                  {equipe.data && !equipe.data.includes(p) && (
+                    <span className="text-muted-foreground"> (convidado de fora)</span>
+                  )}
+                </span>
+                {podeMudar && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Tirar ${p}`}
+                    onClick={() => setPessoas((l) => l.filter((x) => x !== p))}
+                  >
+                    Tirar
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {podeMudar && livres.length > 0 && (
+          <Escolha
+            rotulo="Incluir colega"
+            value={colega}
+            onChange={(v) => {
+              if (v !== "nenhum") incluir(v);
+              setColega("nenhum");
+            }}
+            opcoes={[{ v: "nenhum", l: "Incluir colega" }, ...livres.map((p) => ({ v: p, l: p }))]}
+          />
+        )}
+        {podeMudar && (
+          <div className="flex gap-2">
+            <Input
+              type="email"
+              aria-label="E-mail do convidado de fora"
+              placeholder="E-mail do convidado de fora"
+              maxLength={200}
+              value={convidado}
+              onChange={(e) => setConvidado(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                incluirConvidado();
+              }}
+            />
+            <Button type="button" variant="outline" onClick={incluirConvidado}>
+              Incluir
+            </Button>
+          </div>
+        )}
+        {convidadoRuim && (
+          <p role="alert" className="font-medium text-destructive">
+            Confira o e-mail do convidado.
+          </p>
+        )}
+      </section>
       {mostrarErro && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {erro}
@@ -382,6 +491,16 @@ function FormReuniao({
       )}
       {podeMudar && (
         <div className="flex flex-wrap justify-end gap-2">
+          {reuniao && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={enviando}
+              onClick={() => void comEspera(() => acoes.cancelar(reuniao))}
+            >
+              {reuniao.cancelada_em ? "Reativar reunião" : "Cancelar reunião"}
+            </Button>
+          )}
           {item && (
             <Button
               type="button"
@@ -394,6 +513,18 @@ function FormReuniao({
           )}
           <Button type="submit" disabled={enviando}>
             Salvar
+          </Button>
+        </div>
+      )}
+      {soParticipa && reuniao && (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={enviando}
+            onClick={() => void comEspera(() => acoes.sair(reuniao.id))}
+          >
+            Sair da reunião
           </Button>
         </div>
       )}
