@@ -1,4 +1,4 @@
--- 72. Google Agenda (0.42.0): cada pessoa liga a própria conta Google; a reunião guarda o evento criado lá.
+-- 74. Google Agenda (0.43.0): cada pessoa liga a própria conta Google; a reunião guarda o evento criado lá.
 -- A chave de cada conta fica no cofre. Ninguém lê google_contas pelo navegador: só o serviço google-agenda, que prova quem é (p_servidor).
 -- Desenho: docs/superpowers/specs/2026-12-31-agenda-com-google-design.md (parte 2). Precisa do 70.
 alter table public.reunioes add column google_evento text check (length(google_evento)<=200);

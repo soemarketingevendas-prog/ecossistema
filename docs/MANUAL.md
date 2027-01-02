@@ -232,6 +232,26 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.43.0 (01/01/2027)
+
+- **Ligar Google Agenda.** Na tela da Agenda aparece o botão **Ligar Google Agenda**. A pessoa vai ao Google, autoriza e
+  volta; a conta ligada fica escrita no topo, com **Desligar**. Cada pessoa liga a própria conta, e a chave fica no
+  cofre do banco: ninguém a lê pelo navegador, nem a direção. O botão só aparece depois de as duas chaves do projeto do
+  grupo no Google estarem nos segredos do Supabase (`GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`).
+- **A reunião vai para o Google do responsável.** Se o responsável ligou a conta, salvar a reunião cria o evento no
+  Google Agenda dele, com os participantes como convidados (o Google manda o convite por e-mail). Se "Link ou local"
+  estiver vazio, o Google cria um **Meet** e o link entra sozinho nesse campo. Editar atualiza o evento; cancelar
+  apaga; reativar cria de novo. Quem não ligou a conta continua como antes.
+- **Espelho do Google.** Quem ligou a conta vê na agenda os compromissos do próprio Google na semana aberta, com a
+  marca "Do Google", só para ver. Só a pessoa vê os dela, e o sistema não os guarda.
+- **Livre ou ocupado.** Ao incluir um colega na reunião, a tela mostra se ele está livre ou ocupado no horário, sem o
+  assunto, para quem ligou a conta.
+- Enquanto o aplicativo estiver "em teste" no Google, a autorização cai a cada 7 dias: a agenda avisa e o botão de
+  ligar volta. O roteiro do Google está em `docs/roteiro-google-agenda.md`.
+- Ficou de fora: a reunião de treinamento da implantação ainda não vai para o Google; mudar a reunião direto no Google
+  não volta para o sistema; quem sai da reunião continua como convidado no Google até o responsável salvar de novo.
+- Banco: `banco/74-google-agenda.sql`. Ensaio: `node banco/ensaio-74.mjs` (6 provas). Serviço: `google-agenda`.
+
 ## 0.42.0 (01/01/2027)
 
 - **Etapas do funil por pessoa.** Em **Acessos**, o botão **Etapas do funil** escolhe quais etapas a pessoa vê e move.
