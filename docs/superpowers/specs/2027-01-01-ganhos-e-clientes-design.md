@@ -1,6 +1,6 @@
 # Ganhos da equipe, contratos e "Meus clientes"
 
-Situação: o Neto aprovou as seis tabelas em 01/01/2027. Estão no banco de teste (`banco/73`). As telas foram aprovadas no mesmo dia e entram na 0.43.0.
+Situação: o Neto aprovou as seis tabelas em 01/01/2027. Estão no banco de teste (`banco/73`). As telas foram aprovadas no mesmo dia e entram na 0.44.0.
 
 ## Por quê
 

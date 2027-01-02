@@ -1,4 +1,4 @@
-import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAcesso } from "@/lib/acesso";
 import {
@@ -8,6 +8,7 @@ import {
   useNegociosDa,
   useTarefasDa,
 } from "@/modulos/crm/dados/empresa";
+import { enviarAoGoogle, estadoDoGoogle } from "@/modulos/crm/dados/google";
 import {
   montarAgenda,
   participaDa,
@@ -136,7 +137,13 @@ export function useAgendaDa(empresa: string) {
 
 export type DadosReuniao = Omit<
   Reuniao,
-  "id" | "contato" | "realizada_em" | "empresa_id" | "cancelada_em" | "participantes"
+  | "id"
+  | "contato"
+  | "realizada_em"
+  | "empresa_id"
+  | "cancelada_em"
+  | "participantes"
+  | "google_evento"
 >;
 export interface DadosTarefa {
   titulo: string;
@@ -149,12 +156,22 @@ export interface DadosTarefa {
 export function useAcoesDaAgenda(empresa: string) {
   const gravar = useGravar(empresa);
   const agora = () => new Date().toISOString();
+  const qc = useQueryClient();
+  const comGoogle = useQuery(estadoDoGoogle).data?.configurado ?? false;
+  /** Depois de gravar, sem segurar a tela: leva ao Google e recarrega, porque o link do Meet pode ter entrado. */
+  const aoGoogle = (ok: boolean, id: string) => {
+    if (ok && comGoogle)
+      void enviarAoGoogle(id).then((foi) => {
+        if (foi) void qc.invalidateQueries({ queryKey: ["crm", empresa] });
+      });
+    return ok;
+  };
   return {
     /** Sem `id`, cria. Com `participantes`, troca a lista inteira depois de gravar. */
-    salvarReuniao: (d: DadosReuniao, id?: string, participantes?: string[]) =>
-      gravar(
+    salvarReuniao: (d: DadosReuniao, id?: string, participantes?: string[]) => {
+      const alvo = id ?? crypto.randomUUID();
+      return gravar(
         async () => {
-          const alvo = id ?? crypto.randomUUID();
           const r = await (id
             ? banco.from("reunioes").update(d).eq("id", id).select("id")
             : banco
@@ -165,7 +182,8 @@ export function useAcoesDaAgenda(empresa: string) {
           return banco.rpc("definir_participantes", { p_reuniao: alvo, p_emails: participantes });
         },
         id ? "Reunião salva." : "Reunião marcada.",
-      ),
+      ).then((ok) => aoGoogle(ok, alvo));
+    },
     /** Cancela, ou desfaz o cancelamento. O banco anota quem cancelou. */
     cancelar: (r: Reuniao) =>
       gravar(
@@ -176,7 +194,7 @@ export function useAcoesDaAgenda(empresa: string) {
             .eq("id", r.id)
             .select("id"),
         r.cancelada_em ? "Reunião reativada." : "Reunião cancelada.",
-      ),
+      ).then((ok) => aoGoogle(ok, r.id)),
     sair: (id: string) =>
       gravar(() => banco.rpc("sair_da_reuniao", { p_reuniao: id }), "Você saiu da reunião."),
     /** Tira a marca "Novo". Sem aviso na tela. */

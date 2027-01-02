@@ -13,6 +13,8 @@ export interface Reuniao {
   empresa_id?: string;
   cancelada_em?: string | null;
   participantes?: Participante[];
+  /** O evento no Google Agenda do responsável, quando ele ligou a conta (banco/74). */
+  google_evento?: string | null;
   titulo: string;
   contato_id: string | null;
   contato: { nome: string } | null;

@@ -63,7 +63,7 @@ O que cada pessoa **lê de verdade** no banco de teste, medido entrando como ela
 - **Rui e Eduardo (desenho)** não abrem captação nem tráfego. A tela do que cada um recebe ainda não existe.
 - **Luan** não lê conversas nem leads: fica com a parte financeira e com quem já comprou, nas sete empresas.
 
-### Dinheiro: contratos e ganhos (`banco/73`, telas na 0.43.0)
+### Dinheiro: contratos e ganhos (`banco/73`, telas na 0.44.0)
 
 - 6 tabelas novas, todas com regra de acesso. Total no teste depois do `73`: 107 tabelas, 176 políticas e 291 funções.
 - Contratos, cobranças e formas de pagamento: só a direção do grupo e o financeiro. O Implantador não lê.
