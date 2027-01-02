@@ -30,6 +30,11 @@ import {
 import { veCrms } from "@/modulos/base/regras/crms";
 import { telaDeImplantacao } from "@/modulos/base/regras/implantacao";
 import { telasDa, telasDaVia } from "@/modulos/crm/regras/menu";
+import {
+  noGrupo as algumaEmpresa,
+  veMeusClientes,
+  veMeusGanhos,
+} from "@/modulos/financeiro/regras/acesso";
 
 export { GRUPO, empresaDoCaminho };
 
@@ -108,6 +113,30 @@ function ItensCrm({
   });
 }
 
+function ItemDaEmpresa({
+  marca,
+  tela,
+  rotulo,
+  path,
+  aoClicar,
+}: {
+  marca: string;
+  tela: string;
+  rotulo: string;
+  path: string;
+  aoClicar: () => void;
+}) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={path === `/marca/${marca}/${tela}`} className={ITEM}>
+        <Link to="/marca/$marcaId/$tela" params={{ marcaId: marca, tela }} onClick={aoClicar}>
+          {rotulo}
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
 export function AppSidebar() {
   const acesso = useAcesso();
   const { email, empresas, ve, cargos, perfis, temModulo } = acesso;
@@ -181,6 +210,28 @@ export function AppSidebar() {
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+                {algumaEmpresa(veMeusClientes, acesso) && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={path === "/meus-clientes"}
+                      className={ITEM}
+                    >
+                      <Link to="/meus-clientes" onClick={() => setOpenMobile(false)}>
+                        Meus clientes
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
+                {algumaEmpresa(veMeusGanhos, acesso) && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={path === "/meus-ganhos"} className={ITEM}>
+                      <Link to="/meus-ganhos" onClick={() => setOpenMobile(false)}>
+                        Meus ganhos
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
                 {veAcessos && (
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={path === "/acessos"} className={ITEM}>
@@ -213,6 +264,24 @@ export function AppSidebar() {
                   path={path}
                   aoClicar={() => setOpenMobile(false)}
                 />
+                {veMeusClientes(atual, acesso) && (
+                  <ItemDaEmpresa
+                    marca={atual}
+                    tela="meus-clientes"
+                    rotulo="Meus clientes"
+                    path={path}
+                    aoClicar={() => setOpenMobile(false)}
+                  />
+                )}
+                {veMeusGanhos(atual, acesso) && (
+                  <ItemDaEmpresa
+                    marca={atual}
+                    tela="meus-ganhos"
+                    rotulo="Meus ganhos"
+                    path={path}
+                    aoClicar={() => setOpenMobile(false)}
+                  />
+                )}
                 {veCrms(atual, acesso) && (
                   <SidebarMenuItem>
                     <SidebarMenuButton
@@ -310,6 +379,24 @@ export function AppSidebar() {
                   path={path}
                   aoClicar={() => setOpenMobile(false)}
                 />
+                {veMeusClientes(VIA, acesso) && (
+                  <ItemDaEmpresa
+                    marca={VIA}
+                    tela="meus-clientes"
+                    rotulo="Meus clientes"
+                    path={path}
+                    aoClicar={() => setOpenMobile(false)}
+                  />
+                )}
+                {veMeusGanhos(VIA, acesso) && (
+                  <ItemDaEmpresa
+                    marca={VIA}
+                    tela="meus-ganhos"
+                    rotulo="Meus ganhos"
+                    path={path}
+                    aoClicar={() => setOpenMobile(false)}
+                  />
+                )}
                 {veAcessosDa(VIA, acesso) && (
                   <SidebarMenuItem>
                     <SidebarMenuButton
