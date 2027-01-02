@@ -212,11 +212,13 @@ describe("Menu lateral", () => {
     const doFin = itensMenu().map((i) => i.rotulo);
     expect(doFin).not.toContain("Acessos");
     expect(doFin).not.toContain("Registros");
+    expect(doFin).toContain("Financeiro");
 
     await abrirMenu("/marca/soe/pipeline", [linha("soe", "SOE", "gestor_crm", ["crm"])]);
     const doImp = itensMenu().map((i) => i.rotulo);
     expect(doImp).toContain("Acessos");
     expect(doImp).toContain("Registros");
+    expect(doImp).not.toContain("Financeiro");
   });
 
   it("na Via Direta, o CS vê só as telas dele e o vendedor ganha as do CRM", async () => {
@@ -226,6 +228,7 @@ describe("Menu lateral", () => {
       ["Clientes", "/marca/via-direta/clientes", true],
       ["Agenda da equipe", "/marca/via-direta/agenda", false],
       ["Atividades", "/marca/via-direta/tarefas", false],
+      ["Meus ganhos", "/marca/via-direta/meus-ganhos", false],
     ]);
     await abrirMenu("/painel", via("comercial"));
     expect(itensMenu().map((i) => i.rotulo)).toContain("Contatos");
@@ -269,6 +272,8 @@ describe("Menu lateral", () => {
       { rotulo: "Início", href: "/inicio", ativo: true },
       { rotulo: "Atividades", href: "/atividades", ativo: false },
       { rotulo: "Agenda", href: "/compromissos", ativo: false },
+      { rotulo: "Meus clientes", href: "/meus-clientes", ativo: false },
+      { rotulo: "Meus ganhos", href: "/meus-ganhos", ativo: false },
       { rotulo: "Acessos e cargos", href: "/acessos", ativo: false },
       { rotulo: "Registros", href: "/registros", ativo: false },
     ]);
@@ -385,6 +390,9 @@ describe("Menu lateral", () => {
       { rotulo: "Início", href: "/inicio", ativo: false },
       { rotulo: "Atividades", href: "/atividades", ativo: false },
       { rotulo: "Agenda", href: "/compromissos", ativo: false },
+      { rotulo: "Meus clientes", href: "/meus-clientes", ativo: false },
+      { rotulo: "Meus ganhos", href: "/meus-ganhos", ativo: false },
+      { rotulo: "Financeiro", href: "/financeiro", ativo: false },
       { rotulo: "Acessos e cargos", href: "/acessos", ativo: false },
       { rotulo: "Registros", href: "/registros", ativo: true },
     ]);

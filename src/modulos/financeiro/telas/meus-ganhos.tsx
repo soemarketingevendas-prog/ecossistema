@@ -10,12 +10,7 @@ import { fmtReais } from "@/lib/semana";
 import { somarMeses } from "@/modulos/base/regras/crms";
 import { useGanhos } from "@/modulos/financeiro/dados/financeiro";
 import { noGrupo, veMeusGanhos } from "@/modulos/financeiro/regras/acesso";
-import {
-  ROTULO_GANHO,
-  porPessoa,
-  somar,
-  type Ganho,
-} from "@/modulos/financeiro/regras/financeiro";
+import { ROTULO_GANHO, porPessoa, somar, type Ganho } from "@/modulos/financeiro/regras/financeiro";
 
 const COR_GANHO: Record<Ganho["situacao"], "default" | "secondary" | "destructive" | "outline"> = {
   liberado: "default",

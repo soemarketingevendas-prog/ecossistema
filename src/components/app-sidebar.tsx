@@ -32,6 +32,7 @@ import { telaDeImplantacao } from "@/modulos/base/regras/implantacao";
 import { telasDa, telasDaVia } from "@/modulos/crm/regras/menu";
 import {
   noGrupo as algumaEmpresa,
+  veDinheiro,
   veMeusClientes,
   veMeusGanhos,
 } from "@/modulos/financeiro/regras/acesso";
@@ -232,6 +233,15 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )}
+                {algumaEmpresa(veDinheiro, acesso) && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={path === "/financeiro"} className={ITEM}>
+                      <Link to="/financeiro" onClick={() => setOpenMobile(false)}>
+                        Financeiro
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
                 {veAcessos && (
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={path === "/acessos"} className={ITEM}>
@@ -318,6 +328,15 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )}
+                {veDinheiro(atual, acesso) && (
+                  <ItemDaEmpresa
+                    marca={atual}
+                    tela="financeiro"
+                    rotulo="Financeiro"
+                    path={path}
+                    aoClicar={() => setOpenMobile(false)}
+                  />
+                )}
                 {veAcessosDa(atual, acesso) && (
                   <SidebarMenuItem>
                     <SidebarMenuButton
@@ -393,6 +412,15 @@ export function AppSidebar() {
                     marca={VIA}
                     tela="meus-ganhos"
                     rotulo="Meus ganhos"
+                    path={path}
+                    aoClicar={() => setOpenMobile(false)}
+                  />
+                )}
+                {veDinheiro(VIA, acesso) && (
+                  <ItemDaEmpresa
+                    marca={VIA}
+                    tela="financeiro"
+                    rotulo="Financeiro"
                     path={path}
                     aoClicar={() => setOpenMobile(false)}
                   />

@@ -20,9 +20,12 @@ import { Route as AuthenticatedAtividadesRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAulasRouteImport } from './routes/_authenticated/aulas'
 import { Route as AuthenticatedCompromissosRouteImport } from './routes/_authenticated/compromissos'
 import { Route as AuthenticatedEncontrarInstrutorRouteImport } from './routes/_authenticated/encontrar-instrutor'
+import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
 import { Route as AuthenticatedFunilRouteImport } from './routes/_authenticated/funil'
 import { Route as AuthenticatedGeralRouteImport } from './routes/_authenticated/geral'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
+import { Route as AuthenticatedMeusClientesRouteImport } from './routes/_authenticated/meus-clientes'
+import { Route as AuthenticatedMeusGanhosRouteImport } from './routes/_authenticated/meus-ganhos'
 import { Route as AuthenticatedMinhasAulasRouteImport } from './routes/_authenticated/minhas-aulas'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedRegistrosRouteImport } from './routes/_authenticated/registros'
@@ -94,6 +97,11 @@ const AuthenticatedEncontrarInstrutorRoute =
     path: '/encontrar-instrutor',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFinanceiroRoute = AuthenticatedFinanceiroRouteImport.update({
+  id: '/financeiro',
+  path: '/financeiro',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedFunilRoute = AuthenticatedFunilRouteImport.update({
   id: '/funil',
   path: '/funil',
@@ -107,6 +115,17 @@ const AuthenticatedGeralRoute = AuthenticatedGeralRouteImport.update({
 const AuthenticatedInicioRoute = AuthenticatedInicioRouteImport.update({
   id: '/inicio',
   path: '/inicio',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMeusClientesRoute =
+  AuthenticatedMeusClientesRouteImport.update({
+    id: '/meus-clientes',
+    path: '/meus-clientes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMeusGanhosRoute = AuthenticatedMeusGanhosRouteImport.update({
+  id: '/meus-ganhos',
+  path: '/meus-ganhos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMinhasAulasRoute =
@@ -197,9 +216,12 @@ export interface FileRoutesByFullPath {
   '/aulas': typeof AuthenticatedAulasRoute
   '/compromissos': typeof AuthenticatedCompromissosRoute
   '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
+  '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/funil': typeof AuthenticatedFunilRoute
   '/geral': typeof AuthenticatedGeralRoute
   '/inicio': typeof AuthenticatedInicioRoute
+  '/meus-clientes': typeof AuthenticatedMeusClientesRoute
+  '/meus-ganhos': typeof AuthenticatedMeusGanhosRoute
   '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/registros': typeof AuthenticatedRegistrosRoute
@@ -226,9 +248,12 @@ export interface FileRoutesByTo {
   '/aulas': typeof AuthenticatedAulasRoute
   '/compromissos': typeof AuthenticatedCompromissosRoute
   '/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
+  '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/funil': typeof AuthenticatedFunilRoute
   '/geral': typeof AuthenticatedGeralRoute
   '/inicio': typeof AuthenticatedInicioRoute
+  '/meus-clientes': typeof AuthenticatedMeusClientesRoute
+  '/meus-ganhos': typeof AuthenticatedMeusGanhosRoute
   '/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/registros': typeof AuthenticatedRegistrosRoute
@@ -256,9 +281,12 @@ export interface FileRoutesById {
   '/_authenticated/aulas': typeof AuthenticatedAulasRoute
   '/_authenticated/compromissos': typeof AuthenticatedCompromissosRoute
   '/_authenticated/encontrar-instrutor': typeof AuthenticatedEncontrarInstrutorRoute
+  '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/funil': typeof AuthenticatedFunilRoute
   '/_authenticated/geral': typeof AuthenticatedGeralRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
+  '/_authenticated/meus-clientes': typeof AuthenticatedMeusClientesRoute
+  '/_authenticated/meus-ganhos': typeof AuthenticatedMeusGanhosRoute
   '/_authenticated/minhas-aulas': typeof AuthenticatedMinhasAulasRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/registros': typeof AuthenticatedRegistrosRoute
@@ -287,9 +315,12 @@ export interface FileRouteTypes {
     | '/aulas'
     | '/compromissos'
     | '/encontrar-instrutor'
+    | '/financeiro'
     | '/funil'
     | '/geral'
     | '/inicio'
+    | '/meus-clientes'
+    | '/meus-ganhos'
     | '/minhas-aulas'
     | '/painel'
     | '/registros'
@@ -316,9 +347,12 @@ export interface FileRouteTypes {
     | '/aulas'
     | '/compromissos'
     | '/encontrar-instrutor'
+    | '/financeiro'
     | '/funil'
     | '/geral'
     | '/inicio'
+    | '/meus-clientes'
+    | '/meus-ganhos'
     | '/minhas-aulas'
     | '/painel'
     | '/registros'
@@ -345,9 +379,12 @@ export interface FileRouteTypes {
     | '/_authenticated/aulas'
     | '/_authenticated/compromissos'
     | '/_authenticated/encontrar-instrutor'
+    | '/_authenticated/financeiro'
     | '/_authenticated/funil'
     | '/_authenticated/geral'
     | '/_authenticated/inicio'
+    | '/_authenticated/meus-clientes'
+    | '/_authenticated/meus-ganhos'
     | '/_authenticated/minhas-aulas'
     | '/_authenticated/painel'
     | '/_authenticated/registros'
@@ -455,6 +492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEncontrarInstrutorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/financeiro': {
+      id: '/_authenticated/financeiro'
+      path: '/financeiro'
+      fullPath: '/financeiro'
+      preLoaderRoute: typeof AuthenticatedFinanceiroRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/funil': {
       id: '/_authenticated/funil'
       path: '/funil'
@@ -474,6 +518,20 @@ declare module '@tanstack/react-router' {
       path: '/inicio'
       fullPath: '/inicio'
       preLoaderRoute: typeof AuthenticatedInicioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/meus-clientes': {
+      id: '/_authenticated/meus-clientes'
+      path: '/meus-clientes'
+      fullPath: '/meus-clientes'
+      preLoaderRoute: typeof AuthenticatedMeusClientesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/meus-ganhos': {
+      id: '/_authenticated/meus-ganhos'
+      path: '/meus-ganhos'
+      fullPath: '/meus-ganhos'
+      preLoaderRoute: typeof AuthenticatedMeusGanhosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/minhas-aulas': {
@@ -600,9 +658,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAulasRoute: typeof AuthenticatedAulasRoute
   AuthenticatedCompromissosRoute: typeof AuthenticatedCompromissosRoute
   AuthenticatedEncontrarInstrutorRoute: typeof AuthenticatedEncontrarInstrutorRoute
+  AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
   AuthenticatedFunilRoute: typeof AuthenticatedFunilRoute
   AuthenticatedGeralRoute: typeof AuthenticatedGeralRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
+  AuthenticatedMeusClientesRoute: typeof AuthenticatedMeusClientesRoute
+  AuthenticatedMeusGanhosRoute: typeof AuthenticatedMeusGanhosRoute
   AuthenticatedMinhasAulasRoute: typeof AuthenticatedMinhasAulasRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedRegistrosRoute: typeof AuthenticatedRegistrosRoute
@@ -620,9 +681,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAulasRoute: AuthenticatedAulasRoute,
   AuthenticatedCompromissosRoute: AuthenticatedCompromissosRoute,
   AuthenticatedEncontrarInstrutorRoute: AuthenticatedEncontrarInstrutorRoute,
+  AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
   AuthenticatedFunilRoute: AuthenticatedFunilRoute,
   AuthenticatedGeralRoute: AuthenticatedGeralRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
+  AuthenticatedMeusClientesRoute: AuthenticatedMeusClientesRoute,
+  AuthenticatedMeusGanhosRoute: AuthenticatedMeusGanhosRoute,
   AuthenticatedMinhasAulasRoute: AuthenticatedMinhasAulasRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedRegistrosRoute: AuthenticatedRegistrosRoute,

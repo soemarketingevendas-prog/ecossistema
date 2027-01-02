@@ -21,11 +21,7 @@ import { combina } from "@/modulos/crm/telas/empresa/quadro";
 import { PartesDoCliente } from "@/modulos/crm/telas/empresa/responsaveis";
 import { LinhaDaTarefa, NovaTarefa } from "@/modulos/crm/telas/empresa/tarefas";
 import { useClientesDe } from "@/modulos/financeiro/dados/meus-clientes";
-import {
-  empresasComClientes,
-  noGrupo,
-  veMeusClientes,
-} from "@/modulos/financeiro/regras/acesso";
+import { empresasComClientes, noGrupo, veMeusClientes } from "@/modulos/financeiro/regras/acesso";
 import { meusClientes, type CartaoDoCliente } from "@/modulos/financeiro/regras/meus-clientes";
 
 const VE_TODOS: Perfil[] = ["admin", "gestor_comercial", "cs"];
@@ -123,7 +119,9 @@ function MeusClientesConteudo() {
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="min-w-0 font-semibold break-words">{c.nome}</h2>
                       <Badge
-                        variant={c.atrasadas > 0 ? "destructive" : c.ativo ? "secondary" : "outline"}
+                        variant={
+                          c.atrasadas > 0 ? "destructive" : c.ativo ? "secondary" : "outline"
+                        }
                         className="shrink-0"
                       >
                         {c.atrasadas > 0

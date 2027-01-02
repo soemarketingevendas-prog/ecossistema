@@ -25,7 +25,8 @@ import { Pipeline } from "@/modulos/crm/telas/empresa/quadro";
 import { Relatorios } from "@/modulos/crm/telas/empresa/relatorios";
 import { Tarefas } from "@/modulos/crm/telas/empresa/tarefas";
 import { Trafego } from "@/modulos/crm/telas/empresa/trafego";
-import { veMeusClientes, veMeusGanhos } from "@/modulos/financeiro/regras/acesso";
+import { veDinheiro, veMeusClientes, veMeusGanhos } from "@/modulos/financeiro/regras/acesso";
+import { Financeiro } from "@/modulos/financeiro/telas/financeiro";
 import { MeusClientes } from "@/modulos/financeiro/telas/meus-clientes";
 import { MeusGanhos } from "@/modulos/financeiro/telas/meus-ganhos";
 
@@ -62,6 +63,7 @@ const DA_EMPRESA: Record<string, typeof veAcessosDa> = {
   implantacao: veImplantacaoDa,
   "meus-clientes": veMeusClientes,
   "meus-ganhos": veMeusGanhos,
+  financeiro: veDinheiro,
 };
 
 function Tela() {
@@ -75,6 +77,7 @@ function Tela() {
     if (tela === "implantacao") return <TelaDeImplantacao key={marcaId} empresa={marcaId} />;
     if (tela === "meus-clientes") return <MeusClientes />;
     if (tela === "meus-ganhos") return <MeusGanhos />;
+    if (tela === "financeiro") return <Financeiro key={marcaId} empresa={marcaId} />;
     return tela === "acessos" ? (
       <Acessos key={marcaId} empresa={marcaId} acao={<BotaoEditarEmpresa id={marcaId} />} />
     ) : (
