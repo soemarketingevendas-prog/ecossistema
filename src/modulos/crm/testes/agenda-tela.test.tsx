@@ -33,6 +33,11 @@ vi.mock("@/modulos/crm/dados/agenda", () => ({
   useAcoesDaAgenda: () => acoes,
 }));
 
+vi.mock("@/modulos/crm/dados/google", () => ({
+  useGoogleAgenda: () => ({ configurado: false, conta: null }),
+  useEspelhoDoGoogle: () => [],
+  useOcupados: () => ({}),
+}));
 vi.mock("@/modulos/crm/dados/empresa", () => ({
   useEscolhaDeContato: () => escolha.contatos,
 }));

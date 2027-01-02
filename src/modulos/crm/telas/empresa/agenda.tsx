@@ -8,9 +8,11 @@ import { dataSP, diaSemana, fmtData, fmtDataHora, fmtHora, somarDias } from "@/l
 import { DIAS } from "@/lib/rotulos";
 import { segundaDe } from "@/lib/semana";
 import { useAgendaDa, useAgendaDoGrupo } from "@/modulos/crm/dados/agenda";
+import { useEspelhoDoGoogle, useGoogleAgenda } from "@/modulos/crm/dados/google";
 import {
   atrasadosAntesDe,
   diasDaSemana,
+  linkDoLocal,
   novaPara,
   type ItemDaAgenda,
 } from "@/modulos/crm/regras/agenda";
@@ -113,6 +115,15 @@ function Semana({
     veTodos && vendedor !== "todos" ? itens.filter((i) => i.responsavel === vendedor) : itens;
   const atrasados = atrasadosAntesDe(visiveis, de);
   const dias = diasDaSemana(visiveis, de);
+  const google = useGoogleAgenda();
+  // A reunião que também está no Google da pessoa aparece uma vez só.
+  const doGoogle = useEspelhoDoGoogle(de, !!google.conta).filter(
+    (g) =>
+      !visiveis.some(
+        (i) =>
+          i.titulo === g.titulo && new Date(i.inicio).getTime() === new Date(g.inicio).getTime(),
+      ),
+  );
 
   return (
     <div>
@@ -124,6 +135,20 @@ function Semana({
             : "Reuniões, tarefas e próximos contatos da semana."
         }
       >
+        {google.conta ? (
+          <span className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+            Google Agenda: {google.conta}
+            <Button variant="ghost" size="sm" onClick={() => void google.desligar()}>
+              Desligar
+            </Button>
+          </span>
+        ) : (
+          google.configurado && (
+            <Button variant="outline" onClick={() => void google.ligar()}>
+              Ligar Google Agenda
+            </Button>
+          )
+        )}
         {podeMexer && (
           <Button onClick={() => (empresa ? setNovoEm(empresa) : setPerguntar(true))}>
             Novo compromisso
@@ -203,6 +228,7 @@ function Semana({
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             {dias.map(({ dia, itens: doDia }) => {
               const ehHoje = dia === hoje;
+              const espelho = doGoogle.filter((g) => dataSP(new Date(g.inicio)) === dia);
               return (
                 <li
                   key={dia}
@@ -224,7 +250,7 @@ function Semana({
                       </span>
                     )}
                   </div>
-                  {doDia.length === 0 ? (
+                  {doDia.length + espelho.length === 0 ? (
                     <p className="text-xs text-muted-foreground">Nada marcado</p>
                   ) : (
                     <div className="grid gap-1.5">
@@ -237,6 +263,36 @@ function Semana({
                           aoAbrir={setAberto}
                         />
                       ))}
+                      {espelho.map((g) => {
+                        const link = linkDoLocal(g.link);
+                        const texto = (
+                          <>
+                            <span className="block font-semibold">
+                              {g.diaInteiro ? "Dia inteiro" : fmtHora(new Date(g.inicio))} Do Google
+                            </span>
+                            <span className="block [overflow-wrap:anywhere] font-medium">
+                              {g.titulo}
+                            </span>
+                          </>
+                        );
+                        const estilo =
+                          "block rounded-md border border-dashed border-border px-2 py-1.5 text-xs text-muted-foreground";
+                        return link ? (
+                          <a
+                            key={g.id}
+                            href={link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`${estilo} hover:border-foreground/50`}
+                          >
+                            {texto}
+                          </a>
+                        ) : (
+                          <div key={g.id} className={estilo}>
+                            {texto}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </li>

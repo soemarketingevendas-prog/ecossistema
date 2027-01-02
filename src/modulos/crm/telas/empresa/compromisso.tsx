@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAcesso } from "@/lib/acesso";
 import { deInputLocal, fmtHora, paraInputLocal } from "@/lib/formato";
 import { useAcoesDaAgenda, useEquipeDaReuniao } from "@/modulos/crm/dados/agenda";
+import { useOcupados } from "@/modulos/crm/dados/google";
 import { useEscolhaDeContato } from "@/modulos/crm/dados/empresa";
 import {
   conflitos,
@@ -261,6 +262,13 @@ function FormReuniao({
     setConvidado("");
   }
   const listaMudou = [...pessoas].sort().join() !== [...jaEstavam].sort().join();
+  // Só de quem está entrando agora: quem já estava tem esta mesma reunião na agenda.
+  const ocupados = useOcupados(
+    empresa,
+    pessoas.filter((p) => !jaEstavam.includes(p) && equipe.data?.includes(p)),
+    inicioIso,
+    fimIso,
+  );
 
   function mudarInicio(v: string) {
     setInicio(v);
@@ -398,6 +406,11 @@ function FormReuniao({
           onChange={(e) => setObservacao(e.target.value)}
         />
       </Campo>
+      {reuniao?.google_evento && (
+        <p className="text-sm text-muted-foreground">
+          Esta reunião está no Google Agenda do responsável.
+        </p>
+      )}
       <section className="grid gap-2 text-sm">
         <h3 className="font-medium">Participantes</h3>
         {pessoas.length === 0 ? (
@@ -410,6 +423,11 @@ function FormReuniao({
                   {p}
                   {equipe.data && !equipe.data.includes(p) && (
                     <span className="text-muted-foreground"> (convidado de fora)</span>
+                  )}
+                  {p in ocupados && (
+                    <span className="text-muted-foreground">
+                      {ocupados[p] ? " (ocupado neste horário)" : " (livre neste horário)"}
+                    </span>
                   )}
                 </span>
                 {podeMudar && (

@@ -7,3 +7,7 @@ verify_jwt = false
 # As plataformas de anúncio não têm login: a função confere a chave da entrada ou a assinatura da Meta.
 [functions.captacao]
 verify_jwt = false
+
+# O Google devolve a pessoa sem login: a função confere o lacre do pedido ou o login da pessoa.
+[functions.google-agenda]
+verify_jwt = false

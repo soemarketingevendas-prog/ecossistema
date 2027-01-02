@@ -2548,7 +2548,10 @@ export const supabase = {
     }),
   },
   functions: {
-    invoke: async (_nome: string, { body }: Linha) => {
+    invoke: async (nome: string, { body }: Linha) => {
+      // Na demonstração o Google aparece como ainda não configurado.
+      if (nome === "google-agenda")
+        return { data: { configurado: false, conta: null }, error: null };
       const data = whatsapp(body);
       // Pedir um link não muda nada: avisar faria a tela pedir de novo.
       if (body["acao"] !== "arquivo") avisar();
