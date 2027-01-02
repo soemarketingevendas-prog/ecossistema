@@ -76,6 +76,7 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `70-agenda-com-participantes.sql` | Agenda com participantes: colegas e convidados de fora na reunião, marca de visto e cancelamento com quem cancelou. O participante vê e pode sair; não edita. Precisa do `69`. Ensaio: `ensaio-70.mjs`. |
 | `71-limite-por-etapa.sql` | Limite por etapa do funil, pessoa por pessoa e empresa por empresa. Só acrescenta: sem linha em `acesso_etapas`, nada muda. O contato continua visível. Precisa do `70`. Ensaio: `ensaio-71.mjs` |
 | `72-acesso-por-funcao.sql` | Financeiro das empresas do grupo sem conversas e sem leads; departamento Design, sem captação nem tráfego. Troca um trecho de `departamentos_validos` e `cargos_dos`. Precisa do `71`. Ensaio: `ensaio-72.mjs` |
+| `73-contratos-e-ganhos.sql` | Contratos, parcelas e pessoas do contrato, formas de ganho, ganhos e fechamento do mês: seis tabelas. Acrescenta um gatilho em `cobrancas`, uma regra que só restringe em `auditoria` e uma linha em `juntar_contatos()`. Precisa do `72`. Ensaio: `ensaio-73.mjs` |
 | `conferir-isolamento.sql` | **Só no teste:** entra como cada pessoa do `58` e como um cliente, confere 104 provas de isolamento e desfaz tudo. Termina em erro de propósito: "TUDO CERTO" é o resultado bom. Precisa do `58` |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.

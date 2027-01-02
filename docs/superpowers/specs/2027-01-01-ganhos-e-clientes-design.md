@@ -1,6 +1,6 @@
 # Ganhos da equipe, contratos e "Meus clientes"
 
-Situação: desenho de 01/01/2027, aguardando o sim do Neto. Nada disto está no banco nem nas telas.
+Situação: o Neto aprovou as seis tabelas em 01/01/2027. Estão no banco de teste (`banco/73`). As telas ainda não existem.
 
 ## Por quê
 
@@ -44,14 +44,14 @@ que ele pagou"). **Confirmar.**
 
 ## Quem vê
 
-| Pessoa                     | Vê                                                                    |
-| -------------------------- | --------------------------------------------------------------------- |
-| Matias                     | Tudo: entradas e saídas de todas as empresas                          |
-| Luan                       | Contratos, cobranças, ganhos e repasses de todas; sem conversas       |
-| Neto                       | O mesmo do Luan, só no banco de teste                                 |
-| Cada profissional          | Só os próprios ganhos. De outra pessoa ou do contrato, nenhum valor   |
-| Gestora comercial          | Só os próprios ganhos                                                 |
-| Equipe de empresa cliente  | Nada disto                                                            |
+| Pessoa                    | Vê                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| Matias                    | Tudo: entradas e saídas de todas as empresas                                           |
+| Luan                      | Contratos, cobranças, ganhos e repasses de todas; sem conversas                        |
+| Neto                      | Como Implantador, só os próprios ganhos. No teste, vê tudo pelo login da administração |
+| Cada profissional         | Só os próprios ganhos. De outra pessoa ou do contrato, nenhum valor                    |
+| Gestora comercial         | Só os próprios ganhos                                                                  |
+| Equipe de empresa cliente | Nada disto                                                                             |
 
 A forma de ganho é definida pelo Matias e pelo Luan. Segurar ou liberar com cliente em atraso é só do Matias.
 
@@ -67,7 +67,7 @@ A forma de ganho é definida pelo Matias e pelo Luan. Segurar ou liberar com cli
 ## Ordem
 
 1. Meus clientes. 2. Contratos e cobranças. 3. Formas de pagamento e ganhos. 4. Fechamento do mês.
-Cada etapa: ensaio no banco descartável, banco de teste, tela e prova de que uma pessoa não lê o ganho da outra.
+   Cada etapa: ensaio no banco descartável, banco de teste, tela e prova de que uma pessoa não lê o ganho da outra.
 
 ## Fora desta entrega
 
