@@ -74,6 +74,7 @@ Projeto `supabase-teal-island`, plano grátis, só com dados fictícios. Não é
 | `68-fluxo-ficticio.sql` | **Só no teste.** Um fluxo de exemplo na SOE Sales, com a automação desligada. Precisa do `67` | Só teste |
 | `69-quadro-de-atividades.sql` | Quadro de atividades: a tarefa ganha situação (A fazer, Fazendo, Feito), descrição, participantes e comentários. O participante vê, comenta e move; não muda o resto. Precisa do `28`. Ensaio: `ensaio-69.mjs`. |
 | `70-agenda-com-participantes.sql` | Agenda com participantes: colegas e convidados de fora na reunião, marca de visto e cancelamento com quem cancelou. O participante vê e pode sair; não edita. Precisa do `69`. Ensaio: `ensaio-70.mjs`. |
+| `conferir-isolamento.sql` | **Só no teste:** entra como cada pessoa do `58` e como um cliente, confere 88 provas de isolamento e desfaz tudo. Termina em erro de propósito: "TUDO CERTO" é o resultado bom. Precisa do `58` |
 
 Rode na ordem. Mudança nova vira um arquivo novo: não edite um que já rodou.
 
