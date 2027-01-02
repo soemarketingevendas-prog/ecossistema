@@ -48,6 +48,9 @@ O desenho dos funis segue a regra de Conexões.
 | Landing page de campanha  | `/p/<código>`                 | qualquer pessoa, sem login; só com a campanha ligada e com página criada    | crm       |
 | Formulário de implantação | `/i/<código>`                 | quem tem o link, sem login; vale 14 dias e um envio                         |           |
 | Atividades                | `/atividades`                 | quem enxerga a ROTA: as próprias, em todas as empresas                      |           |
+| Meus clientes             | `/meus-clientes`              | quem cuida de cliente; também em `/marca/<empresa>/meus-clientes`           |           |
+| Meus ganhos               | `/meus-ganhos`                | cada pessoa da equipe, só os dela; também em `/marca/<empresa>/meus-ganhos` |           |
+| Financeiro                | `/financeiro`                 | direção do grupo e financeiro; também em `/marca/<empresa>/financeiro`      |           |
 | **Via Direta**            |                               |                                                                             |           |
 | Painel da central         | `/painel`                     | admin, comercial, suporte, financeiro                                       |           |
 | Funil comercial           | `/funil`                      | admin, comercial, suporte                                                   | crm       |

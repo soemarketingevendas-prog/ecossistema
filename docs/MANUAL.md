@@ -232,6 +232,17 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.43.0 (01/01/2027)
+
+- **Meus clientes.** Cada profissional vê, numa tela só, os clientes dele de todas as empresas: o que foi contratado, o
+  que está atrasado e as próximas atividades. **Abrir projeto** mostra tudo do cliente sem entrar na empresa. Quem
+  coordena pode trocar para a equipe toda.
+- **Financeiro**, só para a direção do grupo e o financeiro da empresa: cobranças a receber, contratos, o que pagar à
+  equipe, formas de pagamento de cada pessoa e fechamento do mês. O Implantador não vê.
+- **Meus ganhos.** Cada pessoa vê só o que é dela: liberado, previsto e pago, com a data limite.
+- Marcar a cobrança como paga libera a parte da equipe. O sistema só registra: a transferência é feita no banco.
+- Regras em `src/modulos/financeiro/`. Banco: `banco/73-contratos-e-ganhos.sql`. Ensaio: `ensaio-73.mjs` (13 provas).
+
 ## 0.42.0 (01/01/2027)
 
 - **Etapas do funil por pessoa.** Em **Acessos**, o botão **Etapas do funil** escolhe quais etapas a pessoa vê e move.
