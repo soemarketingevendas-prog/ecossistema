@@ -44,6 +44,7 @@ export const ROTULO_PERFIL: Record<string, string> = {
 export const ROTULO_SETOR: Record<string, string> = {
   comercial: "Comercial",
   marketing: "Marketing e tráfego",
+  design: "Design",
   sucesso: "Sucesso do cliente",
   treinamento: "Treinamento",
   atendimento: "Atendimento",
