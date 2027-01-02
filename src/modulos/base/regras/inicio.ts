@@ -38,9 +38,13 @@ const DO_CARGO: Partial<Record<Perfil, Depto[]>> = {
   gestor_crm: DEPTOS,
 };
 
-// Operação e Atendimento abrem as mesmas telas. Tecnologia configura e não tem números no Início.
+// Operação e Atendimento abrem as mesmas telas. Tecnologia e Design não têm números no Início.
 const doSetor = (s: Setor): Depto[] =>
-  s === "tecnologia" ? [] : s === "atendimento" || s === "operacao" ? DO_SUPORTE : [s];
+  s === "tecnologia" || s === "design"
+    ? []
+    : s === "atendimento" || s === "operacao"
+      ? DO_SUPORTE
+      : [s];
 
 export interface Item {
   titulo: string;

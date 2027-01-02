@@ -35,12 +35,15 @@ import { executar } from "@/lib/executar";
 import { dataSP, fmtData, instanteSP } from "@/lib/formato";
 import { ROTULO_PERFIL, ROTULO_SETOR, VIA, rotulo } from "@/lib/rotulos";
 import { liberarDepartamentos, useCargos, type Cargo } from "@/modulos/base/dados/cargos";
+import { useLimitesDeEtapa } from "@/modulos/base/dados/etapas-do-acesso";
 
 import { destinosDoAcesso, equipeDoGrupo, linhasDaEmpresa } from "@/modulos/base/regras/acessos";
 import { CARGOS_DE_CLIENTE } from "@/modulos/base/regras/crms";
+import { usaFunil } from "@/modulos/base/regras/etapas-do-acesso";
 import { veAcessosDa, veAcessosDoGrupo } from "@/modulos/base/regras/navegacao";
 
 import { SecaoCargos } from "./cargos";
+import { EtapasDoAcesso, ResumoDeEtapas } from "./etapas-do-acesso";
 import { QuemVeRota } from "./quem-ve-rota";
 import { SeletorDepartamentos, resumoDepartamentos } from "./seletor-departamentos";
 
@@ -84,6 +87,7 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
     souSuper || empresas.some((e) => acesso.perfis(e.id).includes("gestor_crm"));
   const qc = useQueryClient();
   const cargosQ = useCargos();
+  const limitesQ = useLimitesDeEtapa();
   const q = useQuery({
     queryKey: ["acessos"],
     queryFn: async () => {
@@ -136,6 +140,7 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
   const [novosSetores, setNovosSetores] = useState<Setor[]>([]);
   const [editandoDeptos, setEditandoDeptos] = useState<string | null>(null);
   const [novosDeptos, setNovosDeptos] = useState<Departamentos>({});
+  const [editandoEtapas, setEditandoEtapas] = useState<string | null>(null);
 
   const ehCargoCriado = cargoEscolha.startsWith(PREFIXO_CARGO);
   const cargoId = ehCargoCriado ? cargoEscolha.slice(PREFIXO_CARGO.length) : null;
@@ -227,6 +232,7 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
   function abrirData(a: Tables<"acessos">) {
     setEditandoSetores(null);
     setEditandoDeptos(null);
+    setEditandoEtapas(null);
     setEditandoData(a.id);
     const atual = a.vale_ate ? dataSP(new Date(a.vale_ate)) : "";
     setNovaData(atual >= hoje ? atual : "");
@@ -253,6 +259,7 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
   function abrirSetores(a: Tables<"acessos">) {
     setEditandoData(null);
     setEditandoDeptos(null);
+    setEditandoEtapas(null);
     setEditandoSetores(a.id);
     setNovosSetores([...((a.setores ?? []) as Setor[])]);
   }
@@ -276,8 +283,16 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
   function abrirDeptosLinha(a: Tables<"acessos">) {
     setEditandoData(null);
     setEditandoSetores(null);
+    setEditandoEtapas(null);
     setEditandoDeptos(a.id);
     setNovosDeptos({ ...((a.departamentos ?? {}) as Departamentos) });
+  }
+
+  function abrirEtapas(a: Tables<"acessos">) {
+    setEditandoData(null);
+    setEditandoSetores(null);
+    setEditandoDeptos(null);
+    setEditandoEtapas(a.id);
   }
 
   async function salvarDeptosLinha(a: Tables<"acessos">) {
@@ -501,6 +516,14 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
             const deptosResumo = resumoDepartamentos((a.departamentos ?? {}) as Departamentos);
             const podeDeptosLinha =
               empresaLinha?.tipo === "propria" && aceitaDepartamentos(a.perfil);
+            const podeEtapasLinha =
+              possoMudar &&
+              Boolean(a.empresa_id) &&
+              limitesQ.data !== undefined &&
+              usaFunil(a.perfil, {
+                ...cargoLinha?.departamentos,
+                ...(a.departamentos as Departamentos),
+              });
             const vemDoCargoLinha = podeDeptosLinha
               ? jaVemDoCargo(a.perfil, cargoLinha, setoresLinha)
               : [];
@@ -526,6 +549,7 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
                       Departamentos: {deptosResumo.join(", ")}
                     </p>
                   )}
+                  {a.empresa_id && <ResumoDeEtapas acesso={a.id} empresa={a.empresa_id} />}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <Badge variant={!a.ativo ? "outline" : vencido ? "destructive" : "secondary"}>
@@ -551,6 +575,16 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
                       Mudar permissões
                     </Button>
                   )}
+                  {podeEtapasLinha && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => abrirEtapas(a)}
+                    >
+                      Etapas do funil
+                    </Button>
+                  )}
                   {possoMudar && a.perfil === "consultor" && (
                     <Button type="button" variant="outline" size="sm" onClick={() => abrirData(a)}>
                       Mudar data
@@ -567,6 +601,16 @@ function Tela({ fixa, acao }: { fixa: string | undefined; acao: ReactNode }) {
                     </Button>
                   )}
                 </div>
+                {podeEtapasLinha && editandoEtapas === a.id && a.empresa_id && (
+                  <div className="col-span-full grid gap-3 border-t pt-3">
+                    <EtapasDoAcesso
+                      acesso={a.id}
+                      empresa={a.empresa_id}
+                      nome={a.email}
+                      fechar={() => setEditandoEtapas(null)}
+                    />
+                  </div>
+                )}
                 {possoMudar && editandoDeptos === a.id && podeDeptosLinha && (
                   <div className="col-span-full grid gap-3 border-t pt-3">
                     {vemDoCargoLinha.length > 0 && (

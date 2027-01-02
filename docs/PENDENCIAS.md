@@ -99,7 +99,7 @@ Situação: **Pronto** funciona na demonstração, com dados fictícios. **Parci
 | Studio UFO: calendário, aprovações e tráfego | Falta | Entrega 3, com dados fictícios |
 | ViagemAds: clientes e tráfego | Falta | Entrega 3, com dados fictícios |
 | Presença Digital | Falta | Entrega 3, com dados fictícios |
-| Financeiro, comissões e mensalidades | Falta | Depois do Asaas |
+| Financeiro, comissões e mensalidades | Parcial | Tabelas e regras no banco de teste (`73`), com 13 provas. Faltam as telas: Financeiro, Formas de pagamento, Meus ganhos e Meus clientes. Desenho em `docs/superpowers/specs/2027-01-01-ganhos-e-clientes-design.md`. O pagamento é marcado à mão; a cobrança automática fica para depois do Asaas |
 
 ## Etapa 4: antes de abrir para pessoas reais
 

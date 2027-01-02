@@ -123,6 +123,23 @@ describe("cargos", () => {
   it("coordenador de tecnologia abre só a própria agenda", () => {
     expect(telas(com("supervisor", ["tecnologia"]))).toEqual(["clientes", "agenda", "tarefas"]);
   });
+  it("design não abre tráfego nem captação; só financeiro não abre conversas no grupo", () => {
+    const designer = montarAcesso("a@exemplo.com", [
+      { ...linha("personalizado"), departamentos: { design: "mexer" } },
+    ]);
+    expect(telas(designer)).toEqual(["clientes", "agenda", "tarefas"]);
+    const fin = (tipo: string, ...mais: Perfil[]) =>
+      telasDa(
+        E,
+        montarAcesso(
+          "a@exemplo.com",
+          (["financeiro", ...mais] as Perfil[]).map((p) => ({ ...linha(p), tipo })),
+        ),
+      ).map((t) => t.tela);
+    expect(fin("propria")).toEqual(["contatos", "tarefas"]);
+    expect(fin("cliente")).toContain("inbox");
+    expect(fin("propria", "comercial")).toContain("inbox");
+  });
   it("módulos sensíveis: no grupo, só o Diretor do grupo e o Implantador; no cliente, a direção dele", () => {
     const sensiveis = (p: Perfil, tipo = "propria") =>
       telasDa(E, montarAcesso("a@exemplo.com", [{ ...linha(p), tipo }]))

@@ -12,6 +12,8 @@ const TELAS: {
   modulo: string;
   /** Módulo sensível: nas empresas do grupo quem decide é cuidaDoSensivel(), e estes cargos valem só no CRM de cliente. */
   sensivel?: true;
+  /** Nas empresas do grupo, some para quem é só do financeiro. Espelho de so_financeiro(), em banco/72. */
+  foraDoFinanceiro?: true;
   perfis: Perfil[];
 }[] = [
   // Primeiro: quem pode ver cai nos indicadores ao entrar na empresa.
@@ -22,8 +24,20 @@ const TELAS: {
     perfis: ["admin", "gestor_comercial"],
   },
   { tela: "pipeline", rotulo: "Pipeline", modulo: "crm", perfis: VENDAS },
-  { tela: "inbox", rotulo: "Inbox", modulo: "conversas", perfis: [...EQUIPE, "cs"] },
-  { tela: "ligacoes", rotulo: "Ligações", modulo: "conversas", perfis: EQUIPE },
+  {
+    tela: "inbox",
+    rotulo: "Inbox",
+    modulo: "conversas",
+    foraDoFinanceiro: true,
+    perfis: [...EQUIPE, "cs"],
+  },
+  {
+    tela: "ligacoes",
+    rotulo: "Ligações",
+    modulo: "conversas",
+    foraDoFinanceiro: true,
+    perfis: EQUIPE,
+  },
   { tela: "contatos", rotulo: "Contatos", modulo: "crm", perfis: EQUIPE },
   {
     tela: "captacao",
@@ -72,9 +86,14 @@ const TELAS: {
 
 export function telasDa(empresa: string, { ve, temModulo, cuidaDoSensivel, empresas }: Acesso) {
   const doGrupo = empresas.find((e) => e.id === empresa)?.tipo === "propria";
+  const soFinanceiro =
+    doGrupo &&
+    ve(empresa, "financeiro") &&
+    !ve(empresa, "admin", "gestor_comercial", "comercial", "suporte", "cs");
   return TELAS.filter(
     (t) =>
       temModulo(empresa, t.modulo) &&
+      !(t.foraDoFinanceiro && soFinanceiro) &&
       (t.sensivel && doGrupo ? cuidaDoSensivel(empresa) : ve(empresa, ...t.perfis)),
   );
 }

@@ -232,6 +232,16 @@ O que falta para o sistema operar está em [PENDENCIAS.md](PENDENCIAS.md).
 
 # Histórico
 
+## 0.42.0 (01/01/2027)
+
+- **Etapas do funil por pessoa.** Em **Acessos**, o botão **Etapas do funil** escolhe quais etapas a pessoa vê e move.
+  Sem escolha, ela vê todas. Só aparece para quem abre o funil. O contato continua visível.
+- **Financeiro sem conversas e sem leads**, nas empresas do grupo. Continua vendo quem já comprou, para cobrar. Quem
+  também vende, atende ou dirige não muda, nem o financeiro do CRM de cliente.
+- **Departamento Design**: clientes, agenda e atividades, sem captação nem painel de tráfego. O cargo Designer gráfico
+  passou para ele.
+- Banco: `banco/71-limite-por-etapa.sql` e `banco/72-acesso-por-funcao.sql`. Ensaios: `ensaio-71.mjs` e `ensaio-72.mjs`.
+
 ## 0.41.0 (31/12/2026)
 
 - **Agenda na entrada da ROTA.** O menu do grupo ganhou **Agenda**, ao lado de Atividades: mostra as reuniões da pessoa

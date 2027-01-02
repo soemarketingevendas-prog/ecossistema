@@ -31,6 +31,7 @@ begin
       ('repasses: só quem cuida do dinheiro', 'select '||quote_literal(p.quem)||'=''luan'' or not exists(select 1 from public.repasses)'),
       ('valores dos CRMs: só financeiro',     'select public.ve_valores()=('||quote_literal(p.quem)||'=''luan'')'),
       ('tráfego e desenho não leem leads',    'select '||quote_literal(p.quem)||' not in (''caua'',''vitor'',''eduardo'') or not (exists(select 1 from public.contatos) or exists(select 1 from public.negocios))'),
+      ('financeiro não lê conversa nem lead',   'select '||quote_literal(p.quem)||'<>''luan'' or not (exists(select 1 from public.conversas) or exists(select 1 from public.negocios where situacao<>''ganho''))'),
       ('cliente vê só a marca que vendeu',    'select '||quote_literal(p.quem)||'<>''prova.cliente'' or (select array_agg(id::text)=array['||quote_literal(marca)||'] from public.marcas)')) x(nome, sql) loop
       execute prova.sql into tem using p.empresas;
       n := n+1; if tem is not true then falhas := falhas||format(E'\n- %s: %s', p.quem, prova.nome); end if;
@@ -39,6 +40,9 @@ begin
     update public.negocios set titulo=titulo where empresa_id<>all(p.empresas); get diagnostics linhas = row_count;
     n := n+1; if linhas>0 then falhas := falhas||format(E'\n- %s: mudou %s oportunidades de outra empresa', p.quem, linhas); end if;
     reset role;
+    -- A função não é aberta à equipe: confere aqui fora, ainda com a identidade da pessoa.
+    select bool_or(public.cuida_da_captacao(e)) = (p.quem = any('{jennifer,caua,vitor,prova.cliente}')) into tem from unnest(p.empresas) e;
+    n := n+1; if tem is not true then falhas := falhas||format(E'\n- %s: captação e tráfego, só quem cuida', p.quem); end if;
   end loop;
   if falhas<>'' then raise exception 'FALHOU:%', falhas; end if;
   raise exception 'TUDO CERTO: % provas (nada foi gravado)', n;

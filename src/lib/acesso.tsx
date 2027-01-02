@@ -21,6 +21,7 @@ export const CARGOS_EM_PREPARACAO: Perfil[] = ["estrategista", "consultor"];
 export const SETORES = [
   "comercial",
   "marketing",
+  "design",
   "sucesso",
   "treinamento",
   "financeiro",
@@ -41,6 +42,8 @@ const CARGOS_DO_SETOR: Record<Setor, Perfil[]> = {
   tecnologia: ["gestor_crm"],
   sucesso: ["cs"],
   marketing: ["trafego", "social_media"],
+  // Clientes, agenda e atividades, sem captação nem painel de tráfego (banco/72).
+  design: ["social_media"],
   treinamento: ["treinador"],
 };
 /** Cargos em que se escolhe o setor no cadastro, e o que dá para escolher. */
@@ -75,7 +78,8 @@ const SO_O_SUPER_LIBERA: Perfil[] = ["super", "gestor_crm", "admin", "socio"];
 const SEM_LIBERACAO: Perfil[] = [...SO_O_SUPER_LIBERA, "instrutor", "aluno", "consultor"];
 export const aceitaDepartamentos = (p: Perfil) => !SEM_LIBERACAO.includes(p);
 /** Departamentos que o próprio cargo já abre, para avisar na tela antes de liberar outros. */
-export const setoresDoCargo = (p: Perfil) => SETORES.filter((s) => CARGOS_DO_SETOR[s].includes(p));
+export const setoresDoCargo = (p: Perfil) =>
+  SETORES.filter((s) => s !== "design" && CARGOS_DO_SETOR[s].includes(p));
 
 export interface Empresa {
   id: string;
