@@ -853,6 +853,13 @@ const reuniaoParticipantes: Linha[] = [];
 // Quem foi incluído em cada atividade do quadro (banco/69).
 const participantesDemo: Linha[] = [];
 const tabelas: Record<string, Linha[]> = {
+  // Contratos e ganhos (banco/73): a demonstração começa vazia.
+  formas_de_ganho: [],
+  contratos: [],
+  contrato_pessoas: [],
+  contrato_parcelas: [],
+  fechamentos: [],
+  ganhos: [],
   captacao_envios: envios,
   empresas: [
     clienteNovo("cl1", "Auto Escola Exemplo", true),
