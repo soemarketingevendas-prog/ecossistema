@@ -86,7 +86,7 @@ function MeusGanhosConteudo() {
               <p className="mt-1 text-xl font-semibold tabular-nums break-words">
                 {fmtReais(previsto)}
               </p>
-              <p className="text-xs text-muted-foreground">O cliente ainda não pagou</p>
+              <p className="text-xs text-muted-foreground">Ainda não liberado</p>
             </Cartao>
             <Cartao className="min-w-0">
               <p className="text-sm text-muted-foreground">Já recebido</p>

@@ -133,7 +133,7 @@ export function Financeiro({ empresa }: { empresa?: string }) {
 
       <section
         aria-label="Números do mês"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5"
       >
         {cartoes.map((c) => (
           <Cartao key={c.nome} className="min-w-0">

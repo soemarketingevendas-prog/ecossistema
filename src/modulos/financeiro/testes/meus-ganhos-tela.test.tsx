@@ -129,7 +129,7 @@ describe("Meus ganhos", () => {
     const texto = document.body.textContent ?? "";
     expect(texto).toMatch(/Liberado[\s\S]*R\$\s*1\.200,00/);
     expect(texto).toMatch(/Previsto[\s\S]*R\$\s*450,00/);
-    expect(texto).toContain("O cliente ainda não pagou");
+    expect(texto).toContain("Ainda não liberado");
     expect(texto).toMatch(/Já recebido[\s\S]*R\$\s*500,00/);
     expect(texto).toContain("Você recebe até 15/01/2027.");
 
