@@ -30,6 +30,7 @@ import {
 import { veCrms } from "@/modulos/base/regras/crms";
 import { telaDeImplantacao } from "@/modulos/base/regras/implantacao";
 import { telasDa, telasDaVia } from "@/modulos/crm/regras/menu";
+import { noGrupo as algumaEmpresa, veDinheiro } from "@/modulos/financeiro/regras/acesso";
 
 export { GRUPO, empresaDoCaminho };
 
@@ -181,6 +182,15 @@ export function AppSidebar() {
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+                {algumaEmpresa(veDinheiro, acesso) && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={path === "/financeiro"} className={ITEM}>
+                      <Link to="/financeiro" onClick={() => setOpenMobile(false)}>
+                        Financeiro
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
                 {veAcessos && (
                   <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={path === "/acessos"} className={ITEM}>
@@ -249,6 +259,23 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )}
+                {veDinheiro(atual, acesso) && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={path === `/marca/${atual}/financeiro`}
+                      className={ITEM}
+                    >
+                      <Link
+                        to="/marca/$marcaId/$tela"
+                        params={{ marcaId: atual, tela: "financeiro" }}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        Financeiro
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
                 {veAcessosDa(atual, acesso) && (
                   <SidebarMenuItem>
                     <SidebarMenuButton
@@ -310,6 +337,23 @@ export function AppSidebar() {
                   path={path}
                   aoClicar={() => setOpenMobile(false)}
                 />
+                {veDinheiro(VIA, acesso) && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={path === `/marca/${VIA}/financeiro`}
+                      className={ITEM}
+                    >
+                      <Link
+                        to="/marca/$marcaId/$tela"
+                        params={{ marcaId: VIA, tela: "financeiro" }}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        Financeiro
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
                 {veAcessosDa(VIA, acesso) && (
                   <SidebarMenuItem>
                     <SidebarMenuButton

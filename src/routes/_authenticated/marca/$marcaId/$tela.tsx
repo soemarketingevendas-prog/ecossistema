@@ -25,6 +25,8 @@ import { Pipeline } from "@/modulos/crm/telas/empresa/quadro";
 import { Relatorios } from "@/modulos/crm/telas/empresa/relatorios";
 import { Tarefas } from "@/modulos/crm/telas/empresa/tarefas";
 import { Trafego } from "@/modulos/crm/telas/empresa/trafego";
+import { veDinheiro } from "@/modulos/financeiro/regras/acesso";
+import { Financeiro } from "@/modulos/financeiro/telas/financeiro";
 
 export const Route = createFileRoute("/_authenticated/marca/$marcaId/$tela")({
   validateSearch: (s: Record<string, unknown>): { conversa?: string } =>
@@ -57,6 +59,7 @@ const DA_EMPRESA: Record<string, typeof veAcessosDa> = {
   registros: veRegistrosDa,
   crms: veCrms,
   implantacao: veImplantacaoDa,
+  financeiro: veDinheiro,
 };
 
 function Tela() {
@@ -68,6 +71,7 @@ function Tela() {
     if (!daEmpresa(marcaId, acesso)) return <SemPermissao />;
     if (tela === "crms") return <Crms />;
     if (tela === "implantacao") return <TelaDeImplantacao key={marcaId} empresa={marcaId} />;
+    if (tela === "financeiro") return <Financeiro key={marcaId} empresa={marcaId} />;
     return tela === "acessos" ? (
       <Acessos key={marcaId} empresa={marcaId} acao={<BotaoEditarEmpresa id={marcaId} />} />
     ) : (
