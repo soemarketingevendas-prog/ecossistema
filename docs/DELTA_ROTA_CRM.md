@@ -5,28 +5,28 @@ Continua o [comparativo de 29/12](CRM_ROTA_COMPARATIVO.md). `banco-ecossistema-v
 
 ## Situação das etapas
 
-| Etapa                  | Situação                                    | Muda o que já existe? |
-| ---------------------- | ------------------------------------------- | --------------------- |
-| 1. Matriz de acesso    | Mapeada e provada. Falta o limite por etapa | Não                   |
-| 2. Empresas e anúncios | Proposta abaixo, não construída             | Não                   |
-| 3. Contratos do CRM    | Proposta abaixo, não construída             | Não                   |
-| 4. Relatório           | Este arquivo, atualizado a cada etapa       | Não                   |
+| Etapa                  | Situação                                                  | Muda o que já existe? |
+| ---------------------- | --------------------------------------------------------- | --------------------- |
+| 1. Matriz de acesso    | Provada. Limite por etapa no banco de teste; falta a tela | Não                   |
+| 2. Empresas e anúncios | Proposta abaixo, não construída                           | Não                   |
+| 3. Contratos do CRM    | Proposta abaixo, não construída                           | Não                   |
+| 4. Relatório           | Este arquivo, atualizado a cada etapa                     | Não                   |
 
 ## Contagem
 
 | Item                                 | Antes | Nesta entrega | Se 1, 2 e 3 forem aprovadas (estimativa) |
 | ------------------------------------ | ----: | ------------: | ---------------------------------------: |
-| Tabelas                              |   100 |             0 |                                       +7 |
+| Tabelas                              |   100 |             1 |                                       +7 |
 | Colunas novas em tabelas antigas     |     – |             0 |                                        0 |
 | Tabelas sem regra de acesso (RLS)    |     0 |             0 |                                        0 |
-| Políticas RLS                        |   155 |             0 |                             cerca de +12 |
-| Funções no banco                     |   274 |             0 |                             cerca de +10 |
+| Políticas RLS                        |   155 |             4 |                             cerca de +12 |
+| Funções no banco                     |   274 |             1 |                             cerca de +10 |
 | Arquivos de teste das telas e regras |    59 |             0 |                              cerca de +4 |
 | Provas de isolamento por pessoa      |     0 |            88 |                        crescem por etapa |
-| Arquivos novos                       |     – |             2 |                                          |
+| Arquivos novos                       |     – |             4 |                                          |
 | **Apagados ou renomeados**           |     – |         **0** |                                    **0** |
 
-Arquivos novos: `docs/DELTA_ROTA_CRM.md` e `banco/conferir-isolamento.sql`. Recebeu uma linha: `banco/README.md`.
+Arquivos novos: `docs/DELTA_ROTA_CRM.md`, `banco/conferir-isolamento.sql`, `banco/71-limite-por-etapa.sql` e `banco/ensaio-71.mjs`. Recebeu linhas: `banco/README.md`.
 
 ## 1. Matriz de acesso
 
@@ -54,22 +54,23 @@ O que cada pessoa **lê de verdade** no banco de teste, medido entrando como ela
 | Usuário       | Pronto             | `acessos`, uma linha por pessoa e empresa                                         |
 | Empresa       | Pronto e provado   | `pode()`, `sou_da_empresa()`                                                      |
 | Módulo        | Pronto por empresa | `empresa_modulos`. Por pessoa, quem separa é o departamento, com "ver" ou "mexer" |
-| Etapa         | **Não existe**     | Quem vê a oportunidade vê em qualquer etapa                                       |
+| Etapa         | Pronto no banco    | No banco de teste (`banco/71`); falta a tela                                      |
 | Campo         | **Só por tabela**  | Pix e contato do instrutor, repasse e cobranças ficam em tabelas à parte          |
 | Marca própria | Pronto e provado   | `ve_rota()`; o cliente recebe só a marca que vendeu para ele                      |
 
-### Pontos para o Neto decidir
+### Decidido pelo Neto em 01/01/2027, ainda não aplicado
 
-- **Rui e Eduardo (desenho)** veem no painel de tráfego o investimento e o valor vendido. Isso vem do departamento
-  Marketing, que é o mesmo do gestor de tráfego. Esconder exige mudar uma função que já existe: não é só acrescentar.
-- **Luan** lê todos os leads e as conversas sem atendente. Vendas não vê o financeiro, mas o financeiro vê vendas.
+- **Rui e Eduardo (desenho)** deixam de ver investimento e valor vendido. De dinheiro, veem só o que eles mesmos recebem.
+- **Luan** deixa de ler conversas: fica só com a parte financeira, de todas as empresas.
 
-### Proposta: limite por etapa
+### Limite por etapa: pronto no banco de teste (`banco/71`)
 
-Uma tabela, `acesso_etapas`, com as etapas que **aquela pessoa** pode ver naquela empresa. Vazia, nada muda para ninguém.
-Regras novas do tipo que só restringe, em `negocios`: nenhuma regra antiga é tocada.
-Conta: 1 tabela, 1 função, 4 políticas, 1 arquivo de banco, 1 ensaio e uma parte nova na tela Acessos.
-O contato continua visível: o limite vale para a oportunidade.
+Uma tabela, `acesso_etapas`, com as etapas que **aquela pessoa** vê naquela empresa. Vazia, nada muda para ninguém.
+1 tabela, 1 função e 4 políticas; 3 delas só restringem, em `negocios`. Nenhuma regra antiga foi tocada.
+Provas: 15 no ensaio e as 88 de isolamento repetidas depois da mudança. Falta a parte nova na tela Acessos.
+
+- A pessoa só vê, cria e move oportunidade **entre as etapas marcadas**. Para entregar a outra pessoa, marque também a etapa de entrega.
+- O contato e as tarefas continuam visíveis, e os totais da página inicial contam todas as etapas.
 
 Limite por **campo** fica para um caso real: o banco esconde linhas, não colunas. Esconder um campo pede tabela à parte
 ou mudar as telas que já leem aquele campo.
