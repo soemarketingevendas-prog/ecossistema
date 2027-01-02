@@ -5,6 +5,14 @@ Serve para a parte 2 da agenda (Google Agenda e Meet). Leva uns 20 minutos. Conf
 
 Use uma conta Google do grupo, não uma pessoal: quem cria o projeto é o dono dele.
 
+## Situação em 01/01/2027
+
+Os passos 1 a 5 e a criação da chave (passo 6, itens 1 a 4) já foram feitos: projeto `ROTA Agenda`, aplicativo `ROTA`
+em teste, cliente `ROTA teste`. O único testador por enquanto é a conta do grupo. **Falta só o passo 6, itens 5 e 6:**
+colar os dois códigos no Supabase. Isso é sempre feito por uma pessoa, nunca pelo assistente.
+
+Se a janela com a chave secreta foi fechada: em **Clientes**, abra `ROTA teste` e use **Adicionar chave secreta**.
+
 ## Antes de começar
 
 - Nada aqui tem custo. Se o Google pedir cartão ou "ativar faturamento", pare e me avise.
@@ -34,7 +42,8 @@ No menu, abra **Google Auth Platform** e clique em **Começar**.
 ## 4. Dizer o que o sistema pode acessar
 
 1. Em **Google Auth Platform**, abra **Acesso a dados** e clique em **Adicionar ou remover escopos**.
-2. Marque só este: `.../auth/calendar.events` (ver e editar eventos das agendas).
+2. Marque estes três: `openid`, `.../auth/userinfo.email` (para o sistema saber qual conta foi ligada) e
+   `.../auth/calendar.events` (ver e editar eventos das agendas).
 3. Clique em **Atualizar** e depois em **Salvar**.
 
 Não marque mais nada. Quanto menos acesso, mais simples a aprovação do Google depois.
@@ -56,7 +65,8 @@ Não marque mais nada. Quanto menos acesso, mais simples a aprovação do Google
 5. Em outra aba, abra o Supabase, projeto de teste, **Edge Functions**, **Secrets**, e crie dois segredos:
    - `GOOGLE_CLIENT_ID` com o ID do cliente
    - `GOOGLE_CLIENT_SECRET` com a chave secreta
-6. Salve e me avise: "chaves do Google no Supabase". Eu não preciso ver os valores.
+6. Salve. Não precisa publicar nada de novo: em até um minuto o botão **Ligar Google Agenda** aparece na tela da
+   Agenda do site de teste. Ninguém precisa ver os valores.
 
 ## O que esperar enquanto estiver "Em teste"
 
